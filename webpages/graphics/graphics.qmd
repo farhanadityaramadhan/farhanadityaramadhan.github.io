@@ -1,9 +1,10 @@
 ---
 title: "Graphics for Exploration"
-subtitle: "Empirical data analysis, econometric modelling, and policy evaluation."
-description: "{{< var section.analysis >}}"
+subtitle: "Interactive charts, maps, and exploratory dashboards built with R."
+description-meta: "{{< var section.graphics >}}"
 page-layout: full
 toc: false
+html-math-method: plain
 listing: 
   contents: "graphics/*.qmd"
   sort: "date desc"

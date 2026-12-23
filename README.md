@@ -14,31 +14,48 @@ The site also hosts a resources section with curated reading lists and notes cov
 
 ---
 
+## Where to Find What
+
+| To change | Open |
+|---|---|
+| Text and order of the homepage | `index.qmd` |
+| Facts, skills, and jobs on the About page | `about.qmd` |
+| Menu, footer, and site title | `_quarto.yml` |
+| Colours, fonts, spacing | `styles.css`, with all colours at the top |
+| How the moving parts of the homepage work | `src/home.js` |
+| A post | its `.qmd` file in `webpages/` |
+
+---
+
 ## Tech Stack
 
-- **Framework** — [Quarto](https://quarto.org/) (v1.x)
-- **Deployment** — GitHub Pages (`docs/` folder)
-- **Styling** — Custom CSS on top of the Cosmo Bootstrap theme
-- **Analytics** — Google Analytics (GA4)
-- **Fonts** — Source Sans Pro
-- **Icons** — Bootstrap Icons, Font Awesome
+- **Framework**: [Quarto](https://quarto.org/) (v1.x)
+- **Deployment**: GitHub Pages (`docs/` folder)
+- **Styling**: Custom CSS on top of the Cosmo Bootstrap theme
+- **Analytics**: Google Analytics (GA4)
+- **Fonts**: Source Sans Pro
+- **Icons**: Bootstrap Icons, plus the R and Python logos from Font Awesome
 
 ---
 
 ## Project Structure
 ```
 .
-├── index.qmd                            # Homepage with carousels
+├── index.qmd                            # Homepage
 ├── about.qmd                            # About page
-├── head.html                            # Custom scripts injected into every page
-├── styles.css                           # Site-wide custom CSS
+├── head.html                            # Added to the <head> of every page
+├── styles.css                           # All custom styling
+├── theme.scss                           # Settings of the Quarto theme
 ├── _quarto.yml                          # Quarto project configuration
 ├── _variables.yml                       # Section descriptions, used as {{< var section.X >}}
 ├── LICENSE                              # MIT License (source code)
 ├── src/
-│   └── quarto-listing-multiselect.js    # Custom listing JS (multi-select categories)
+│   ├── home.js                          # Homepage: panels, scrolling lists, project carousel
+│   ├── sections.R                       # Writes the repeated HTML of Home and About
+│   ├── site.js                          # Small fixes to lists and filters, on every page
+│   └── quarto-listing-multiselect.js    # Lets several categories be selected at once
 ├── tools/
-│   └── fix-listing.bat                  # Post-render script to apply custom listing JS
+│   └── fix-listing.bat                  # Installs quarto-listing-multiselect.js after a render
 ├── webpages/
 │   ├── projects/
 │   │   ├── analysis/                    # Individual analysis post .qmd files
@@ -69,9 +86,8 @@ The site also hosts a resources section with curated reading lists and notes cov
 ├── docs/                                # Rendered output (deployed to GitHub Pages)
 ├── data/                                # Source data for the R-based analyses
 ├── files/                               # Static files (CV, PDFs)
-├── fonts/                               # Self-hosted fonts
-├── images/                              # Site images
-└── fontawesome/                         # Font Awesome assets
+├── fonts/                               # Self-hosted fonts and the icons in use
+└── images/                              # Site images
 ```
 
 ---
@@ -100,7 +116,7 @@ After rendering, the `fix-listing.bat` post-render script runs automatically and
 
 ### Multi-Select Category Filtering
 
-Quarto's default category filtering only supports single selection. This site replaces the bundled `quarto-listing.js` with a custom version in `src/quarto-listing-multiselect.js` that enables multi-select filtering. Clicking multiple category pills filters the listing to show items matching any selected category.
+Quarto's default category filtering only supports single selection. This site replaces the bundled `quarto-listing.js` with a custom version in `src/quarto-listing-multiselect.js` that enables multi-select filtering. Ticking several categories shows the posts that match any of them.
 
 ### Graphics for Exploration
 
@@ -110,9 +126,9 @@ The homepage includes a two-column "Graphics for Exploration" section with a dar
 
 Each post supports a `lang:English` or `lang:Indonesian` category prefix. The site separates these visually in the sidebar into a dedicated Language section, which operates independently from the main category filter.
 
-### Homepage Carousels
+### Homepage Carousel
 
-The homepage displays each project section as a horizontally scrollable carousel with custom JavaScript handling card sizing, navigation arrows, and responsive layout.
+The homepage shows the projects as a carousel with one tab per section. `src/home.js` copies the cards from Quarto's own listings, fits them to the screen, and handles the arrows.
 
 ---
 
@@ -134,6 +150,29 @@ categories: [Econometrics, Policy, lang:Indonesian]
 ---
 ```
 
+Keep the site fast by saving pictures as WebP, at most 1200 px wide.
+
+In a listing page (not a post), `html-math-method: plain` keeps the formula library from loading. Remove it if a description needs a formula.
+
+### Homepage
+
+Everything below is in `index.qmd`. The HTML around it is written by `src/sections.R`.
+
+- **Highlights**: list four posts under `params: highlights:`. The first one is large. The title, description, and cover come from the post, and the label is the name of its folder.
+- **Contents**: each `contents_panel(...)` is one photo panel.
+- **Resources**: each `resource(...)` is one row. Copy a line to add one:
+  ```r
+  resource("python", "Python", "Books, tutorials, and notes on Python.", "webpages/resources/python.qmd")
+  ```
+  The parts are the icon, title, description, and page. A list with more than three rows gets scroll buttons; with three or fewer they stay hidden.
+- **Projects and Graphics** fill themselves from the posts in their folders.
+
+Covers are tall, 2:3, like a book. Other shapes work, but their sides are cut off.
+
+### About Page
+
+In `about.qmd`, each `fact(...)`, `skill(...)`, and `job(...)` is one entry. Copy a line, change the words, and keep a comma between entries.
+
 ### New Resource
 
 Create a new `.qmd` file inside the relevant resource subfolder (`webpages/resources/rstudio/`, `stata/`, etc.) and follow the same front matter pattern above.
@@ -142,10 +181,10 @@ Create a new `.qmd` file inside the relevant resource subfolder (`webpages/resou
 
 ## Deployment
 
-After rendering locally, commit and push the `docs/` folder to deploy to GitHub Pages.
+After rendering locally, commit and push everything, including the whole `docs/` folder, to deploy to GitHub Pages.
 ```bash
 quarto render
-git add docs/
+git add .
 git commit -m "update site"
 git push
 ```
@@ -156,7 +195,7 @@ git push
 
 The source code (all files outside `webpages/` and `files/`) is licensed under the [MIT License](LICENSE).
 
-Written content under `webpages/` and `files/` — including blog posts, research, and analysis — is licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). You may share and adapt it with attribution, but not for commercial purposes.
+Written content under `webpages/` and `files/` (including blog posts, research, and analysis) is licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). You may share and adapt it with attribution, but not for commercial purposes.
 
 ---
 

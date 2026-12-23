@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.9.38">
+<meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -12,10 +12,13 @@
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
 */
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -36,14 +39,15 @@ ul.task-list li input[type="checkbox"] {
 <link href="./images/icons/randomfavicon.jpeg" rel="icon" type="image/jpeg">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="site_libs/quarto-html/popper.min.js"></script>
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-ff38ca5759cea8d2b4e40dc1c167d4da.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-7025d7f52d594fc3f1b781547ad1f577.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -71,16 +75,13 @@ ul.task-list li input[type="checkbox"] {
     "search-label": "Search"
   }
 }</script>
-<!-- Preload hero image to avoid LCP penalty -->
-<link rel="preload" as="image" href="./images/hero-line-unsplash.webp" fetchpriority="high">
+<script src="./src/site.js" defer=""></script>
 
-<!-- FontAwesome (self-hosted) -->
-<link rel="preload" href="./fontawesome/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="./fontawesome/css/all.min.css"></noscript>
-
-<!-- Google Analytics — deferred until after page load -->
+<!-- Google Analytics, loaded last so it never slows the page down. Only on the live
+     site, so local previews are not counted as visits. -->
 <script>
   window.addEventListener('load', function () {
+    if (location.hostname !== 'farhanadityaramadhan.github.io') return;
     var s = document.createElement('script');
     s.async = true;
     s.src = 'https://www.googletagmanager.com/gtag/js?id=G-117GLZLM44';
@@ -91,213 +92,24 @@ ul.task-list li input[type="checkbox"] {
     gtag('config', 'G-117GLZLM44');
   });
 </script>
-
-<!--
-  Listing sidebar: rebuild category sections.
-
-  Quarto renders all category pills flat. This script splits them into
-  two headed groups — "Language" (pills prefixed "lang:") and "Categories"
-  (everything else) — and relabels the lang pills by stripping the prefix.
-
-  Runs twice with a gap because Quarto hydrates the listing asynchronously.
--->
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  function rebuildCategorySidebar() {
-    var sidebar = document.querySelector('.quarto-listing-category');
-    if (!sidebar) return;
-
-    var allPills = sidebar.querySelectorAll('.category');
-    var langPills = [];
-    var regularPills = [];
-
-    allPills.forEach(function (pill) {
-      var label = decodeURIComponent(atob(pill.getAttribute('data-category')));
-      if (label.startsWith('lang:')) {
-        pill.textContent = label.replace('lang:', '');
-        langPills.push(pill);
-      } else {
-        regularPills.push(pill);
-      }
-    });
-
-    if (langPills.length === 0) return;
-
-    sidebar.innerHTML = '';
-
-    function makeHeading(text) {
-      var el = document.createElement('div');
-      el.className = 'quarto-listing-category-language-title';
-      el.textContent = text;
-      return el;
-    }
-
-    sidebar.appendChild(makeHeading('Language'));
-    langPills.forEach(function (pill) { sidebar.appendChild(pill); });
-
-    sidebar.appendChild(makeHeading('Categories'));
-    regularPills.forEach(function (pill) { sidebar.appendChild(pill); });
-  }
-
-  rebuildCategorySidebar();
-  setTimeout(rebuildCategorySidebar, 500);
-});
-</script>
-
-<!--
-  Listing cards: move "lang:" pills out of the category row.
-
-  Quarto renders lang pills inline with content categories. This script
-  wraps each lang pill in a .listing-lang-wrapper div placed after the
-  category row, so CSS can style and position them separately.
-
-  Runs twice because Quarto may inject card HTML after DOMContentLoaded.
--->
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  function moveLangPills() {
-    document.querySelectorAll('.listing-category').forEach(function (pill) {
-      var text = pill.textContent.trim();
-      if (!text.toUpperCase().startsWith('LANG:')) return;
-
-      pill.textContent = text.replace(/^lang:/i, '');
-
-      var wrapper = document.createElement('div');
-      wrapper.className = 'listing-lang-wrapper';
-      pill.parentElement.parentElement.insertBefore(wrapper, pill.parentElement.nextSibling);
-      wrapper.appendChild(pill);
-    });
-  }
-
-  moveLangPills();
-  setTimeout(moveLangPills, 600);
-});
-</script>
-
-<!-- Restore Quarto's search input placeholder (Quarto clears it) -->
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  document.querySelectorAll('input.search.form-control').forEach(function (input) {
-    input.placeholder = 'Search...';
-  });
-});
-</script>
-
-<!-- Ensure the navbar brand has an accessible label -->
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  var brand = document.querySelector('a.navbar-brand');
-  if (brand && !brand.getAttribute('aria-label')) {
-    brand.setAttribute('aria-label', 'Farhan Aditya Ramadhan - Home');
-  }
-});
-</script>
-
-<!--
-  Listing description fix: flatten nested <a><p> blocks to plain text.
-
-  Quarto wraps listing descriptions in anchor + paragraph tags, which
-  causes mid-word ellipsis truncation. Extracting textContent fixes it.
-
-  Hooked into window["quarto-listing-loaded"] to also catch re-renders
-  triggered by category filter clicks.
--->
-<script>
-(function () {
-  function flattenListingDescriptions() {
-    document.querySelectorAll(
-      '.quarto-listing-default .quarto-post .listing-description'
-    ).forEach(function (el) {
-      el.textContent = (el.textContent || '').trim().replace(/\s+/g, ' ');
-    });
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', flattenListingDescriptions);
-  } else {
-    flattenListingDescriptions();
-  }
-
-  var _quartoListingLoaded = window['quarto-listing-loaded'];
-  window['quarto-listing-loaded'] = function () {
-    if (_quartoListingLoaded) _quartoListingLoaded();
-    setTimeout(flattenListingDescriptions, 50);
-  };
-})();
-</script>
-
-<!--
-  External link fix: open external URLs in listing cards in a new tab.
-
-  Quarto does not set target="_blank" on external links inside listing
-  cards. Runs at DOMContentLoaded and again after 1.5 s to catch cards
-  rendered by Quarto's lazy listing hydration.
--->
-<script>
-(function () {
-  function patchExternalLinks() {
-    document.querySelectorAll(
-      '.quarto-post a, .quarto-listing a, .list-group-item a'
-    ).forEach(function (a) {
-      var href = a.getAttribute('href') || '';
-      if (href.startsWith('http://') || href.startsWith('https://')) {
-        a.setAttribute('target', '_blank');
-        a.setAttribute('rel', 'noopener noreferrer');
-      }
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', patchExternalLinks);
-  setTimeout(patchExternalLinks, 1500);
-})();
-</script>
-
-<!--
-  Substack badge: add an orange Substack logo to any listing card whose
-  primary link points to substack.com. The badge is purely decorative
-  (pointer-events: none in CSS).
-
-  Runs at DOMContentLoaded and again after 1.5 s (lazy hydration).
--->
-<script>
-(function () {
-  function addSubstackBadges() {
-    document.querySelectorAll('.quarto-post, .g-col-1').forEach(function (card) {
-      var link = card.querySelector('a[href]');
-      if (!link) return;
-      if (!link.getAttribute('href').includes('substack.com')) return;
-      if (card.querySelector('.substack-badge')) return;
-
-      var badge = document.createElement('div');
-      badge.className = 'substack-badge';
-      badge.innerHTML = '<img src="/images/icons/substack.svg" alt="Substack">';
-      card.style.position = 'relative';
-      card.appendChild(badge);
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', addSubstackBadges);
-  setTimeout(addSubstackBadges, 1500);
-})();
-</script>
+<link rel="preload" as="image" href="images/hero-line-unsplash.webp">
 
 
 <link rel="stylesheet" href="styles.css">
 </head>
 
-<body class="nav-fixed page-about quarto-light">
+<body class="nav-fixed page-about quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a class="navbar-brand" href="./index.html">
     <span class="navbar-title">Farhan (Adin) Aditya R.</span>
     </a>
   </div>
-            <div id="quarto-search" class="" title="Search"></div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
@@ -336,11 +148,11 @@ document.addEventListener('DOMContentLoaded', function () {
     <ul class="dropdown-menu" aria-labelledby="nav-menu-resources">    
         <li>
     <a class="dropdown-item" href="./webpages/resources/rstudio.html">
- <span class="dropdown-text">R &amp; Rstudio</span></a>
+ <span class="dropdown-text">R &amp; RStudio</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="./webpages/resources/stata.html">
- <span class="dropdown-text">STATA</span></a>
+ <span class="dropdown-text">Stata</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="./webpages/resources/python.html">
@@ -385,6 +197,7 @@ document.addEventListener('DOMContentLoaded', function () {
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
 </header>
@@ -394,7 +207,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <!-- margin-sidebar -->
     
 <!-- main -->
-<main class="content column-page" id="quarto-document-content">
+<main class="content column-page" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
@@ -415,328 +228,219 @@ document.addEventListener('DOMContentLoaded', function () {
 </header>
 
 
-<!-- ============================================================
-     ABOUT PAGE
-     ============================================================ -->
-
-<!-- 1. HERO --------------------------------------------------- -->
-<section class="ab-hero">
-  <div class="ab-hero-inner">
+<section class="hero full-width">
+  <div class="hero-content">
     <div class="hero-label">About this site &amp; me</div>
     <h1 class="hero-title">Farhan (Adin)<br>Aditya Ramadhan</h1>
-    <p class="hero-sub">Economics graduate from Universitas Indonesia. Interested in causal inference and applied econometrics, with research experience in macroeconomics, historical economics, and political economy.</p>
-    <div class="hero-tags">
-      <span class="tag">Historical Economics</span>
-      <span class="tag">Applied Econometrics</span>
-      <span class="tag">Macroeconomics</span>
-      <span class="tag">Political Economy</span>
-      <span class="tag">Development Economics</span>
-      <span class="tag">Public Finance</span>
+    <p class="hero-text">Economics graduate from Universitas Indonesia. Interested in causal inference and applied econometrics, with research experience in macroeconomics, historical economics, and political economy.</p>
+    <div class="hero-topics">
+      <span>Historical Economics</span>
+      <span>Applied Econometrics</span>
+      <span>Macroeconomics</span>
+      <span>Political Economy</span>
+      <span>Development Economics</span>
+      <span>Public Finance</span>
     </div>
   </div>
 </section>
 
-<!-- 2. BIO + QUICK FACTS -------------------------------------- -->
-<div class="ab-contained">
-  <div class="ab-two-col">
-
-    <div class="ab-prose-block">
-      <div class="ab-label">About me</div>
+<div class="about-section page-width">
+  <div class="about-columns">
+    <div class="about-text">
+      <div class="about-heading">About me</div>
       <p>I wanted to do science. And I ended up in economics, which is close enough. I still get to form hypotheses, collect data, and find out whether the idea survives. The questions asked in economics happen to be about people and history, which I would have been interested in anyway.</p>
       <p>I use R and Stata for most of the work here, Python when necessary. I try to make the code available alongside the output. Most of what I publish is not finished, and that is fine.</p>
       <p>I am still early and do not always know what I am doing. I am fairly honest about that, which I think is a better starting point than pretending otherwise.</p>
-      <p class="ab-site-note">This site is my attempt at having one place for everything: outputs, notes, things I made, things I do, things I thought about. I want to have a centralized and user-friendly platform for people interested in those things, rather than sending them to a GitHub repos. I built this site with Quarto, though Claude did most of the heavy lifting, which you can probably tell if you look at the source code (or the design, for that matter). Fortunately, it works. Although, I might redo it eventually in something simpler, Hugo (maybe) or just plain HTML, but for now this is what exists.</p>
+      <p class="about-site-note">This site is my attempt at having one place for everything: outputs, notes, things I made, things I do, things I thought about. I want to have a centralized and user-friendly platform for people interested in those things, rather than sending them to a GitHub repos. I built this site with Quarto, though Claude did most of the heavy lifting, which you can probably tell if you look at the source code (or the design, for that matter). Fortunately, it works. Although, I might redo it eventually in something simpler, Hugo (maybe) or just plain HTML, but for now this is what exists.</p>
     </div>
-
-    <div class="ab-sidebar-col">
-      <div class="ab-label">Quick facts</div>
-      <div class="ab-sidebar">
-        <div class="ab-fact-row">
-          <i class="bi bi-mortarboard-fill ab-fact-icon" aria-hidden="true"></i>
-          <div class="ab-fact-text">
-            <span class="ab-fact-label">Education</span>
-            <span class="ab-fact-val">B.Econ., Universitas Indonesia</span>
-          </div>
-        </div>
-        <div class="ab-fact-row">
-          <i class="bi bi-geo-alt-fill ab-fact-icon" aria-hidden="true"></i>
-          <div class="ab-fact-text">
-            <span class="ab-fact-label">Location</span>
-            <span class="ab-fact-val">Grogol, DKI Jakarta</span>
-          </div>
-        </div>
-        <div class="ab-fact-row">
-          <i class="bi bi-briefcase-fill ab-fact-icon" aria-hidden="true"></i>
-          <div class="ab-fact-text">
-            <span class="ab-fact-label">Current role</span>
-            <span class="ab-fact-val">Research Assistant, Bank Indonesia Institute</span>
-          </div>
-        </div>
-        <div class="ab-fact-row">
-          <i class="bi bi-terminal-fill ab-fact-icon" aria-hidden="true"></i>
-          <div class="ab-fact-text">
-            <span class="ab-fact-label">Primary tools</span>
-            <span class="ab-fact-val">R, Stata, Python</span>
-          </div>
-        </div>
-        <div class="ab-fact-row">
-          <i class="bi bi-lightbulb-fill ab-fact-icon" aria-hidden="true"></i>
-          <div class="ab-fact-text">
-            <span class="ab-fact-label">Working toward</span>
-            <span class="ab-fact-val">Building something worth building</span>
-          </div>
-        </div>
+    <div>
+      <div class="about-heading">Quick facts</div>
+      <div class="about-facts">
+<div class="about-fact">
+  <i class="bi bi-mortarboard-fill about-fact-icon" aria-hidden="true"></i>
+  <div>
+    <span class="about-fact-label">Education</span>
+    <span class="about-fact-value">B.Econ., Universitas Indonesia</span>
+  </div>
+</div><div class="about-fact">
+  <i class="bi bi-geo-alt-fill about-fact-icon" aria-hidden="true"></i>
+  <div>
+    <span class="about-fact-label">Location</span>
+    <span class="about-fact-value">Grogol, DKI Jakarta</span>
+  </div>
+</div><div class="about-fact">
+  <i class="bi bi-briefcase-fill about-fact-icon" aria-hidden="true"></i>
+  <div>
+    <span class="about-fact-label">Current role</span>
+    <span class="about-fact-value">Research Assistant, Bank Indonesia Institute</span>
+  </div>
+</div><div class="about-fact">
+  <i class="bi bi-terminal-fill about-fact-icon" aria-hidden="true"></i>
+  <div>
+    <span class="about-fact-label">Primary tools</span>
+    <span class="about-fact-value">R, Stata, Python</span>
+  </div>
+</div><div class="about-fact">
+  <i class="bi bi-lightbulb-fill about-fact-icon" aria-hidden="true"></i>
+  <div>
+    <span class="about-fact-label">Working toward</span>
+    <span class="about-fact-value">Building something worth building</span>
+  </div>
+</div>
       </div>
-    </div>
-
-  </div>
-</div>
-
-<!-- 3. SITE NAVIGATION GUIDE ---------------------------------- -->
-<div class="ab-bleed-grey">
-  <div class="ab-bleed-inner">
-    <h2 class="ab-bleed-title anchored">Navigating this site</h2>
-    <p class="ab-bleed-sub">Two main areas: Projects and Resources. Plus a standalone Graphics section.</p>
-    <div class="ab-nav-grid">
-
-      <a href="./webpages/projects/analysis.html" class="ab-nav-card">
-        <div class="ab-nav-card-head">
-          <i class="bi bi-bar-chart-line-fill ab-nav-icon" aria-hidden="true"></i>
-          <span class="ab-nav-name">Analysis</span>
-        </div>
-        <p class="ab-nav-desc">Empirical data analysis, econometric modelling, and policy evaluation.</p>
-        <span class="ab-nav-link">Explore →</span>
-      </a>
-
-      <a href="./webpages/projects/research.html" class="ab-nav-card">
-        <div class="ab-nav-card-head">
-          <i class="bi bi-file-earmark-text-fill ab-nav-icon" aria-hidden="true"></i>
-          <span class="ab-nav-name">Research</span>
-        </div>
-        <p class="ab-nav-desc">Academic-style writings and working papers.</p>
-        <span class="ab-nav-link">Explore →</span>
-      </a>
-
-      <a href="./webpages/projects/blog.html" class="ab-nav-card">
-        <div class="ab-nav-card-head">
-          <i class="bi bi-pencil-fill ab-nav-icon" aria-hidden="true"></i>
-          <span class="ab-nav-name">Blog</span>
-        </div>
-        <p class="ab-nav-desc">Short-form writing on economics, methodology, data, and ideas.</p>
-        <span class="ab-nav-link">Explore →</span>
-      </a>
-
-      <a href="./webpages/projects/playground.html" class="ab-nav-card">
-        <div class="ab-nav-card-head">
-          <i class="bi bi-flask-fill ab-nav-icon" aria-hidden="true"></i>
-          <span class="ab-nav-name">Playground</span>
-        </div>
-        <p class="ab-nav-desc">Experiments, interactive tools, and exploratory work in progress.</p>
-        <span class="ab-nav-link">Explore →</span>
-      </a>
-
-      <div class="ab-nav-card ab-nav-card--expandable" id="ab-nav-resources">
-  <div class="ab-nav-card-head">
-    <i class="bi bi-book-fill ab-nav-icon" aria-hidden="true"></i>
-    <span class="ab-nav-name">Resources</span>
-    <i class="bi bi-chevron-down ab-nav-chevron" aria-hidden="true"></i>
-  </div>
-  <p class="ab-nav-desc">Books, tutorials, and notes on R, Stata, econometrics, and causal inference.</p>
-  <span class="ab-nav-link ab-nav-link--toggle">Expand ↓</span>
-<span class="ab-nav-link ab-nav-link--collapse">Collapse ↑</span>
-  <div class="ab-nav-sub" aria-hidden="true">
-    <a href="./webpages/resources/rstudio.html" class="ab-nav-sub-link">R &amp; RStudio</a>
-    <a href="./webpages/resources/stata.html" class="ab-nav-sub-link">Stata</a>
-    <a href="./webpages/resources/python.html" class="ab-nav-sub-link">Python</a>
-    <a href="./webpages/resources/macro.html" class="ab-nav-sub-link">Macroeconomics</a>
-    <a href="./webpages/resources/econometrics.html" class="ab-nav-sub-link">Econometrics</a>
-    <a href="./webpages/resources/causalinference.html" class="ab-nav-sub-link">Causal Inference</a>
-  </div>
-</div>
-
-<script>
-(function () {
-  var card = document.getElementById('ab-nav-resources');
-  if (!card) return;
-  card.addEventListener('click', function (e) {
-    if (e.target.closest('.ab-nav-sub-link')) return;
-    card.classList.toggle('is-open');
-  });
-})();
-</script>
-
-      <a href="./webpages/graphics/graphics.html" class="ab-nav-card">
-        <div class="ab-nav-card-head">
-          <i class="bi bi-graph-up ab-nav-icon" aria-hidden="true"></i>
-          <span class="ab-nav-name">Graphics</span>
-        </div>
-        <p class="ab-nav-desc">Interactive charts, maps, and exploratory dashboards built in R.</p>
-        <span class="ab-nav-link">Explore →</span>
-      </a>
-
     </div>
   </div>
 </div>
 
-<!-- 4. SKILLS & TOOLS ----------------------------------------- -->
-<div class="ab-contained">
-  <div class="ab-label">Skills &amp; tools</div>
-  <div class="ab-skills-grid">
-
-    <div class="ab-skill-group">
-      <div class="ab-skill-label">Econometrics &amp; statistics</div>
-      <div class="ab-skill-tags">
-        <span class="ab-skill-tag">Causal Inference</span>
-        <span class="ab-skill-tag">IV / 2SLS</span>
-        <span class="ab-skill-tag">Time-Series</span>
-        <span class="ab-skill-tag">Spatial Econometrics</span>
-        <span class="ab-skill-tag">Panel Data</span>
-        <span class="ab-skill-tag">Bootstrap ARDL</span>
-      </div>
+<div class="about-guide full-width">
+  <div class="page-width">
+    <h2 class="about-guide-title anchored">Navigating this site</h2>
+    <p class="about-guide-text">Two main areas: Projects and Resources. Plus a standalone Graphics section.</p>
+    <div class="about-areas">
+<a href="./webpages/projects/analysis.html" class="about-area">
+  <div class="about-area-head">
+    <i class="bi bi-bar-chart-line-fill about-area-icon" aria-hidden="true"></i>
+    <span class="about-area-name">Analysis</span>
+  </div>
+  <p class="about-area-text">Empirical data analysis, econometric modelling, and policy evaluation.</p>
+  <span class="about-area-link">Explore →</span>
+</a><a href="./webpages/projects/research.html" class="about-area">
+  <div class="about-area-head">
+    <i class="bi bi-file-earmark-text-fill about-area-icon" aria-hidden="true"></i>
+    <span class="about-area-name">Research</span>
+  </div>
+  <p class="about-area-text">Academic-style writings and working papers.</p>
+  <span class="about-area-link">Explore →</span>
+</a><a href="./webpages/projects/blog.html" class="about-area">
+  <div class="about-area-head">
+    <i class="bi bi-pencil-fill about-area-icon" aria-hidden="true"></i>
+    <span class="about-area-name">Blog</span>
+  </div>
+  <p class="about-area-text">Short-form writing on economics, methodology, data, and ideas.</p>
+  <span class="about-area-link">Explore →</span>
+</a><a href="./webpages/projects/playground.html" class="about-area">
+  <div class="about-area-head">
+    <i class="bi bi-flask-fill about-area-icon" aria-hidden="true"></i>
+    <span class="about-area-name">Playground</span>
+  </div>
+  <p class="about-area-text">Experiments, interactive tools, and exploratory work in progress.</p>
+  <span class="about-area-link">Explore →</span>
+</a><div class="about-area about-area--foldable" id="about-resources">
+  <div class="about-area-head">
+    <i class="bi bi-book-fill about-area-icon" aria-hidden="true"></i>
+    <span class="about-area-name">Resources</span>
+    <i class="bi bi-chevron-down about-area-chevron" aria-hidden="true"></i>
+  </div>
+  <p class="about-area-text">Books, tutorials, and notes on R, Stata, econometrics, and causal inference.</p>
+  <span class="about-area-link about-area-expand">Expand ↓</span>
+  <span class="about-area-link about-area-collapse">Collapse ↑</span>
+  <div class="about-area-pages"><a href="./webpages/resources/rstudio.html" class="about-area-page">R &amp; RStudio</a><a href="./webpages/resources/stata.html" class="about-area-page">Stata</a><a href="./webpages/resources/python.html" class="about-area-page">Python</a><a href="./webpages/resources/macro.html" class="about-area-page">Macroeconomics</a><a href="./webpages/resources/econometrics.html" class="about-area-page">Econometrics</a><a href="./webpages/resources/causalinference.html" class="about-area-page">Causal Inference</a></div>
+</div><a href="./webpages/graphics/graphics.html" class="about-area">
+  <div class="about-area-head">
+    <i class="bi bi-graph-up about-area-icon" aria-hidden="true"></i>
+    <span class="about-area-name">Graphics</span>
+  </div>
+  <p class="about-area-text">Interactive charts, maps, and exploratory dashboards built in R.</p>
+  <span class="about-area-link">Explore →</span>
+</a>
     </div>
-
-    <div class="ab-skill-group">
-      <div class="ab-skill-label">Programming &amp; tools</div>
-      <div class="ab-skill-tags">
-        <span class="ab-skill-tag">R</span>
-        <span class="ab-skill-tag">Stata</span>
-        <span class="ab-skill-tag">Python</span>
-        <span class="ab-skill-tag">EViews</span>
-        <span class="ab-skill-tag">SQL</span>
-        <span class="ab-skill-tag">LaTeX</span>
-        <span class="ab-skill-tag">Quarto</span>
-        <span class="ab-skill-tag">Git</span>
-      </div>
-    </div>
-
-    <div class="ab-skill-group">
-      <div class="ab-skill-label">Research domains</div>
-      <div class="ab-skill-tags">
-        <span class="ab-skill-tag">Historical Economics</span>
-        <span class="ab-skill-tag">Political Economy</span>
-        <span class="ab-skill-tag">Development Economics</span>
-        <span class="ab-skill-tag">Public Finance</span>
-        <span class="ab-skill-tag">Macroeconomics</span>
-      </div>
-      <p class="ab-domain-note">Honestly, I just want to do "science" (In the sense of "forming a question, stating the hypothesis, collecting the data, and finding out" stuff). Econometrics is the closest thing available to someone like me that lets you actually do that. The fields listed above are just what people kept asking me to name, so I named the ones I spent the most time in. But, they are secondary to the method.</p>
-    </div>
-
-    <div class="ab-skill-group">
-      <div class="ab-skill-label">Data &amp; communication</div>
-      <div class="ab-skill-tags">
-        <span class="ab-skill-tag">Data Visualization</span>
-        <span class="ab-skill-tag">Policy Analysis</span>
-        <span class="ab-skill-tag">Quantitative Analysis</span>
-        <span class="ab-skill-tag">Report Writing</span>
-        <span class="ab-skill-tag">Policy Briefs</span>
-      </div>
-    </div>
-
   </div>
 </div>
 
-<div class="ab-hr"></div>
-
-<!-- 5. EXPERIENCE TIMELINE ------------------------------------ -->
-<div class="ab-contained">
-  <div class="ab-label">Experience</div>
-
-  <div class="ab-timeline">
-
-    <div class="ab-tl-item">
-      <div class="ab-tl-date">
-        <span class="ab-tl-date-start">May 2026</span>
-        <span class="ab-tl-date-end">Present</span>
-      </div>
-      <div class="ab-tl-body">
-        <div class="ab-tl-role">Research Assistant</div>
-        <div class="ab-tl-org">Bank Indonesia Institute</div>
-        <p class="ab-tl-desc">Doing Spatial econometrics on interregional growth across Indonesia's 34 provinces using a Spatial Durbin Model framework. Assisting Prof. Iwan Jaya Azis with constructing spatial weight matrices in R and Stata.</p>
-      </div>
-    </div>
-
-    <div class="ab-tl-item">
-      <div class="ab-tl-date">
-        <span class="ab-tl-date-start">Sep 2025</span>
-        <span class="ab-tl-date-end">Dec 2025</span>
-      </div>
-      <div class="ab-tl-body">
-        <div class="ab-tl-role">Research Intern</div>
-        <div class="ab-tl-org">SMERU Research Institute</div>
-        <p class="ab-tl-desc">Quantitative analysis on SUSENAS 2024 microdata examining child development indicators across multiple provinces. Part of a joint SMERU-Bappenas-UNICEF study.</p>
-      </div>
-    </div>
-
-    <div class="ab-tl-item">
-      <div class="ab-tl-date">
-        <span class="ab-tl-date-start">Apr 2025</span>
-        <span class="ab-tl-date-end">Aug 2025</span>
-      </div>
-      <div class="ab-tl-body">
-        <div class="ab-tl-role">Research Assistant</div>
-        <div class="ab-tl-org">Laboratorium Indonesia 2045</div>
-        <p class="ab-tl-desc">Bootstrap ARDL with Fourier terms in EViews and Python for long-run cointegration analysis. Co-authored a research monograph on Indonesia's growth, democracy, and environmental trajectory to 2045.</p>
-      </div>
-    </div>
-
-    <div class="ab-tl-item">
-      <div class="ab-tl-date">
-        <span class="ab-tl-date-start">Jan 2025</span>
-        <span class="ab-tl-date-end">Apr 2025</span>
-      </div>
-      <div class="ab-tl-body">
-        <div class="ab-tl-role">Economic Intern</div>
-        <div class="ab-tl-org">Kementerian Energi dan Sumber Daya Mineral</div>
-        <p class="ab-tl-desc">Macro policy analysis on fuel subsidy reform and export proceeds retention using Input-Output Tables and SUSENAS data.</p>
-      </div>
-    </div>
-
+<div class="about-section page-width">
+  <div class="about-heading">Skills &amp; tools</div>
+  <div class="about-skills">
+<div class="about-skill">
+  <div class="about-skill-label">Econometrics &amp; statistics</div>
+  <div class="about-skill-tags"><span class="tag">Causal Inference</span><span class="tag">IV / 2SLS</span><span class="tag">Time-Series</span><span class="tag">Spatial Econometrics</span><span class="tag">Panel Data</span><span class="tag">Bootstrap ARDL</span></div>
+  
+</div><div class="about-skill">
+  <div class="about-skill-label">Programming &amp; tools</div>
+  <div class="about-skill-tags"><span class="tag">R</span><span class="tag">Stata</span><span class="tag">Python</span><span class="tag">EViews</span><span class="tag">SQL</span><span class="tag">LaTeX</span><span class="tag">Quarto</span><span class="tag">Git</span></div>
+  
+</div><div class="about-skill">
+  <div class="about-skill-label">Research domains</div>
+  <div class="about-skill-tags"><span class="tag">Historical Economics</span><span class="tag">Political Economy</span><span class="tag">Development Economics</span><span class="tag">Public Finance</span><span class="tag">Macroeconomics</span></div>
+  <p class="about-domain-note">Honestly, I just want to do "science" (In the sense of "forming a question, stating the hypothesis, collecting the data, and finding out" stuff). Econometrics is the closest thing available to someone like me that lets you actually do that. The fields listed above are just what people kept asking me to name, so I named the ones I spent the most time in. But, they are secondary to the method.</p>
+</div><div class="about-skill">
+  <div class="about-skill-label">Data &amp; communication</div>
+  <div class="about-skill-tags"><span class="tag">Data Visualization</span><span class="tag">Policy Analysis</span><span class="tag">Quantitative Analysis</span><span class="tag">Report Writing</span><span class="tag">Policy Briefs</span></div>
+  
+</div>
   </div>
 </div>
 
-<!-- Timeline positioning script:
-     Reads the actual rendered right-edge of .ab-tl-date relative
-     to .ab-timeline and sets --tl-x so the line and dot land
-     exactly at the end of the date column regardless of container
-     offset, Quarto padding, or screen width. -->
-<script>
-(function () {
-  function positionTimeline() {
-    var timeline = document.querySelector('.ab-timeline');
-    if (!timeline) return;
-    var firstDate = timeline.querySelector('.ab-tl-date');
-    if (!firstDate) return;
-    var tlLeft  = timeline.getBoundingClientRect().left;
-    var dateRight = firstDate.getBoundingClientRect().right;
-    var x = Math.round(dateRight - tlLeft + 10); /* 10px gap into the whitespace */
-    timeline.style.setProperty('--tl-x', x + 'px');
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', positionTimeline);
-  } else {
-    positionTimeline();
-  }
-  window.addEventListener('resize', positionTimeline);
-})();
-</script>
+<hr class="page-width">
 
-<!-- 6. CLOSING CTA ------------------------------------------- -->
-<div class="ab-closing">
-  <div class="ab-closing-inner">
-    <p class="ab-closing-copy">
+<div class="about-section page-width">
+  <div class="about-heading">Experience</div>
+  <div class="about-timeline">
+<div class="about-job">
+  <div class="about-job-date">
+    <span class="about-job-date-start">May 2026</span>
+    <span class="about-job-date-end">Present</span>
+  </div>
+  <div class="about-job-body">
+    <div class="about-job-role">Research Assistant</div>
+    <div class="about-job-org">Bank Indonesia Institute</div>
+    <p class="about-job-text">Doing Spatial econometrics on interregional growth across Indonesia's 34 provinces using a Spatial Durbin Model framework. Assisting Prof. Iwan Jaya Azis with constructing spatial weight matrices in R and Stata.</p>
+  </div>
+</div><div class="about-job">
+  <div class="about-job-date">
+    <span class="about-job-date-start">Sep 2025</span>
+    <span class="about-job-date-end">Dec 2025</span>
+  </div>
+  <div class="about-job-body">
+    <div class="about-job-role">Research Intern</div>
+    <div class="about-job-org">SMERU Research Institute</div>
+    <p class="about-job-text">Quantitative analysis on SUSENAS 2024 microdata examining child development indicators across multiple provinces. Part of a joint SMERU-Bappenas-UNICEF study.</p>
+  </div>
+</div><div class="about-job">
+  <div class="about-job-date">
+    <span class="about-job-date-start">Apr 2025</span>
+    <span class="about-job-date-end">Aug 2025</span>
+  </div>
+  <div class="about-job-body">
+    <div class="about-job-role">Research Assistant</div>
+    <div class="about-job-org">Laboratorium Indonesia 2045</div>
+    <p class="about-job-text">Bootstrap ARDL with Fourier terms in EViews and Python for long-run cointegration analysis. Co-authored a research monograph on Indonesia's growth, democracy, and environmental trajectory to 2045.</p>
+  </div>
+</div><div class="about-job">
+  <div class="about-job-date">
+    <span class="about-job-date-start">Jan 2025</span>
+    <span class="about-job-date-end">Apr 2025</span>
+  </div>
+  <div class="about-job-body">
+    <div class="about-job-role">Economic Intern</div>
+    <div class="about-job-org">Kementerian Energi dan Sumber Daya Mineral</div>
+    <p class="about-job-text">Macro policy analysis on fuel subsidy reform and export proceeds retention using Input-Output Tables and SUSENAS data.</p>
+  </div>
+</div>
+  </div>
+</div>
+
+<div class="about-closing">
+  <div class="about-closing-inner page-width">
+    <p>
       If any of this sounds interesting, the CV has the details.<br>
       If you want to talk, you can send me an email at <strong>adin.ramaadin@gmail.com</strong>.
     </p>
-    <div class="ab-closing-btns">
-      <a href="./files/CV/Farhan-Aditya-Ramadhan_CV.pdf" class="ab-btn-dark" target="_blank">
+    <div class="about-closing-buttons">
+      <a href="./files/CV/Farhan-Aditya-Ramadhan_CV.pdf" class="button button--solid" target="_blank">
         <i class="bi bi-download" aria-hidden="true"></i> Download CV
       </a>
-      <a href="mailto:adin.ramaadin@gmail.com" class="ab-btn-outline">
+      <a href="mailto:adin.ramaadin@gmail.com" class="button button--outline">
         <i class="bi bi-envelope-fill" aria-hidden="true"></i> Contact
       </a>
     </div>
   </div>
 </div>
+
+<script>
+  document.getElementById("about-resources").addEventListener("click", (event) => {
+    if (!event.target.closest("a")) event.currentTarget.classList.toggle("is-open");
+  });
+</script>
 
 
 
@@ -819,7 +523,8 @@ document.addEventListener('DOMContentLoaded', function () {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -828,8 +533,69 @@ document.addEventListener('DOMContentLoaded', function () {
           if (link.dataset.originalHref !== undefined) {
             link.href = link.dataset.originalHref;
           }
+          if (!link.classList.contains('no-external-icon')) {
+          }
         }
       }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -843,6 +609,7 @@ document.addEventListener('DOMContentLoaded', function () {
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -1005,44 +772,54 @@ document.addEventListener('DOMContentLoaded', function () {
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          let top = null;
-          let height = null;
-          let parent = null;
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
           if (lineIds.length > 0) {
-              //compute the position of the single el (top and bottom and make a div)
-              const el = window.document.getElementById(lineIds[0]);
-              top = el.offsetTop;
-              height = el.offsetHeight;
-              parent = el.parentElement.parentElement;
-            if (lineIds.length > 1) {
-              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-              height = bottom - top;
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
             }
-            if (top !== null && height !== null && parent !== null) {
-              // cook up a div (if necessary) and position it 
-              let div = window.document.getElementById("code-annotation-line-highlight");
-              if (div === null) {
-                div = window.document.createElement("div");
-                div.setAttribute("id", "code-annotation-line-highlight");
-                div.style.position = 'absolute';
-                parent.appendChild(div);
-              }
-              div.style.top = top - 2 + "px";
-              div.style.height = height + 4 + "px";
-              div.style.left = 0;
-              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-              if (gutterDiv === null) {
-                gutterDiv = window.document.createElement("div");
-                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-                gutterDiv.style.position = 'absolute';
-                const codeCell = window.document.getElementById(targetCell);
-                const gutter = codeCell.querySelector('.code-annotation-gutter');
-                gutter.appendChild(gutterDiv);
-              }
-              gutterDiv.style.top = top - 2 + "px";
-              gutterDiv.style.height = height + 4 + "px";
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
             }
+            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -1141,28 +918,29 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
   </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
     <div class="nav-footer-left">
-<div class="qf-bio">
-<div class="qf-name">
+<div class="footer-name">
 Farhan Aditya Ramadhan
 </div>
-<div class="qf-sub">
+<div class="footer-subtitle">
 Economics · Data · Research
 </div>
-<div class="qf-text">
+<div class="footer-text">
 Economics graduate from Universitas Indonesia. Interested in causal inference and applied econometrics, with research experience in macroeconomics, historical economics, and political economy. Currently residing in Jakarta.
-</div>
 </div>
 </div>   
     <div class="nav-footer-center">
-<div class="qf-links-grid">
-<div class="qf-links-title-row">
+<div class="footer-links">
+<div class="footer-heading">
 Links
 </div>
-<ul class="qf-links">
+<ul>
 <li>
 <a href="./index.html">Overview</a>
 </li>
@@ -1185,7 +963,7 @@ Links
 <a href="./webpages/graphics/graphics.html">Graphics</a>
 </li>
 </ul>
-<ul class="qf-links">
+<ul>
 <li>
 <a href="./webpages/resources/rstudio.html">R &amp; RStudio</a>
 </li>
@@ -1208,19 +986,19 @@ Links
 </div>
 </div>
     <div class="nav-footer-right">
-<div class="qf-links-title">
+<div class="footer-heading">
 Contact
 </div>
-<div class="qf-contact">
+<div class="footer-contact">
 <i class="bi bi-envelope-fill"></i> adin.ramaadin@gmail.com
 </div>
-<div class="qf-contact">
+<div class="footer-contact">
 <i class="bi bi-geo-alt-fill"></i> Grogol, DKI Jakarta
 </div>
-<div class="qf-socials">
-<p><a class="qf-social-btn" href="https://www.linkedin.com/in/adinramaadin/" target="_blank" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a> <a class="qf-social-btn" href="https://github.com/farhanadityaramadhan" target="_blank" aria-label="GitHub"><i class="bi bi-github"></i></a> <a class="qf-social-btn" href="mailto:adin.ramaadin@gmail.com" aria-label="Email"><i class="bi bi-envelope-fill"></i></a></p>
+<div class="footer-socials">
+<p><a class="footer-button" href="https://www.linkedin.com/in/adinramaadin/" target="_blank" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a> <a class="footer-button" href="https://github.com/farhanadityaramadhan" target="_blank" aria-label="GitHub"><i class="bi bi-github"></i></a> <a class="footer-button" href="mailto:adin.ramaadin@gmail.com" aria-label="Email"><i class="bi bi-envelope-fill"></i></a></p>
 </div>
-<div class="qf-license">
+<div class="footer-license">
 <p>© 2026 Farhan Aditya Ramadhan · Code: <a href="https://github.com/farhanadityaramadhan/farhanadityaramadhan.github.io/blob/main/LICENSE" target="_blank">MIT</a> · Content: <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank">CC BY-NC 4.0</a></p>
 </div>
 </div>

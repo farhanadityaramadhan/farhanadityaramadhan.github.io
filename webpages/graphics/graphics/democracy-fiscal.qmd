@@ -9,4 +9,4 @@ format:
     toc: false
 ---
 
-Placeholder — replace with your Shiny or Observable embed.
+Placeholder: replace with your Shiny or Observable embed.

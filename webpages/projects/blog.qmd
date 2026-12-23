@@ -1,9 +1,10 @@
 ---
 title: "Blog"
 subtitle: "Short-form writing on economics, methodology, data, and ideas."
-description: "{{< var section.analysis >}}"
+description-meta: "{{< var section.blog >}}"
 page-layout: full
 toc: false
+html-math-method: plain
 listing: 
   contents: 
     - "blog/*.qmd"

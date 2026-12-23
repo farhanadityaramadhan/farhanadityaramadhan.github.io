@@ -1,5 +1,4 @@
-# Section descriptions — single source of truth.
-# Referenced in index.qmd and each listing page as {{< var section.X >}}
+# Descriptions of the list pages for search engines, used there as {{< var section.X >}}
 
 section:
   analysis:    "Empirical data analysis, econometric modelling, and policy evaluation."
@@ -8,6 +7,7 @@ section:
   playground:  "Experiments, interactive tools, and exploratory work in progress."
   rstudio:     "Books, tutorials, and notes on R, ggplot2, tidyverse, and Quarto."
   stata:       "Books, tutorials, and notes on Stata for data management and econometric estimation."
+  python:      "Books, tutorials, and notes on Python."
   macro:       "Books, tutorials, and notes on macroeconomics."
   econometrics: "Books, tutorials, and notes on applied econometrics and estimation methods."
   causalinference: "Books, tutorials, and notes on causal inference and impact evaluation."

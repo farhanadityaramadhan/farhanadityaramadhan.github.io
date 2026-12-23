@@ -1,9 +1,10 @@
 ---
 title: "Research"
 subtitle: "Academic-style writings and working papers."
-description: "{{< var section.analysis >}}"
+description-meta: "{{< var section.research >}}"
 page-layout: full
 toc: false
+html-math-method: plain
 listing: 
   contents: "research/*.qmd"
   sort: "date desc"

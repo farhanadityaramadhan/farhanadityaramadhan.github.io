@@ -1,9 +1,10 @@
 ---
 title: "Econometrics"
 subtitle: "Books, tutorials, and notes on applied econometrics and estimation methods."
-description: "{{< var section.analysis >}}"
+description-meta: "{{< var section.econometrics >}}"
 page-layout: full
 toc: false
+html-math-method: plain
 listing: 
   contents: "econometrics/*.qmd"
   sort: "date desc"

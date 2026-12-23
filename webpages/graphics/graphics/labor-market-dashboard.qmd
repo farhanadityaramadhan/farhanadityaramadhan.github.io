@@ -3,8 +3,7 @@ title: "Labor Market Dashboard"
 subtitle: "Wages, employment, and industry composition from SAKERNAS 2022"
 date: 2025-04-15
 categories: [Labor Economics, SAKERNAS, Interactive, lang:English]
-description: "An interactive dashboard visualizing labor market outcomes — wages, employment rates, hours worked, and industry composition — by gender, education, region, and disability status using SAKERNAS 2022 microdata."
-image: "images/labor-dashboard-thumb.webp"
+description: "An interactive dashboard visualizing labor market outcomes (wages, employment rates, hours worked, and industry composition) by gender, education, region, and disability status using SAKERNAS 2022 microdata."
 format:
   html:
     toc: false
@@ -27,7 +26,7 @@ Built from SAKERNAS 2022 microdata, this dashboard lets you compare labor market
 
 ## Data sources
 
-- **BPS** — SAKERNAS 2022 microdata (August round)
+- **BPS**: SAKERNAS 2022 microdata (August round)
 
 ## Notes
 

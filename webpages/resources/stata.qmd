@@ -1,9 +1,10 @@
 ---
-title: "STATA"
-subtitle: "Books, tutorials, and notes for learning STATA"
-description: "{{< var section.analysis >}}"
+title: "Stata"
+subtitle: "Books, tutorials, and notes for learning Stata"
+description-meta: "{{< var section.stata >}}"
 page-layout: full
 toc: false
+html-math-method: plain
 listing: 
   contents: "stata/*.qmd"
   sort: "date desc"

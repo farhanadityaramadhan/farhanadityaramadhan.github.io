@@ -4,11 +4,11 @@ project:
   resources:
     - files/
     - fonts/
-    - fontawesome/
     - images/
+    - src/home.js
+    - src/site.js
   post-render:
-    # NOTE: .bat is Windows-only. Replace with a shell script if rendering on
-    # macOS/Linux or GitHub Actions.
+    # Windows only. Installs src/quarto-listing-multiselect.js.
     - tools/fix-listing.bat
 
 website:
@@ -19,15 +19,13 @@ website:
   
   page-footer:
     left: |
-      <div class="qf-bio">
-        <div class="qf-name">Farhan Aditya Ramadhan</div>
-        <div class="qf-sub">Economics · Data · Research</div>
-        <div class="qf-text">Economics graduate from Universitas Indonesia.  Interested in causal inference and applied econometrics, with research experience in macroeconomics, historical economics, and political economy. Currently residing in Jakarta.</div>
-      </div>
+      <div class="footer-name">Farhan Aditya Ramadhan</div>
+      <div class="footer-subtitle">Economics · Data · Research</div>
+      <div class="footer-text">Economics graduate from Universitas Indonesia.  Interested in causal inference and applied econometrics, with research experience in macroeconomics, historical economics, and political economy. Currently residing in Jakarta.</div>
     center: |
-      <div class="qf-links-grid">
-        <div class="qf-links-title-row">Links</div>
-        <ul class="qf-links">
+      <div class="footer-links">
+        <div class="footer-heading">Links</div>
+        <ul>
           <li><a href="/index.html">Overview</a></li>
           <li><a href="/about.html">About</a></li>
           <li><a href="/webpages/projects/analysis.html">Analysis</a></li>
@@ -36,7 +34,7 @@ website:
           <li><a href="/webpages/projects/playground.html">Playground</a></li>
           <li><a href="/webpages/graphics/graphics.html">Graphics</a></li>
         </ul>
-        <ul class="qf-links">
+        <ul>
           <li><a href="/webpages/resources/rstudio.html">R &amp; RStudio</a></li>
           <li><a href="/webpages/resources/stata.html">Stata</a></li>
           <li><a href="/webpages/resources/python.html">Python</a></li>
@@ -46,15 +44,15 @@ website:
         </ul>
       </div>
     right: |
-      <div class="qf-links-title">Contact</div>
-      <div class="qf-contact"><i class="bi bi-envelope-fill"></i> adin.ramaadin@gmail.com</div>
-      <div class="qf-contact"><i class="bi bi-geo-alt-fill"></i> Grogol, DKI Jakarta</div>
-      <div class="qf-socials">
-        <a class="qf-social-btn" href="https://www.linkedin.com/in/adinramaadin/" target="_blank" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>
-        <a class="qf-social-btn" href="https://github.com/farhanadityaramadhan" target="_blank" aria-label="GitHub"><i class="bi bi-github"></i></a>
-        <a class="qf-social-btn" href="mailto:adin.ramaadin@gmail.com" aria-label="Email"><i class="bi bi-envelope-fill"></i></a>
+      <div class="footer-heading">Contact</div>
+      <div class="footer-contact"><i class="bi bi-envelope-fill"></i> adin.ramaadin@gmail.com</div>
+      <div class="footer-contact"><i class="bi bi-geo-alt-fill"></i> Grogol, DKI Jakarta</div>
+      <div class="footer-socials">
+        <a class="footer-button" href="https://www.linkedin.com/in/adinramaadin/" target="_blank" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>
+        <a class="footer-button" href="https://github.com/farhanadityaramadhan" target="_blank" aria-label="GitHub"><i class="bi bi-github"></i></a>
+        <a class="footer-button" href="mailto:adin.ramaadin@gmail.com" aria-label="Email"><i class="bi bi-envelope-fill"></i></a>
       </div>
-      <div class="qf-license">
+      <div class="footer-license">
         &copy; 2026 Farhan Aditya Ramadhan &middot;
         Code: <a href="https://github.com/farhanadityaramadhan/farhanadityaramadhan.github.io/blob/main/LICENSE" target="_blank">MIT</a> &middot;
         Content: <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank">CC BY-NC 4.0</a>
@@ -100,7 +98,10 @@ format:
   html:
     theme:
       - cosmo
-      - brand
+      - theme.scss
     css: styles.css
     toc: true
     include-in-header: head.html
+
+language:
+  listing-page-filter: "Search..."

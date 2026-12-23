@@ -1,10 +1,10 @@
 ---
-title: "R & Rstudio"
+title: "R & RStudio"
 subtitle: "Books, tutorials, and notes on R, R Markdown, and Quarto."
-description: "{{< var section.analysis >}}"
-image: /images/analysis/test1.jpg
+description-meta: "{{< var section.rstudio >}}"
 page-layout: full
 toc: false
+html-math-method: plain
 listing: 
   contents: "rstudio/*.qmd"
   sort: "date desc"

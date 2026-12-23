@@ -1,9 +1,10 @@
 ---
 title: "Analysis"
 subtitle: "Empirical data analysis, econometric modelling, and policy evaluation."
-description: "{{< var section.analysis >}}"
+description-meta: "{{< var section.analysis >}}"
 page-layout: full
 toc: false
+html-math-method: plain
 listing: 
   contents: "analysis/*.qmd"
   sort: "date desc"

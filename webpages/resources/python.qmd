@@ -1,9 +1,10 @@
 ---
 title: "Python"
 subtitle: "Books, tutorials, and notes on Python."
-description: "{{< var section.analysis >}}"
+description-meta: "{{< var section.python >}}"
 page-layout: full
 toc: false
+html-math-method: plain
 listing: 
   contents: "python/*.qmd"
   sort: "date desc"

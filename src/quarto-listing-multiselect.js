@@ -1,32 +1,21 @@
-/*
-  Fork of Quarto's bundled site_libs/quarto-listing/quarto-listing.js.
-  It is copied over the bundled file by tools/fix-listing.bat, which runs
-  as a post-render step (see _quarto.yml). Two behaviours are added on top
-  of the upstream file:
-
-    1. Multi-select category filtering — upstream allows one active category.
-    2. "lang:" categories filter as an independent second axis, so a language
-       pill and a topic pill can be active at the same time.
-
-  Keep the exported entry points (window.quartoListingCategory and
-  window["quarto-listing-loaded"]) matching upstream — Quarto's generated
-  page markup calls them directly.
-*/
+// Quarto's own quarto-listing.js, changed so that several categories can be on at
+// once and languages ("lang:English") filter separately from topics.
+// tools/fix-listing.bat copies it over the original after every render. Keep the
+// two window functions: the pages Quarto writes call them.
 
 const kProgressiveAttr = "data-src";
 let categoriesLoaded = false;
-let selectedCategories = new Set(); // regular categories only
-let selectedLanguages = new Set();  // lang: categories only
-let previousCategories = new Set(); // saved state before "All" clicked
+let selectedCategories = new Set();
+let selectedLanguages = new Set();
+let previousCategories = new Set(); // to bring back when "All" is switched off
 const kDefaultCategory = "";
 
-/* Quarto base64-encodes category names into the data-category attribute. */
+// Quarto stores category names in base64.
 function readPillCategory(pillEl) {
   return decodeURIComponent(atob(pillEl.getAttribute("data-category")));
 }
 
-/* Seed the two selection sets from the URL hash, then repaint and refilter.
-   Falls back to "All" when the hash carries no category state. */
+// The active filters are kept in the page address, so a filtered list can be shared.
 function restoreSelectionFromHash(hash) {
   if (hash && hash.categories) {
     for (const cat of hash.categories.split(",")) {
@@ -83,31 +72,26 @@ window["quarto-listing-loaded"] = () => {
 
 window.document.addEventListener("DOMContentLoaded", function (_event) {
   const categoryEls = window.document.querySelectorAll(
-    ".quarto-listing-category .category"
+    ".quarto-listing-category .category",
   );
 
   for (const categoryEl of categoryEls) {
     const category = readPillCategory(categoryEl);
 
     if (category.startsWith("lang:")) {
-      // ── LANGUAGE PILL — fully independent, never affected by All ──
       categoryEl.onclick = () => {
         toggleLanguage(category);
         setCategoryHash();
       };
-
     } else if (category === kDefaultCategory) {
-      // ── ALL PILL — toggle with save/restore ──
       categoryEl.onclick = () => {
         if (selectedCategories.has(kDefaultCategory)) {
-          // Unclick All — restore previous selection
           selectedCategories.clear();
           for (const cat of previousCategories) {
             selectedCategories.add(cat);
           }
           previousCategories = new Set();
         } else {
-          // Click All — save current selection, then set All
           previousCategories = new Set(selectedCategories);
           selectedCategories.clear();
           selectedCategories.add(kDefaultCategory);
@@ -116,15 +100,8 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
         setCategoryHash();
         filterListingCategories();
       };
-
     } else {
-      // ── REGULAR CATEGORY PILL ──
       categoryEl.onclick = () => {
-        // If All was active, clear it and start fresh (don't restore previous)
-        if (selectedCategories.has(kDefaultCategory)) {
-          selectedCategories.clear();
-          previousCategories = new Set();
-        }
         activateCategory(category);
         setCategoryHash();
       };
@@ -147,6 +124,10 @@ function toggleLanguage(lang) {
 }
 
 function activateCategory(category) {
+  if (selectedCategories.has(kDefaultCategory)) {
+    selectedCategories.clear();
+    previousCategories = new Set();
+  }
   if (selectedCategories.has(category)) {
     selectedCategories.delete(category);
   } else {
@@ -158,17 +139,14 @@ function activateCategory(category) {
 
 function updateCategoryUI() {
   const allPills = window.document.querySelectorAll(
-    ".quarto-listing-category .category"
+    ".quarto-listing-category .category",
   );
-
-  // "All" highlights every topic pill but leaves language pills untouched.
-  const allTopicsActive = selectedCategories.has(kDefaultCategory);
 
   for (const pill of allPills) {
     const category = readPillCategory(pill);
     const isActive = category.startsWith("lang:")
       ? selectedLanguages.has(category)
-      : allTopicsActive || selectedCategories.has(category);
+      : selectedCategories.has(category);
     pill.classList.toggle("active", isActive);
   }
 }
@@ -194,20 +172,20 @@ function filterListingCategories() {
         if (itemValues.categories === null) return false;
 
         const itemCategories = decodeURIComponent(
-          atob(itemValues.categories)
+          atob(itemValues.categories),
         ).split(",");
 
-        const itemRegularCats = itemCategories.filter(c => !c.startsWith("lang:"));
-        const itemLangs = itemCategories.filter(c => c.startsWith("lang:"));
+        const itemRegularCats = itemCategories.filter((c) => !c.startsWith("lang:"));
+        const itemLangs = itemCategories.filter((c) => c.startsWith("lang:"));
 
         let catMatch = true;
         if (hasCatFilter) {
-          catMatch = itemRegularCats.some(c => selectedCategories.has(c));
+          catMatch = itemRegularCats.some((c) => selectedCategories.has(c));
         }
 
         let langMatch = true;
         if (hasLangFilter) {
-          langMatch = itemLangs.some(l => selectedLanguages.has(l));
+          langMatch = itemLangs.some((l) => selectedLanguages.has(l));
         }
 
         return catMatch && langMatch;
@@ -227,7 +205,7 @@ function toggleNoMatchingMessage(list) {
 function setCategoryHash() {
   const all = [
     ...Array.from(selectedCategories),
-    ...Array.from(selectedLanguages)
+    ...Array.from(selectedLanguages),
   ];
   if (all.length === 0) {
     setHash({});
@@ -250,7 +228,7 @@ function getListingPageKey(listingId) {
 function refreshPaginationHandlers(listingId) {
   const listingEl = window.document.getElementById(listingId);
   const paginationEls = listingEl.querySelectorAll(
-    ".pagination li.page-item:not(.disabled) .page.page-link"
+    ".pagination li.page-item:not(.disabled) .page.page-link",
   );
   for (const paginationEl of paginationEls) {
     paginationEl.onclick = (sender) => {

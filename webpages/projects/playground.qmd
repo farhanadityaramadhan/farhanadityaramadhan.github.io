@@ -1,9 +1,10 @@
 ---
 title: "Playground"
 subtitle: "Code, experiments, and things I'm trying out with outputs and syntax included."
-description: "{{< var section.analysis >}}"
+description-meta: "{{< var section.playground >}}"
 page-layout: full
 toc: false
+html-math-method: plain
 listing: 
   contents: "playground/*.qmd"
   sort: "date desc"

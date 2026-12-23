@@ -11,7 +11,7 @@ description: "Using historical crop appropriability as an instrument for tax rel
 
 In 1960, only 30 percent of countries were democratic. By 2000, as the "Third Wave" of democratization matured, that share had doubled to 60 percent. However, that momentum did not last. By 2024, the world had experienced democratic decline for nineteen consecutive years. More countries had stepped back from democracy than moved toward it, either through the collapse of democratic regimes or the weakening of existing ones.
 
-One influential explanation focuses on what revenue sources countries rely on. The *fiscal contract theory* argues that whether countries raise revenue through taxes on citizens and businesses (earned revenue) or through relatively captive non-tax sources such as natural resource rents and foreign aid (unearned revenue) shapes both the level and quality of democracy. When governments rely on taxation, citizens demand accountability in return — deepening democratic practices. When governments rely on unearned revenue, they can bypass this bargaining, weakening state-citizen links and fostering patronage and repression.
+One influential explanation focuses on what revenue sources countries rely on. The *fiscal contract theory* argues that whether countries raise revenue through taxes on citizens and businesses (earned revenue) or through relatively captive non-tax sources such as natural resource rents and foreign aid (unearned revenue) shapes both the level and quality of democracy. When governments rely on taxation, citizens demand accountability in return, deepening democratic practices. When governments rely on unearned revenue, they can bypass this bargaining, weakening state-citizen links and fostering patronage and repression.
 
 Compelling as this explanation is, the empirical evidence remains mixed. Some studies find that increased tax reliance enhances democracy, others find minimal effect, and some suggest it may even reinforce authoritarian control. This paper therefore asks: does greater tax reliance *actually cause* higher levels of democracy?
 
@@ -19,9 +19,9 @@ Compelling as this explanation is, the empirical evidence remains mixed. Some st
 
 Testing this causal relationship is difficult for two reasons.
 
-First, reverse causality. Countries with more democratic governments may find it easier to raise taxes because citizens are more willing to contribute when they trust that revenues will be used responsibly. As compliance rises, governments gain more revenue to strengthen institutions and deepen accountability — reinforcing a virtuous cycle between taxation and democracy.
+First, reverse causality. Countries with more democratic governments may find it easier to raise taxes because citizens are more willing to contribute when they trust that revenues will be used responsibly. As compliance rises, governments gain more revenue to strengthen institutions and deepen accountability, reinforcing a virtuous cycle between taxation and democracy.
 
-Second, omitted variables. Both democracy and tax reliance may reflect deeper historical factors — long-standing social contracts about authority, legitimacy, and the role of the state — that have evolved over centuries and are difficult to observe or measure.
+Second, omitted variables. Both democracy and tax reliance may reflect deeper historical factors (long-standing social contracts about authority, legitimacy, and the role of the state) that have evolved over centuries and are difficult to observe or measure.
 
 ## Identification Strategy
 
@@ -29,10 +29,10 @@ This paper exploits historical differences in **crop appropriability** as a sour
 
 The key distinction is between two crop types:
 
-- **Appropriable crops** (cereals: wheat, rice, barley) — harvested seasonally, easily stored, durable, and energy dense, making them easy to monitor, confiscate, and tax.
-- **Less-appropriable crops** (roots and tubers: cassava, yams, potatoes) — bulky, perennial, and perishable once harvested, making them difficult to appropriate.
+- **Appropriable crops** (cereals: wheat, rice, barley): harvested seasonally, easily stored, durable, and energy dense, making them easy to monitor, confiscate, and tax.
+- **Less-appropriable crops** (roots and tubers: cassava, yams, potatoes): bulky, perennial, and perishable once harvested, making them difficult to appropriate.
 
-Potential yields for these crops depend on soil quality, climate, and topography — factors fixed by geography and predetermined relative to any modern political or economic system. This geographic variation provides a plausibly exogenous instrument for contemporary tax reliance.
+Potential yields for these crops depend on soil quality, climate, and topography, which are fixed by geography and predetermined relative to any modern political or economic system. This geographic variation provides a plausibly exogenous instrument for contemporary tax reliance.
 
 ## Data and Measurement
 
@@ -54,7 +54,7 @@ Tax reliance is measured as the share of tax revenue in total government revenue
 
 The first-stage F-statistic of 66.58 substantially exceeds the Stock-Yogo critical value of 16.38, confirming the instrument is not subject to weak instrument bias. The partial R² of 0.33 indicates that crop appropriability explains a substantial share of cross-country variation in contemporary tax reliance.
 
-The 2SLS estimates are consistently larger than OLS, suggesting that OLS is downward biased — likely because countries that are already less democratic tend to be pushed toward tax reliance by reformers, attenuating the OLS estimate.
+The 2SLS estimates are consistently larger than OLS, suggesting that OLS is downward biased, likely because countries that are already less democratic tend to be pushed toward tax reliance by reformers, attenuating the OLS estimate.
 
 ## Discussion
 
@@ -64,9 +64,9 @@ The instrument's validity rests on the exclusion restriction that crop appropria
 
 ## Conclusion
 
-This paper provides causal evidence that greater tax reliance strengthens democracy. Using geographic suitability for appropriable crops as an instrument — a source of variation that predates modern political and economic systems by millennia — I show that the positive cross-country correlation between tax reliance and democracy reflects a genuine causal relationship.
+This paper provides causal evidence that greater tax reliance strengthens democracy. Using geographic suitability for appropriable crops as an instrument (a source of variation that predates modern political and economic systems by millennia), I show that the positive cross-country correlation between tax reliance and democracy reflects a genuine causal relationship.
 
-The findings have direct implications for development policy. Efforts to shift government revenue toward citizen taxation, rather than reliance on resource rents or foreign aid, may strengthen democratic accountability over the long run. The historical roots of this relationship suggest, however, that such transitions are slow and path-dependent — shaped by social contracts and institutional legacies that accumulate over generations.
+The findings have direct implications for development policy. Efforts to shift government revenue toward citizen taxation, rather than reliance on resource rents or foreign aid, may strengthen democratic accountability over the long run. The historical roots of this relationship suggest, however, that such transitions are slow and path-dependent, shaped by social contracts and institutional legacies that accumulate over generations.
 
 ## References
 
