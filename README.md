@@ -53,7 +53,7 @@ The site also hosts a resources section with curated reading lists and notes cov
 │   ├── home.js                          # Homepage: panels, scrolling lists, project carousel
 │   ├── sections.R                       # Writes the repeated HTML of Home and About
 │   ├── site.js                          # Small fixes to lists and filters, on every page
-│   └── quarto-listing-multiselect.js    # Lets several categories be selected at once
+│   └── quarto-listing-multiselect.js    # Filters, sorting, and pages of the lists
 ├── tools/
 │   └── fix-listing.bat                  # Installs quarto-listing-multiselect.js after a render
 ├── webpages/
@@ -97,7 +97,11 @@ The site also hosts a resources section with curated reading lists and notes cov
 ### Prerequisites
 
 - [Quarto CLI](https://quarto.org/docs/get-started/) installed
-- R and RStudio (optional, for rendering R-based documents)
+- [R](https://www.r-project.org/), needed for the homepage and the About page, with three packages:
+  ```r
+  install.packages(c("glue", "knitr", "rmarkdown"))
+  ```
+- Any editor, such as Positron or RStudio
 
 ### Running Locally
 ```bash
@@ -116,7 +120,7 @@ After rendering, the `fix-listing.bat` post-render script runs automatically and
 
 ### Multi-Select Category Filtering
 
-Quarto's default category filtering only supports single selection. This site replaces the bundled `quarto-listing.js` with a custom version in `src/quarto-listing-multiselect.js` that enables multi-select filtering. Ticking several categories shows the posts that match any of them.
+Quarto's default category filtering only supports single selection. This site replaces the bundled `quarto-listing.js` with a custom version in `src/quarto-listing-multiselect.js` that enables multi-select filtering. Ticking several categories shows the posts that match any of them. The same file keeps the filters in the page address, so the Back button undoes them, and makes "Order By: Title" follow the title instead of the file name.
 
 ### Graphics for Exploration
 

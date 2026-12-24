@@ -196,7 +196,7 @@ print_html(
       </svg>
     </div>
     <div class="graphics-list">
-      <div class="graphics-box" id="graphics-box">
+      <div class="graphics-box">
         <div class="graphics-track" id="graphics-track"></div>
       </div>
     </div>

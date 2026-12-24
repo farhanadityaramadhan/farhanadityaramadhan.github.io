@@ -405,7 +405,7 @@ body.page-index #quarto-content {
   overflow: hidden;
 }
 .highlight:hover .highlight-title { text-decoration: underline; }
-.highlight-description { --lines: 3; margin-top: 0.7rem; line-height: 1.6; overflow: hidden; }
+.highlight-description { --lines: 3; margin-top: 0.7rem; font-size: 0.95rem; line-height: 1.6; overflow: hidden; }
 .highlight-more {
   width: fit-content;
   margin-top: 0.6rem;
@@ -418,7 +418,7 @@ body.page-index #quarto-content {
 .highlight--large { grid-column: 1 / -1; gap: 2.25rem; padding: 2rem 2.25rem; }
 .highlight--large .highlight-cover { width: 237px; }
 .highlight--large .highlight-text { max-width: 600px; }
-.highlight--large .highlight-title { --lines: 7; font-size: clamp(1.2rem, 2.5vw, 2rem); line-height: 1.2; }
+.highlight--large .highlight-title { --lines: 7; font-size: clamp(1.2rem, 2.5vw, 1.6rem); line-height: 1.25; }
 .highlight--large .highlight-more { margin-top: 1rem; }
 
 @media (max-width: 1024px) {

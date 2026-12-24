@@ -1,297 +1,225 @@
 // Quarto's own quarto-listing.js, changed so that several categories can be on at
 // once and languages ("lang:English") filter separately from topics.
 // tools/fix-listing.bat copies it over the original after every render. Keep the
-// two window functions: the pages Quarto writes call them.
+// functions on `window`: the pages Quarto writes call them.
 
-const kProgressiveAttr = "data-src";
-let categoriesLoaded = false;
-let selectedCategories = new Set();
-let selectedLanguages = new Set();
-let previousCategories = new Set(); // to bring back when "All" is switched off
-const kDefaultCategory = "";
+const ALL = ""; // Quarto's name for the "All" filter
 
-// Quarto stores category names in base64.
-function readPillCategory(pillEl) {
-  return decodeURIComponent(atob(pillEl.getAttribute("data-category")));
-}
+const selectedCategories = new Set([ALL]);
+const selectedLanguages = new Set();
+let categoriesBeforeAll = []; // to bring back when "All" is switched off
 
-// The active filters are kept in the page address, so a filtered list can be shared.
-function restoreSelectionFromHash(hash) {
-  if (hash && hash.categories) {
-    for (const cat of hash.categories.split(",")) {
-      if (!cat) continue;
-      const decoded = decodeURIComponent(cat);
-      if (decoded.startsWith("lang:")) {
-        selectedLanguages.add(decoded);
-      } else {
-        selectedCategories.add(decoded);
-      }
-    }
-  } else {
-    selectedCategories.add(kDefaultCategory);
-  }
-  updateCategoryUI();
-  filterListingCategories();
-}
-
-window.quartoListingCategory = (category) => {
-  category = decodeURIComponent(atob(category));
-  if (categoriesLoaded) {
-    if (category.startsWith("lang:")) {
-      toggleLanguage(category);
-    } else {
-      activateCategory(category);
-    }
-    setCategoryHash();
-  }
-};
-
+// Quarto calls this when a list on the page is ready.
 window["quarto-listing-loaded"] = () => {
-  const hash = getHash();
-  restoreSelectionFromHash(hash);
+  restoreFromAddress();
 
-  if (hash) {
-    for (const listingId of Object.keys(window["quarto-listings"])) {
-      const page = hash[getListingPageKey(listingId)];
-      if (page) showPage(listingId, page);
-    }
-  }
-
-  const listingIds = Object.keys(window["quarto-listings"]);
-  for (const listingId of listingIds) {
-    const list = window["quarto-listings"][listingId];
-    refreshPaginationHandlers(listingId);
-    renderVisibleProgressiveImages(list);
-    list.on("updated", function () {
-      renderVisibleProgressiveImages(list);
-      setTimeout(() => refreshPaginationHandlers(listingId));
-      toggleNoMatchingMessage(list);
+  for (const [id, list] of Object.entries(allLists())) {
+    sortTitlesByText(list);
+    setUpPageLinks(id);
+    loadVisibleImages(list);
+    list.on("updated", () => {
+      loadVisibleImages(list);
+      showNoMatchesMessage(list);
+      setTimeout(() => setUpPageLinks(id)); // the links are written after this event
     });
   }
 };
 
-window.document.addEventListener("DOMContentLoaded", function (_event) {
-  const categoryEls = window.document.querySelectorAll(
-    ".quarto-listing-category .category",
-  );
+// The tags of a post call this.
+window.quartoListingCategory = (encodedName) => toggleFilter(decodeName(encodedName));
 
-  for (const categoryEl of categoryEls) {
-    const category = readPillCategory(categoryEl);
-
-    if (category.startsWith("lang:")) {
-      categoryEl.onclick = () => {
-        toggleLanguage(category);
-        setCategoryHash();
-      };
-    } else if (category === kDefaultCategory) {
-      categoryEl.onclick = () => {
-        if (selectedCategories.has(kDefaultCategory)) {
-          selectedCategories.clear();
-          for (const cat of previousCategories) {
-            selectedCategories.add(cat);
-          }
-          previousCategories = new Set();
-        } else {
-          previousCategories = new Set(selectedCategories);
-          selectedCategories.clear();
-          selectedCategories.add(kDefaultCategory);
-        }
-        updateCategoryUI();
-        setCategoryHash();
-        filterListingCategories();
-      };
-    } else {
-      categoryEl.onclick = () => {
-        activateCategory(category);
-        setCategoryHash();
-      };
-    }
+document.addEventListener("DOMContentLoaded", () => {
+  for (const filter of filterElements()) {
+    filter.onclick = () => toggleFilter(nameOf(filter));
   }
-
-  restoreSelectionFromHash(getHash());
-
-  categoriesLoaded = true;
 });
 
-function toggleLanguage(lang) {
-  if (selectedLanguages.has(lang)) {
-    selectedLanguages.delete(lang);
+// The Back and Forward buttons of the browser
+window.addEventListener("popstate", restoreFromAddress);
+
+function allLists() {
+  return window["quarto-listings"] ?? {};
+}
+
+
+// --- Filters ---
+
+function filterElements() {
+  return document.querySelectorAll(".quarto-listing-category .category");
+}
+
+// Quarto stores category names in base64.
+function decodeName(encodedName) {
+  return decodeURIComponent(atob(encodedName));
+}
+
+function nameOf(filter) {
+  return decodeName(filter.dataset.category);
+}
+
+function isLanguage(name) {
+  return name.startsWith("lang:");
+}
+
+function toggleFilter(name) {
+  if (isLanguage(name)) {
+    toggle(selectedLanguages, name);
+  } else if (name === ALL) {
+    toggleAll();
   } else {
-    selectedLanguages.add(lang);
+    toggleCategory(name);
   }
-  updateCategoryUI();
-  filterListingCategories();
+  applyFilters();
+  saveFiltersInAddress();
 }
 
-function activateCategory(category) {
-  if (selectedCategories.has(kDefaultCategory)) {
-    selectedCategories.clear();
-    previousCategories = new Set();
-  }
-  if (selectedCategories.has(category)) {
-    selectedCategories.delete(category);
+function toggle(set, name) {
+  if (!set.delete(name)) set.add(name);
+}
+
+function categoryNames() {
+  return Array.from(filterElements(), nameOf).filter((name) => name !== ALL && !isLanguage(name));
+}
+
+// Every box is ticked, either with "All" or one by one.
+function allIsOn() {
+  const names = categoryNames();
+  return selectedCategories.has(ALL) ||
+    (names.length > 0 && names.every((name) => selectedCategories.has(name)));
+}
+
+// After a click on "All", a click on a category leaves only that one on. After ticking
+// the categories one by one, it switches just that one off. The same goes for a list
+// with a single category, where "only that one" would change nothing.
+function toggleCategory(name) {
+  categoriesBeforeAll = [];
+  if (selectedCategories.has(ALL)) {
+    replaceAll(selectedCategories, categoryNames().length > 1 ? [name] : []);
   } else {
-    selectedCategories.add(category);
-  }
-  updateCategoryUI();
-  filterListingCategories();
-}
-
-function updateCategoryUI() {
-  const allPills = window.document.querySelectorAll(
-    ".quarto-listing-category .category",
-  );
-
-  for (const pill of allPills) {
-    const category = readPillCategory(pill);
-    const isActive = category.startsWith("lang:")
-      ? selectedLanguages.has(category)
-      : selectedCategories.has(category);
-    pill.classList.toggle("active", isActive);
+    toggle(selectedCategories, name);
   }
 }
 
-function filterListingCategories() {
-  if (!window["quarto-listings"]) return;
-  const listingIds = Object.keys(window["quarto-listings"]);
-  const hasLangFilter = selectedLanguages.size > 0;
-  const hasCatFilter = !(
-    selectedCategories.size === 0 ||
-    (selectedCategories.size === 1 && selectedCategories.has(kDefaultCategory))
-  );
+function toggleAll() {
+  if (allIsOn()) {
+    replaceAll(selectedCategories, categoriesBeforeAll);
+  } else {
+    categoriesBeforeAll = [...selectedCategories];
+    replaceAll(selectedCategories, [ALL]);
+  }
+}
 
-  for (const listingId of listingIds) {
-    const list = window["quarto-listings"][listingId];
-    if (!list) continue;
+function replaceAll(set, names) {
+  set.clear();
+  names.forEach((name) => set.add(name));
+}
 
-    if (!hasCatFilter && !hasLangFilter) {
-      list.filter();
-    } else {
-      list.filter(function (item) {
-        const itemValues = item.values();
-        if (itemValues.categories === null) return false;
+function applyFilters() {
+  const all = allIsOn();
+  for (const filter of filterElements()) {
+    const name = nameOf(filter);
+    const isOn = isLanguage(name) ? selectedLanguages.has(name) : all || selectedCategories.has(name);
+    filter.classList.toggle("active", isOn);
+  }
 
-        const itemCategories = decodeURIComponent(
-          atob(itemValues.categories),
-        ).split(",");
+  const categories = all ? [] : [...selectedCategories];
+  const languages = [...selectedLanguages];
+  const matchesAny = (chosen, names) =>
+    chosen.length === 0 || chosen.some((name) => names.includes(name));
 
-        const itemRegularCats = itemCategories.filter((c) => !c.startsWith("lang:"));
-        const itemLangs = itemCategories.filter((c) => c.startsWith("lang:"));
-
-        let catMatch = true;
-        if (hasCatFilter) {
-          catMatch = itemRegularCats.some((c) => selectedCategories.has(c));
-        }
-
-        let langMatch = true;
-        if (hasLangFilter) {
-          langMatch = itemLangs.some((l) => selectedLanguages.has(l));
-        }
-
-        return catMatch && langMatch;
-      });
+  for (const list of Object.values(allLists())) {
+    if (categories.length === 0 && languages.length === 0) {
+      list.filter(); // shows every post
+      continue;
     }
+    list.filter((post) => {
+      const encodedNames = post.values().categories;
+      if (encodedNames === null) return false;
+      const names = decodeName(encodedNames).split(",");
+      return matchesAny(categories, names) && matchesAny(languages, names);
+    });
   }
 }
 
-function toggleNoMatchingMessage(list) {
-  const selector = `#${list.listContainer.id} .listing-no-matching`;
-  const noMatchingEl = window.document.querySelector(selector);
-  if (noMatchingEl) {
-    noMatchingEl.classList.toggle("d-none", list.visibleItems.length > 0);
+
+// --- Page address ---
+
+// The filters and the page number are kept in the address, so a filtered list can be
+// shared. "All" is an empty name there, as in "#categories=,lang:English".
+function readAddress() {
+  return new URLSearchParams(location.hash.slice(1));
+}
+
+function restoreFromAddress() {
+  const address = readAddress();
+  const categories = address.get("categories");
+  const names = categories ? categories.split(",") : [ALL];
+  replaceAll(selectedCategories, names.filter((name) => !isLanguage(name)));
+  replaceAll(selectedLanguages, names.filter(isLanguage));
+  categoriesBeforeAll = [];
+  applyFilters();
+
+  for (const [id, list] of Object.entries(allLists())) {
+    const page = address.get(`${id}-page`);
+    if (page) showPage(list, page);
   }
 }
 
-function setCategoryHash() {
-  const all = [
-    ...Array.from(selectedCategories),
-    ...Array.from(selectedLanguages),
-  ];
-  if (all.length === 0) {
-    setHash({});
-  } else {
-    const categoriesStr = all.map((cat) => encodeURIComponent(cat)).join(",");
-    setHash({ categories: categoriesStr });
-  }
+function saveFiltersInAddress() {
+  const names = [...selectedCategories, ...selectedLanguages];
+  const categories = names.map(encodeURIComponent).join(",");
+  history.pushState(null, "", names.length > 0 ? `#categories=${categories}` : "#");
 }
 
-function setPageHash(listingId, page) {
-  const currentHash = getHash() || {};
-  currentHash[getListingPageKey(listingId)] = page;
-  setHash(currentHash);
+function savePageInAddress(id, page) {
+  const address = readAddress();
+  address.set(`${id}-page`, page);
+  history.pushState(null, "", `#${address}`);
 }
 
-function getListingPageKey(listingId) {
-  return `${listingId}-page`;
+
+// --- Lists ---
+
+// For "Order By: Title". Quarto compares titles as links, and those start with the file
+// name, so compare the words instead. Dates and the default order sort as before.
+function sortTitlesByText(list) {
+  const titleOf = (post) => post.elm.querySelector(".listing-title").textContent.trim();
+  const quartoSort = list.utils.naturalSort.caseInsensitive;
+
+  list.sortFunction = (a, b, { valueName }) =>
+    valueName === "listing-title"
+      ? titleOf(a).localeCompare(titleOf(b), "en", { numeric: true })
+      : quartoSort(a.values()[valueName], b.values()[valueName]);
 }
 
-function refreshPaginationHandlers(listingId) {
-  const listingEl = window.document.getElementById(listingId);
-  const paginationEls = listingEl.querySelectorAll(
-    ".pagination li.page-item:not(.disabled) .page.page-link",
-  );
-  for (const paginationEl of paginationEls) {
-    paginationEl.onclick = (sender) => {
-      setPageHash(listingId, sender.target.getAttribute("data-i"));
-      showPage(listingId, sender.target.getAttribute("data-i"));
+function showPage(list, page) {
+  list.show((page - 1) * list.page + 1, list.page);
+}
+
+function setUpPageLinks(id) {
+  const links = document.getElementById(id)
+    .querySelectorAll(".pagination .page-item:not(.disabled) .page-link");
+  for (const link of links) {
+    link.onclick = () => {
+      const page = link.dataset.i;
+      savePageInAddress(id, page);
+      showPage(allLists()[id], page);
       return false;
     };
   }
 }
 
-function renderVisibleProgressiveImages(list) {
-  for (const item of list.visibleItems) {
-    const itemEl = item.elm;
-    if (itemEl) {
-      const progressiveImgs = itemEl.querySelectorAll(`img[${kProgressiveAttr}]`);
-      for (const progressiveImg of progressiveImgs) {
-        const srcValue = progressiveImg.getAttribute(kProgressiveAttr);
-        if (srcValue) progressiveImg.setAttribute("src", srcValue);
-        progressiveImg.removeAttribute(kProgressiveAttr);
-      }
-    }
+// Quarto keeps the pictures of posts on later pages in "data-src" until they are shown.
+function loadVisibleImages(list) {
+  for (const post of list.visibleItems) {
+    post.elm?.querySelectorAll("img[data-src]").forEach((image) => {
+      image.src = image.dataset.src;
+      image.removeAttribute("data-src");
+    });
   }
 }
 
-function getHash() {
-  const currentUrl = new URL(window.location);
-  const hashRaw = currentUrl.hash ? currentUrl.hash.slice(1) : undefined;
-  return parseHash(hashRaw);
-}
-
-const kAnd = "&";
-const kEquals = "=";
-
-function parseHash(hash) {
-  if (!hash) return undefined;
-  const hasValuesStrs = hash.split(kAnd);
-  const hashValues = hasValuesStrs
-    .map((hashValueStr) => {
-      const vals = hashValueStr.split(kEquals);
-      if (vals.length === 2) return { name: vals[0], value: vals[1] };
-      else return undefined;
-    })
-    .filter((value) => value !== undefined);
-
-  const hashObj = {};
-  hashValues.forEach((hashValue) => {
-    hashObj[hashValue.name] = decodeURIComponent(hashValue.value);
-  });
-  return hashObj;
-}
-
-function makeHash(obj) {
-  return Object.keys(obj)
-    .map((key) => `${key}${kEquals}${obj[key]}`)
-    .join(kAnd);
-}
-
-function setHash(obj) {
-  const hash = makeHash(obj);
-  window.history.pushState(null, null, `#${hash}`);
-}
-
-function showPage(listingId, page) {
-  const list = window["quarto-listings"][listingId];
-  if (list) list.show((page - 1) * list.page + 1, list.page);
+function showNoMatchesMessage(list) {
+  document.querySelector(`#${list.listContainer.id} .listing-no-matching`)
+    ?.classList.toggle("d-none", list.visibleItems.length > 0);
 }
