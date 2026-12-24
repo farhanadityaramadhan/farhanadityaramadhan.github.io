@@ -13,7 +13,8 @@ const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
 // The search bar is only a picture of one: a click opens Quarto's own search.
 function setUpSearchBar() {
-  document.getElementById("search-bar-input").addEventListener("click", () => {
+  document.querySelector(".search-bar").addEventListener("click", (event) => {
+    if (!event.target.matches("input, button")) return;
     document.querySelector("#quarto-search button").click();
   });
 }

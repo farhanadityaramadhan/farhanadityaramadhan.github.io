@@ -1,6 +1,6 @@
 ---
 title: "Blog"
-subtitle: "Short-form writing on economics, methodology, data, and ideas."
+subtitle: "{{< var section.blog >}}"
 description-meta: "{{< var section.blog >}}"
 page-layout: full
 toc: false

@@ -1,6 +1,6 @@
 ---
 title: "Research"
-subtitle: "Academic-style writings and working papers."
+subtitle: "{{< var section.research >}}"
 description-meta: "{{< var section.research >}}"
 page-layout: full
 toc: false

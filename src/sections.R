@@ -2,10 +2,32 @@
 
 library(glue)
 
+variables <- yaml::read_yaml("_variables.yml")
+
 # Print HTML so that Quarto keeps it exactly as it is
 print_html <- function(...) {
   cat("\n```{=html}\n", ..., "\n```\n", sep = "")
 }
+
+# The banner of Home and About. The introduction and the topics are in _variables.yml.
+draw_hero <- function(label, name, buttons = NULL) {
+  topics <- paste0("<span>", variables$me$topics, "</span>", collapse = "")
+  buttons <- if (is.null(buttons)) "" else glue('<div class="hero-buttons">{buttons}</div>')
+  print_html(glue('
+    <section class="hero full-width">
+      <div class="hero-content">
+        <div class="hero-label">{label}</div>
+        <h1 class="hero-title">{name}</h1>
+        <p class="hero-text">{variables$me$introduction}</p>
+        <div class="hero-topics">{topics}</div>
+        {buttons}
+      </div>
+    </section>'))
+}
+
+# "webpages/projects/analysis.qmd" is the section "analysis"
+section_of <- function(page) tools::file_path_sans_ext(basename(page))
+describe <- function(page) variables$section[[section_of(page)]]
 
 # --- Home ---
 
@@ -21,27 +43,35 @@ draw_highlights <- function(posts) {
 
 # One card, filled in from the header of the post itself
 highlight <- function(path, large = FALSE) {
+  if (!file.exists(path)) stop("Highlights in index.qmd: there is no post at ", path, call. = FALSE)
   post <- rmarkdown::yaml_front_matter(path)
   tag <- tools::toTitleCase(basename(dirname(path))) # the folder, such as "Analysis"
-  cover <- sub("^/", "", post$image)
+  # A post without a picture gets a plain navy card
+  cover <- if (is.null(post$image)) "" else sub("^/", "", post$image)
+  picture <- if (nzchar(cover)) glue('<img class="highlight-cover" src="{cover}" alt="" loading="lazy">') else ""
+  background <- if (nzchar(cover)) glue(' style="--cover: url(\'{cover}\')"') else ""
+  topics <- grep("^lang:", post$categories, value = TRUE, invert = TRUE)
+  topics <- paste(glue('<span class="highlight-topic">{topics}</span>'), collapse = "")
   description <- if (large) glue('<div class="highlight-description">{post$description}</div>') else ""
   glue('
-    <a class="highlight{if (large) " highlight--large" else ""}" href="{path}" style="--cover: url(\'{cover}\')">
-      <img class="highlight-cover" src="{cover}" alt="" loading="lazy">
+    <a class="highlight{if (large) " highlight--large" else ""}" href="{path}"{background}>
+      {picture}
       <div class="highlight-text">
         <div class="highlight-tag">{tag}</div>
         <div class="highlight-title">{post$title}</div>
         {description}
+        <div class="highlight-topics">{topics}</div>
         <div class="highlight-more">Read more &#8594;</div>
       </div>
     </a>')
 }
 
-# One photo panel. `label` is the text shown while the panel is closed.
-contents_panel <- function(group, title, description, page, photo, label = title, open = FALSE) {
+# One photo panel. Its photo in images/contents/ has the name of the page, and `label` is
+# the text shown while the panel is closed.
+contents_panel <- function(group, title, page, label = title, description = describe(page), open = FALSE) {
   glue('
     <div class="contents-panel{if (open) " active" else ""}"
-         style="--photo: url(\'images/workpanels/{photo}\')">
+         style="--photo: url(\'images/contents/{section_of(page)}.webp\')">
       <div class="contents-panel-photo"></div>
       <div class="contents-panel-text">
         <div class="contents-panel-group">{group}</div>
@@ -93,55 +123,44 @@ resource_lists <- function(...) {
 
 # --- About ---
 
-fact <- function(icon, label, value) {
+fact <- function(label, value) {
   glue('
     <div class="about-fact">
-      <i class="bi {icon} about-fact-icon" aria-hidden="true"></i>
-      <div>
-        <span class="about-fact-label">{label}</span>
-        <span class="about-fact-value">{value}</span>
-      </div>
+      <span class="about-fact-label">{label}</span>
+      <span class="about-fact-value">{value}</span>
     </div>')
 }
 
 # One part of the site, as a box that links to its page
-area <- function(icon, name, description, page) {
+area <- function(icon, name, page, description = describe(page)) {
   glue('
-    <a href="{page}" class="about-area">
-      <div class="about-area-head">
-        <i class="bi {icon} about-area-icon" aria-hidden="true"></i>
-        <span class="about-area-name">{name}</span>
-      </div>
-      <p class="about-area-text">{description}</p>
+    <a class="about-area" href="{page}">
+      <span class="about-area-name"><i class="bi {icon}" aria-hidden="true"></i>{name}</span>
+      <p>{description}</p>
       <span class="about-area-link">Explore &rarr;</span>
     </a>')
 }
 
 # The same box, but it opens to show several pages
 foldable_area <- function(icon, name, description, pages) {
-  links <- glue('<a href="{pages}" class="about-area-page">{names(pages)}</a>')
+  links <- glue('<a href="{pages}">{names(pages)}</a>')
   glue('
-    <div class="about-area about-area--foldable" id="about-resources">
-      <div class="about-area-head">
-        <i class="bi {icon} about-area-icon" aria-hidden="true"></i>
-        <span class="about-area-name">{name}</span>
-        <i class="bi bi-chevron-down about-area-chevron" aria-hidden="true"></i>
-      </div>
-      <p class="about-area-text">{description}</p>
-      <span class="about-area-link about-area-expand">Expand &darr;</span>
-      <span class="about-area-link about-area-collapse">Collapse &uarr;</span>
+    <details class="about-area">
+      <summary>
+        <span class="about-area-name"><i class="bi {icon}" aria-hidden="true"></i>{name}</span>
+        <p>{description}</p>
+        <span class="about-area-link"></span>
+      </summary>
       <div class="about-area-pages">{paste(links, collapse = "")}</div>
-    </div>')
+    </details>')
 }
 
 skill <- function(label, tags, note = NULL) {
-  tags <- glue('<span class="tag">{tags}</span>')
   note <- if (is.null(note)) "" else glue('<p class="about-domain-note">{note}</p>')
   glue('
     <div class="about-skill">
       <div class="about-skill-label">{label}</div>
-      <div class="about-skill-tags">{paste(tags, collapse = "")}</div>
-      {note}
+      <div>{paste(tags, collapse = ", ")}{note}</div>
     </div>')
 }
 

@@ -1,6 +1,6 @@
 ---
 title: "Causal Inference"
-subtitle: "Books, tutorials, and notes on causal inference and impact evaluation."
+subtitle: "{{< var section.causalinference >}}"
 description-meta: "{{< var section.causalinference >}}"
 page-layout: full
 toc: false

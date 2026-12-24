@@ -1,6 +1,6 @@
 ---
 title: "Econometrics"
-subtitle: "Books, tutorials, and notes on applied econometrics and estimation methods."
+subtitle: "{{< var section.econometrics >}}"
 description-meta: "{{< var section.econometrics >}}"
 page-layout: full
 toc: false

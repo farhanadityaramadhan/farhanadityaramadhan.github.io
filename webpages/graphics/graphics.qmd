@@ -1,6 +1,6 @@
 ---
 title: "Graphics for Exploration"
-subtitle: "Interactive charts, maps, and exploratory dashboards built with R."
+subtitle: "{{< var section.graphics >}}"
 description-meta: "{{< var section.graphics >}}"
 page-layout: full
 toc: false

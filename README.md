@@ -10,7 +10,7 @@ Personal portfolio website for Farhan Aditya Ramadhan (Adin), built with [Quarto
 
 This site serves as a centralized portfolio for academic work, data analysis projects, and curated learning resources. The content spans four areas: research papers and working papers, applied econometric analysis, blog writing, and a playground for experimental work.
 
-The site also hosts a resources section with curated reading lists and notes covering R, Stata, macroeconomics, econometrics, and causal inference.
+The site also hosts a resources section with curated reading lists and notes covering R, Stata, Python, macroeconomics, econometrics, and causal inference.
 
 ---
 
@@ -18,8 +18,10 @@ The site also hosts a resources section with curated reading lists and notes cov
 
 | To change | Open |
 |---|---|
+| The four posts in Highlights | the list at the top of `index.qmd` |
 | Text and order of the homepage | `index.qmd` |
 | Facts, skills, and jobs on the About page | `about.qmd` |
+| Introduction and topics under your name, and the line about each section | `_variables.yml` |
 | Menu, footer, and site title | `_quarto.yml` |
 | Colours, fonts, spacing | `styles.css`, with all colours at the top |
 | How the moving parts of the homepage work | `src/home.js` |
@@ -47,9 +49,10 @@ The site also hosts a resources section with curated reading lists and notes cov
 ├── styles.css                           # All custom styling
 ├── theme.scss                           # Settings of the Quarto theme
 ├── _quarto.yml                          # Quarto project configuration
-├── _variables.yml                       # Section descriptions, used as {{< var section.X >}}
+├── _variables.yml                       # Text used in more than one place
 ├── LICENSE                              # MIT License (source code)
 ├── src/
+│   ├── hero-preload.html                # Loads the city photo early, a small one on phones
 │   ├── home.js                          # Homepage: panels, scrolling lists, project carousel
 │   ├── sections.R                       # Writes the repeated HTML of Home and About
 │   ├── site.js                          # Small fixes to lists and filters, on every page
@@ -99,7 +102,7 @@ The site also hosts a resources section with curated reading lists and notes cov
 - [Quarto CLI](https://quarto.org/docs/get-started/) installed
 - [R](https://www.r-project.org/), needed for the homepage and the About page, with three packages:
   ```r
-  install.packages(c("glue", "knitr", "rmarkdown"))
+  install.packages(c("glue", "knitr", "rmarkdown", "yaml"))
   ```
 - Any editor, such as Positron or RStudio
 
@@ -124,7 +127,7 @@ Quarto's default category filtering only supports single selection. This site re
 
 ### Graphics for Exploration
 
-The homepage includes a two-column "Graphics for Exploration" section with a dark navy panel on the left and a scrollable card list on the right. Cards are auto-populated from `.qmd` files via Quarto's listing system and support pagination via up/down arrow buttons.
+The homepage shows the graphics as a list beside a navy panel. `src/home.js` fills it from Quarto's own listing, shows four at a time, and moves it with the arrow buttons. The box keeps its size.
 
 ### Language Filter
 
@@ -162,8 +165,8 @@ In a listing page (not a post), `html-math-method: plain` keeps the formula libr
 
 Everything below is in `index.qmd`. The HTML around it is written by `src/sections.R`.
 
-- **Highlights**: list four posts under `params: highlights:`. The first one is large. The title, description, and cover come from the post, and the label is the name of its folder.
-- **Contents**: each `contents_panel(...)` is one photo panel.
+- **Highlights**: list four posts under `params: highlights:`. The first one is large. The title, description, cover, and categories come from the post, and the label is the name of its folder. The small cards show the first two categories, so put the most important ones first.
+- **Contents**: each `contents_panel(...)` is one photo panel. Its photo in `images/contents/` has the name of the page, and its description comes from `_variables.yml`.
 - **Resources**: each `resource(...)` is one row. Copy a line to add one:
   ```r
   resource("python", "Python", "Books, tutorials, and notes on Python.", "webpages/resources/python.qmd")
@@ -175,7 +178,7 @@ Covers are tall, 2:3, like a book. Other shapes work, but their sides are cut of
 
 ### About Page
 
-In `about.qmd`, each `fact(...)`, `skill(...)`, and `job(...)` is one entry. Copy a line, change the words, and keep a comma between entries.
+In `about.qmd`, each `fact(...)`, `area(...)`, `skill(...)`, and `job(...)` is one entry. Copy a line, change the words, and keep a comma between entries.
 
 ### New Resource
 
@@ -192,6 +195,12 @@ git add .
 git commit -m "update site"
 git push
 ```
+
+---
+
+## Photo Credits
+
+City photo: Unsplash. Contents photos from Unsplash: Chris Ried, Deng Xiang, Hanna Morris, Inaki del Olmo, Luke Chesser, and Markus Winkler. From Pexels: Leeloo The First, N. Voitkevich, Nemuel, Pixabay, and Tom Fisk.
 
 ---
 

@@ -63,6 +63,8 @@ website:
     title: "Farhan (Adin) Aditya R."
     search: true
     left:
+      - href: index.qmd
+        text: "Home"
       - about.qmd
       - text: "Projects"
         menu:
@@ -81,18 +83,10 @@ website:
       - href: webpages/graphics/graphics.qmd
         text: "Graphics"
     right:
-      - href: index.qmd
-        text: " "
-        icon: house-door-fill
-        aria-label: "Home"
       - href: "https://www.linkedin.com/in/adinramaadin/"
-        text: " "
-        icon: linkedin
-        aria-label: "LinkedIn"
+        text: "LinkedIn"
       - href: "https://github.com/farhanadityaramadhan"
-        text: " "
-        icon: github
-        aria-label: "GitHub"
+        text: "GitHub"
 
 format:
   html:

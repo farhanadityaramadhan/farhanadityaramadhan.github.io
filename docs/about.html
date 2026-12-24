@@ -93,7 +93,8 @@ ul.task-list li input[type="checkbox"] {
     gtag('config', 'G-117GLZLM44');
   });
 </script>
-<link rel="preload" as="image" href="images/hero-line-unsplash.webp">
+<link rel="preload" as="image" href="images/hero.webp" media="(min-width: 641px)">
+<link rel="preload" as="image" href="images/hero-small.webp" media="(max-width: 640px)">
 
 
 <link rel="stylesheet" href="styles.css">
@@ -115,6 +116,10 @@ ul.task-list li input[type="checkbox"] {
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
             <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
   <li class="nav-item">
     <a class="nav-link active" href="./about.html" aria-current="page"> 
 <span class="menu-text">About</span></a>
@@ -180,19 +185,12 @@ ul.task-list li input[type="checkbox"] {
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <a class="nav-link" href="./index.html"> <i class="bi bi-house-door-fill" role="img" aria-label="Home">
-</i> 
-<span class="menu-text"> </span></a>
+    <a class="nav-link" href="https://www.linkedin.com/in/adinramaadin/"> 
+<span class="menu-text">LinkedIn</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="https://www.linkedin.com/in/adinramaadin/"> <i class="bi bi-linkedin" role="img" aria-label="LinkedIn">
-</i> 
-<span class="menu-text"> </span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="https://github.com/farhanadityaramadhan"> <i class="bi bi-github" role="img" aria-label="GitHub">
-</i> 
-<span class="menu-text"> </span></a>
+    <a class="nav-link" href="https://github.com/farhanadityaramadhan"> 
+<span class="menu-text">GitHub</span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -234,17 +232,10 @@ ul.task-list li input[type="checkbox"] {
     <div class="hero-label">About this site &amp; me</div>
     <h1 class="hero-title">Farhan (Adin)<br>Aditya Ramadhan</h1>
     <p class="hero-text">Economics graduate from Universitas Indonesia. Interested in causal inference and applied econometrics, with research experience in macroeconomics, historical economics, and political economy.</p>
-    <div class="hero-topics">
-      <span>Historical Economics</span>
-      <span>Applied Econometrics</span>
-      <span>Macroeconomics</span>
-      <span>Political Economy</span>
-      <span>Development Economics</span>
-      <span>Public Finance</span>
-    </div>
+    <div class="hero-topics"><span>Historical Economics</span><span>Applied Econometrics</span><span>Regional Economics</span><span>Political Economy</span><span>Macroeconomics</span><span>Development Economics</span><span>Public Finance</span></div>
+    
   </div>
 </section>
-
 <div class="about-section page-width">
   <div class="about-columns">
     <div class="about-text">
@@ -258,35 +249,20 @@ ul.task-list li input[type="checkbox"] {
       <div class="about-heading">Quick facts</div>
       <div class="about-facts">
 <div class="about-fact">
-  <i class="bi bi-mortarboard-fill about-fact-icon" aria-hidden="true"></i>
-  <div>
-    <span class="about-fact-label">Education</span>
-    <span class="about-fact-value">B.Econ., Universitas Indonesia</span>
-  </div>
+  <span class="about-fact-label">Education</span>
+  <span class="about-fact-value">B.Econ., Universitas Indonesia</span>
 </div><div class="about-fact">
-  <i class="bi bi-geo-alt-fill about-fact-icon" aria-hidden="true"></i>
-  <div>
-    <span class="about-fact-label">Location</span>
-    <span class="about-fact-value">Grogol, DKI Jakarta</span>
-  </div>
+  <span class="about-fact-label">Location</span>
+  <span class="about-fact-value">Grogol, DKI Jakarta</span>
 </div><div class="about-fact">
-  <i class="bi bi-briefcase-fill about-fact-icon" aria-hidden="true"></i>
-  <div>
-    <span class="about-fact-label">Current role</span>
-    <span class="about-fact-value">Research Assistant, Bank Indonesia Institute</span>
-  </div>
+  <span class="about-fact-label">Current roles</span>
+  <span class="about-fact-value">Research Assistant, Bank Indonesia Institute<br>Teaching Assistant, Universitas Indonesia</span>
 </div><div class="about-fact">
-  <i class="bi bi-terminal-fill about-fact-icon" aria-hidden="true"></i>
-  <div>
-    <span class="about-fact-label">Primary tools</span>
-    <span class="about-fact-value">R, Stata, Python</span>
-  </div>
+  <span class="about-fact-label">Primary tools</span>
+  <span class="about-fact-value">R, Stata, Python</span>
 </div><div class="about-fact">
-  <i class="bi bi-lightbulb-fill about-fact-icon" aria-hidden="true"></i>
-  <div>
-    <span class="about-fact-label">Working toward</span>
-    <span class="about-fact-value">Building something worth building</span>
-  </div>
+  <span class="about-fact-label">Working toward</span>
+  <span class="about-fact-value">Building something worth building</span>
 </div>
       </div>
     </div>
@@ -295,53 +271,35 @@ ul.task-list li input[type="checkbox"] {
 
 <div class="about-guide full-width">
   <div class="page-width">
-    <h2 class="about-guide-title anchored">Navigating this site</h2>
+    <div class="about-heading">Navigating this site</div>
     <p class="about-guide-text">Two main areas: Projects and Resources. Plus a standalone Graphics section.</p>
     <div class="about-areas">
-<a href="./webpages/projects/analysis.html" class="about-area">
-  <div class="about-area-head">
-    <i class="bi bi-bar-chart-line-fill about-area-icon" aria-hidden="true"></i>
-    <span class="about-area-name">Analysis</span>
-  </div>
-  <p class="about-area-text">Empirical data analysis, econometric modelling, and policy evaluation.</p>
+<a class="about-area" href="./webpages/projects/analysis.html">
+  <span class="about-area-name"><i class="bi bi-bar-chart-line-fill" aria-hidden="true"></i>Analysis</span>
+  <p>Empirical data analysis, econometric modelling, and policy evaluation.</p>
   <span class="about-area-link">Explore →</span>
-</a><a href="./webpages/projects/research.html" class="about-area">
-  <div class="about-area-head">
-    <i class="bi bi-file-earmark-text-fill about-area-icon" aria-hidden="true"></i>
-    <span class="about-area-name">Research</span>
-  </div>
-  <p class="about-area-text">Academic-style writings and working papers.</p>
+</a><a class="about-area" href="./webpages/projects/research.html">
+  <span class="about-area-name"><i class="bi bi-file-earmark-text-fill" aria-hidden="true"></i>Research</span>
+  <p>Academic-style writings and working papers.</p>
   <span class="about-area-link">Explore →</span>
-</a><a href="./webpages/projects/blog.html" class="about-area">
-  <div class="about-area-head">
-    <i class="bi bi-pencil-fill about-area-icon" aria-hidden="true"></i>
-    <span class="about-area-name">Blog</span>
-  </div>
-  <p class="about-area-text">Short-form writing on economics, methodology, data, and ideas.</p>
+</a><a class="about-area" href="./webpages/projects/blog.html">
+  <span class="about-area-name"><i class="bi bi-pencil-fill" aria-hidden="true"></i>Blog</span>
+  <p>Short-form writing on economics, methodology, data, and ideas.</p>
   <span class="about-area-link">Explore →</span>
-</a><a href="./webpages/projects/playground.html" class="about-area">
-  <div class="about-area-head">
-    <i class="bi bi-flask-fill about-area-icon" aria-hidden="true"></i>
-    <span class="about-area-name">Playground</span>
-  </div>
-  <p class="about-area-text">Experiments, interactive tools, and exploratory work in progress.</p>
+</a><a class="about-area" href="./webpages/projects/playground.html">
+  <span class="about-area-name"><i class="bi bi-flask-fill" aria-hidden="true"></i>Playground</span>
+  <p>Experiments, interactive tools, and exploratory work in progress.</p>
   <span class="about-area-link">Explore →</span>
-</a><div class="about-area about-area--foldable" id="about-resources">
-  <div class="about-area-head">
-    <i class="bi bi-book-fill about-area-icon" aria-hidden="true"></i>
-    <span class="about-area-name">Resources</span>
-    <i class="bi bi-chevron-down about-area-chevron" aria-hidden="true"></i>
-  </div>
-  <p class="about-area-text">Books, tutorials, and notes on R, Stata, econometrics, and causal inference.</p>
-  <span class="about-area-link about-area-expand">Expand ↓</span>
-  <span class="about-area-link about-area-collapse">Collapse ↑</span>
-  <div class="about-area-pages"><a href="./webpages/resources/rstudio.html" class="about-area-page">R &amp; RStudio</a><a href="./webpages/resources/stata.html" class="about-area-page">Stata</a><a href="./webpages/resources/python.html" class="about-area-page">Python</a><a href="./webpages/resources/macro.html" class="about-area-page">Macroeconomics</a><a href="./webpages/resources/econometrics.html" class="about-area-page">Econometrics</a><a href="./webpages/resources/causalinference.html" class="about-area-page">Causal Inference</a></div>
-</div><a href="./webpages/graphics/graphics.html" class="about-area">
-  <div class="about-area-head">
-    <i class="bi bi-graph-up about-area-icon" aria-hidden="true"></i>
-    <span class="about-area-name">Graphics</span>
-  </div>
-  <p class="about-area-text">Interactive charts, maps, and exploratory dashboards built in R.</p>
+</a><details class="about-area">
+  <summary>
+    <span class="about-area-name"><i class="bi bi-book-fill" aria-hidden="true"></i>Resources</span>
+    <p>Books, tutorials, and notes on R, Stata, econometrics, and causal inference.</p>
+    <span class="about-area-link"></span>
+  </summary>
+  <div class="about-area-pages"><a href="./webpages/resources/rstudio.html">R &amp; RStudio</a><a href="./webpages/resources/stata.html">Stata</a><a href="./webpages/resources/python.html">Python</a><a href="./webpages/resources/macro.html">Macroeconomics</a><a href="./webpages/resources/econometrics.html">Econometrics</a><a href="./webpages/resources/causalinference.html">Causal Inference</a></div>
+</details><a class="about-area" href="./webpages/graphics/graphics.html">
+  <span class="about-area-name"><i class="bi bi-graph-up" aria-hidden="true"></i>Graphics</span>
+  <p>Interactive charts, maps, and exploratory dashboards built in R.</p>
   <span class="about-area-link">Explore →</span>
 </a>
     </div>
@@ -353,20 +311,16 @@ ul.task-list li input[type="checkbox"] {
   <div class="about-skills">
 <div class="about-skill">
   <div class="about-skill-label">Econometrics &amp; statistics</div>
-  <div class="about-skill-tags"><span class="tag">Causal Inference</span><span class="tag">IV / 2SLS</span><span class="tag">Time-Series</span><span class="tag">Spatial Econometrics</span><span class="tag">Panel Data</span><span class="tag">Bootstrap ARDL</span></div>
-  
+  <div>Causal Inference, IV / 2SLS, Time-Series, Spatial Econometrics, Panel Data, Bootstrap ARDL</div>
 </div><div class="about-skill">
   <div class="about-skill-label">Programming &amp; tools</div>
-  <div class="about-skill-tags"><span class="tag">R</span><span class="tag">Stata</span><span class="tag">Python</span><span class="tag">EViews</span><span class="tag">SQL</span><span class="tag">LaTeX</span><span class="tag">Quarto</span><span class="tag">Git</span></div>
-  
+  <div>R, Stata, Python, EViews, QGIS, SQL, Excel, LaTeX, Quarto, Git</div>
 </div><div class="about-skill">
   <div class="about-skill-label">Research domains</div>
-  <div class="about-skill-tags"><span class="tag">Historical Economics</span><span class="tag">Political Economy</span><span class="tag">Development Economics</span><span class="tag">Public Finance</span><span class="tag">Macroeconomics</span></div>
-  <p class="about-domain-note">Honestly, I just want to do "science" (In the sense of "forming a question, stating the hypothesis, collecting the data, and finding out" stuff). Econometrics is the closest thing available to someone like me that lets you actually do that. The fields listed above are just what people kept asking me to name, so I named the ones I spent the most time in. But, they are secondary to the method.</p>
+  <div>Historical Economics, Regional Economics, Political Economy, Macroeconomics, Development Economics, Public Finance<p class="about-domain-note">Honestly, I just want to do "science" (In the sense of "forming a question, stating the hypothesis, collecting the data, and finding out" stuff). Econometrics is the closest thing available to someone like me that lets you actually do that. The fields listed above are just what people kept asking me to name, so I named the ones I spent the most time in. But, they are secondary to the method.</p></div>
 </div><div class="about-skill">
   <div class="about-skill-label">Data &amp; communication</div>
-  <div class="about-skill-tags"><span class="tag">Data Visualization</span><span class="tag">Policy Analysis</span><span class="tag">Quantitative Analysis</span><span class="tag">Report Writing</span><span class="tag">Policy Briefs</span></div>
-  
+  <div>Data Visualization, Policy Analysis, Quantitative Analysis, Report Writing, Policy Briefs</div>
 </div>
   </div>
 </div>
@@ -384,7 +338,17 @@ ul.task-list li input[type="checkbox"] {
   <div class="about-job-body">
     <div class="about-job-role">Research Assistant</div>
     <div class="about-job-org">Bank Indonesia Institute</div>
-    <p class="about-job-text">Doing Spatial econometrics on interregional growth across Indonesia's 34 provinces using a Spatial Durbin Model framework. Assisting Prof. Iwan Jaya Azis with constructing spatial weight matrices in R and Stata.</p>
+    <p class="about-job-text">Supporting Prof. Iwan Jaya Azis's Springer book on growth and inequality between Indonesia's regions, by estimating a Spatial Durbin Model across 34 provinces.</p>
+  </div>
+</div><div class="about-job">
+  <div class="about-job-date">
+    <span class="about-job-date-start">Aug 2026</span>
+    <span class="about-job-date-end">Jan 2027</span>
+  </div>
+  <div class="about-job-body">
+    <div class="about-job-role">Teaching Assistant</div>
+    <div class="about-job-org">Universitas Indonesia</div>
+    <p class="about-job-text">Supporting Prof. Iwan Jaya Azis in the weekly Regional Economics class: answering students' questions and helping with quizzes, assignments, and exams.</p>
   </div>
 </div><div class="about-job">
   <div class="about-job-date">
@@ -392,9 +356,9 @@ ul.task-list li input[type="checkbox"] {
     <span class="about-job-date-end">Dec 2025</span>
   </div>
   <div class="about-job-body">
-    <div class="about-job-role">Research Intern</div>
+    <div class="about-job-role">Research Assistant (Intern)</div>
     <div class="about-job-org">SMERU Research Institute</div>
-    <p class="about-job-text">Quantitative analysis on SUSENAS 2024 microdata examining child development indicators across multiple provinces. Part of a joint SMERU-Bappenas-UNICEF study.</p>
+    <p class="about-job-text">Interned on a joint SMERU-Bappenas-UNICEF study of child development policy. I analysed SUSENAS 2024 survey data in Stata and prepared policy briefs.</p>
   </div>
 </div><div class="about-job">
   <div class="about-job-date">
@@ -404,7 +368,7 @@ ul.task-list li input[type="checkbox"] {
   <div class="about-job-body">
     <div class="about-job-role">Research Assistant</div>
     <div class="about-job-org">Laboratorium Indonesia 2045</div>
-    <p class="about-job-text">Bootstrap ARDL with Fourier terms in EViews and Python for long-run cointegration analysis. Co-authored a research monograph on Indonesia's growth, democracy, and environmental trajectory to 2045.</p>
+    <p class="about-job-text">Co-authored a research monograph on Indonesia's growth, democracy, and environment to 2045. I was responsible for the econometric analysis.</p>
   </div>
 </div><div class="about-job">
   <div class="about-job-date">
@@ -412,9 +376,9 @@ ul.task-list li input[type="checkbox"] {
     <span class="about-job-date-end">Apr 2025</span>
   </div>
   <div class="about-job-body">
-    <div class="about-job-role">Economic Intern</div>
+    <div class="about-job-role">Economic Analyst (Intern)</div>
     <div class="about-job-org">Kementerian Energi dan Sumber Daya Mineral</div>
-    <p class="about-job-text">Macro policy analysis on fuel subsidy reform and export proceeds retention using Input-Output Tables and SUSENAS data.</p>
+    <p class="about-job-text">Interned as an analyst on fuel subsidy reform and export proceeds retention, and drafted policy briefs.</p>
   </div>
 </div>
   </div>
@@ -437,11 +401,7 @@ ul.task-list li input[type="checkbox"] {
   </div>
 </div>
 
-<script>
-  document.getElementById("about-resources").addEventListener("click", (event) => {
-    if (!event.target.closest("a")) event.currentTarget.classList.toggle("is-open");
-  });
-</script>
+
 
 
 

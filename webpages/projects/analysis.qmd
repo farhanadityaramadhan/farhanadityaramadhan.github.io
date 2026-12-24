@@ -1,6 +1,6 @@
 ---
 title: "Analysis"
-subtitle: "Empirical data analysis, econometric modelling, and policy evaluation."
+subtitle: "{{< var section.analysis >}}"
 description-meta: "{{< var section.analysis >}}"
 page-layout: full
 toc: false

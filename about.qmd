@@ -5,8 +5,7 @@ toc: false
 title-block-banner: false
 body-classes: "page-about"
 engine: knitr
-include-in-header:
-  text: <link rel="preload" as="image" href="images/hero-line-unsplash.webp">
+include-in-header: src/hero-preload.html
 ---
 
 ```{r}
@@ -14,23 +13,13 @@ include-in-header:
 source("src/sections.R")
 ```
 
-```{=html}
-<section class="hero full-width">
-  <div class="hero-content">
-    <div class="hero-label">About this site &amp; me</div>
-    <h1 class="hero-title">Farhan (Adin)<br>Aditya Ramadhan</h1>
-    <p class="hero-text">Economics graduate from Universitas Indonesia. Interested in causal inference and applied econometrics, with research experience in macroeconomics, historical economics, and political economy.</p>
-    <div class="hero-topics">
-      <span>Historical Economics</span>
-      <span>Applied Econometrics</span>
-      <span>Macroeconomics</span>
-      <span>Political Economy</span>
-      <span>Development Economics</span>
-      <span>Public Finance</span>
-    </div>
-  </div>
-</section>
+```{r}
+#| echo: false
+#| results: asis
+draw_hero("About this site &amp; me", "Farhan (Adin)<br>Aditya Ramadhan")
+```
 
+```{=html}
 <div class="about-section page-width">
   <div class="about-columns">
     <div class="about-text">
@@ -49,11 +38,11 @@ source("src/sections.R")
 #| echo: false
 #| results: asis
 print_html(
-  fact("bi-mortarboard-fill", "Education", "B.Econ., Universitas Indonesia"),
-  fact("bi-geo-alt-fill", "Location", "Grogol, DKI Jakarta"),
-  fact("bi-briefcase-fill", "Current role", "Research Assistant, Bank Indonesia Institute"),
-  fact("bi-terminal-fill", "Primary tools", "R, Stata, Python"),
-  fact("bi-lightbulb-fill", "Working toward", "Building something worth building")
+  fact("Education", "B.Econ., Universitas Indonesia"),
+  fact("Location", "Grogol, DKI Jakarta"),
+  fact("Current roles", "Research Assistant, Bank Indonesia Institute<br>Teaching Assistant, Universitas Indonesia"),
+  fact("Primary tools", "R, Stata, Python"),
+  fact("Working toward", "Building something worth building")
 )
 ```
 
@@ -65,7 +54,7 @@ print_html(
 
 <div class="about-guide full-width">
   <div class="page-width">
-    <h2 class="about-guide-title">Navigating this site</h2>
+    <div class="about-heading">Navigating this site</div>
     <p class="about-guide-text">Two main areas: Projects and Resources. Plus a standalone Graphics section.</p>
     <div class="about-areas">
 ```
@@ -74,10 +63,10 @@ print_html(
 #| echo: false
 #| results: asis
 print_html(
-  area("bi-bar-chart-line-fill", "Analysis", "Empirical data analysis, econometric modelling, and policy evaluation.", "/webpages/projects/analysis.html"),
-  area("bi-file-earmark-text-fill", "Research", "Academic-style writings and working papers.", "/webpages/projects/research.html"),
-  area("bi-pencil-fill", "Blog", "Short-form writing on economics, methodology, data, and ideas.", "/webpages/projects/blog.html"),
-  area("bi-flask-fill", "Playground", "Experiments, interactive tools, and exploratory work in progress.", "/webpages/projects/playground.html"),
+  area("bi-bar-chart-line-fill", "Analysis", "/webpages/projects/analysis.html"),
+  area("bi-file-earmark-text-fill", "Research", "/webpages/projects/research.html"),
+  area("bi-pencil-fill", "Blog", "/webpages/projects/blog.html"),
+  area("bi-flask-fill", "Playground", "/webpages/projects/playground.html"),
   foldable_area("bi-book-fill", "Resources", "Books, tutorials, and notes on R, Stata, econometrics, and causal inference.", c(
     "R &amp; RStudio" = "/webpages/resources/rstudio.html",
     "Stata" = "/webpages/resources/stata.html",
@@ -86,7 +75,8 @@ print_html(
     "Econometrics" = "/webpages/resources/econometrics.html",
     "Causal Inference" = "/webpages/resources/causalinference.html"
   )),
-  area("bi-graph-up", "Graphics", "Interactive charts, maps, and exploratory dashboards built in R.", "/webpages/graphics/graphics.html")
+  area("bi-graph-up", "Graphics", "/webpages/graphics/graphics.html",
+    description = "Interactive charts, maps, and exploratory dashboards built in R.")
 )
 ```
 
@@ -107,9 +97,9 @@ print_html(
   skill("Econometrics &amp; statistics",
     c("Causal Inference", "IV / 2SLS", "Time-Series", "Spatial Econometrics", "Panel Data", "Bootstrap ARDL")),
   skill("Programming &amp; tools",
-    c("R", "Stata", "Python", "EViews", "SQL", "LaTeX", "Quarto", "Git")),
+    c("R", "Stata", "Python", "EViews", "QGIS", "SQL", "Excel", "LaTeX", "Quarto", "Git")),
   skill("Research domains",
-    c("Historical Economics", "Political Economy", "Development Economics", "Public Finance", "Macroeconomics"),
+    c("Historical Economics", "Regional Economics", "Political Economy", "Macroeconomics", "Development Economics", "Public Finance"),
     note = 'Honestly, I just want to do "science" (In the sense of "forming a question, stating the hypothesis, collecting the data, and finding out" stuff). Econometrics is the closest thing available to someone like me that lets you actually do that. The fields listed above are just what people kept asking me to name, so I named the ones I spent the most time in. But, they are secondary to the method.'),
   skill("Data &amp; communication",
     c("Data Visualization", "Policy Analysis", "Quantitative Analysis", "Report Writing", "Policy Briefs"))
@@ -132,13 +122,15 @@ print_html(
 #| results: asis
 print_html(
   job("May 2026", "Present", "Research Assistant", "Bank Indonesia Institute",
-    "Doing Spatial econometrics on interregional growth across Indonesia's 34 provinces using a Spatial Durbin Model framework. Assisting Prof. Iwan Jaya Azis with constructing spatial weight matrices in R and Stata."),
-  job("Sep 2025", "Dec 2025", "Research Intern", "SMERU Research Institute",
-    "Quantitative analysis on SUSENAS 2024 microdata examining child development indicators across multiple provinces. Part of a joint SMERU-Bappenas-UNICEF study."),
+    "Supporting Prof. Iwan Jaya Azis's Springer book on growth and inequality between Indonesia's regions, by estimating a Spatial Durbin Model across 34 provinces."),
+  job("Aug 2026", "Jan 2027", "Teaching Assistant", "Universitas Indonesia",
+    "Supporting Prof. Iwan Jaya Azis in the weekly Regional Economics class: answering students' questions and helping with quizzes, assignments, and exams."),
+  job("Sep 2025", "Dec 2025", "Research Assistant (Intern)", "SMERU Research Institute",
+    "Interned on a joint SMERU-Bappenas-UNICEF study of child development policy. I analysed SUSENAS 2024 survey data in Stata and prepared policy briefs."),
   job("Apr 2025", "Aug 2025", "Research Assistant", "Laboratorium Indonesia 2045",
-    "Bootstrap ARDL with Fourier terms in EViews and Python for long-run cointegration analysis. Co-authored a research monograph on Indonesia's growth, democracy, and environmental trajectory to 2045."),
-  job("Jan 2025", "Apr 2025", "Economic Intern", "Kementerian Energi dan Sumber Daya Mineral",
-    "Macro policy analysis on fuel subsidy reform and export proceeds retention using Input-Output Tables and SUSENAS data.")
+    "Co-authored a research monograph on Indonesia's growth, democracy, and environment to 2045. I was responsible for the econometric analysis."),
+  job("Jan 2025", "Apr 2025", "Economic Analyst (Intern)", "Kementerian Energi dan Sumber Daya Mineral",
+    "Interned as an analyst on fuel subsidy reform and export proceeds retention, and drafted policy briefs.")
 )
 ```
 
@@ -163,9 +155,5 @@ print_html(
   </div>
 </div>
 
-<script>
-  document.getElementById("about-resources").addEventListener("click", (event) => {
-    if (!event.target.closest("a")) event.currentTarget.classList.toggle("is-open");
-  });
-</script>
+
 ```

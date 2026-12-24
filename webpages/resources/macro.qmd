@@ -1,6 +1,6 @@
 ---
 title: "Macroeconomics"
-subtitle: "Books, tutorials, and notes on macroeconomics."
+subtitle: "{{< var section.macro >}}"
 description-meta: "{{< var section.macro >}}"
 page-layout: full
 toc: false

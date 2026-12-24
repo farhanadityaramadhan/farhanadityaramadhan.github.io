@@ -9,8 +9,7 @@ html-math-method: plain
 anchor-sections: false
 description: "Economics graduate from Universitas Indonesia specializing in macroeconomics and historical economics, using causal inference and applied econometrics, with Stata, R, and Python"
 engine: knitr
-include-in-header:
-  text: <link rel="preload" as="image" href="images/hero-line-unsplash.webp">
+include-in-header: src/hero-preload.html
 
 # Highlights: four posts, the first one large. Title, description and cover come from the post.
 params:
@@ -82,33 +81,22 @@ source("src/sections.R")
 ```{=html}
 <div class="search-strip full-width">
   <div class="search-bar page-width">
-    <svg class="search-bar-icon" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.099zm-5.242 1.656a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11z"/>
-    </svg>
-    <input id="search-bar-input" type="text" placeholder="Search projects, analysis, blog posts..." aria-label="Search site" readonly>
+    <input type="text" placeholder="Search projects, analysis, blog posts..." aria-label="Search site" readonly>
+    <button type="button">Search</button>
   </div>
 </div>
 
-<section class="hero full-width">
-  <div class="hero-content">
-    <div class="hero-label">Economics · Data · Research</div>
-    <h1 class="hero-title">Farhan Aditya<br>Ramadhan</h1>
-    <p class="hero-text">Economics graduate from Universitas Indonesia. Interested in causal inference and applied econometrics, with research experience in macroeconomics, historical economics, and political economy.</p>
-    <div class="hero-topics">
-      <span>Historical Economics</span>
-      <span>Applied Econometrics</span>
-      <span>Macroeconomics</span>
-      <span>Political Economy</span>
-      <span>Development Economics</span>
-      <span>Public Finance</span>
-    </div>
-    <div class="hero-buttons">
-      <a class="button button--solid" href="about.qmd">About Me</a>
-      <a class="button button--on-photo" href="files/CV/Farhan-Aditya-Ramadhan_CV.pdf" target="_blank">View CV →</a>
-    </div>
-  </div>
-</section>
+```
 
+```{r}
+#| echo: false
+#| results: asis
+draw_hero("Economics · Data · Research", "Farhan Aditya<br>Ramadhan", buttons = '
+  <a class="button button--solid" href="about.qmd">About Me</a>
+  <a class="button button--on-photo" href="files/CV/Farhan-Aditya-Ramadhan_CV.pdf" target="_blank">View CV →</a>')
+```
+
+```{=html}
 <div class="tools full-width">
   <div class="tools-list page-width">
     <span class="tag">Stata</span>
@@ -140,30 +128,20 @@ draw_highlights(params$highlights)
 divider <- '<div class="contents-divider"></div>'
 
 print_html(
-  contents_panel("Projects", "Analysis", "Empirical data analysis, econometric modelling, and policy evaluation.",
-    "webpages/projects/analysis.qmd", "pexels-n-voitkevich-6120214.webp", open = TRUE),
-  contents_panel("Projects", "Research", "Academic-style writings and working papers.",
-    "webpages/projects/research.qmd", "inaki-del-olmo-NIJuEQw0RKg-unsplash.webp"),
-  contents_panel("Projects", "Blog", "Short-form writing on economics, methodology, data, and ideas.",
-    "webpages/projects/blog.qmd", "pexels-pixabay-159497.webp"),
-  contents_panel("Projects", "Playground", "Code, experiments, and things I'm trying out with outputs and syntax included.",
-    "webpages/projects/playground.qmd", "chris-ried-ieic5Tq8YMk-unsplash.webp"),
+  contents_panel("Projects", "Analysis", "webpages/projects/analysis.qmd", open = TRUE),
+  contents_panel("Projects", "Research", "webpages/projects/research.qmd"),
+  contents_panel("Projects", "Blog", "webpages/projects/blog.qmd"),
+  contents_panel("Projects", "Playground", "webpages/projects/playground.qmd",
+    description = "Code, experiments, and things I'm trying out with outputs and syntax included."),
   divider,
-  contents_panel("Resources", "R &amp; RStudio", "Books, tutorials, and notes on R, ggplot2, tidyverse, and Quarto.",
-    "webpages/resources/rstudio.qmd", "deng-xiang--WXQm_NTK0U-unsplash.webp", label = "R / RStudio"),
-  contents_panel("Resources", "Stata", "Books, tutorials, and notes on Stata for data management and econometric estimation.",
-    "webpages/resources/stata.qmd", "markus-winkler-IrRbSND5EUc-unsplash.webp"),
-  contents_panel("Resources", "Python", "Books, tutorials, and notes on Python.",
-    "webpages/resources/python.qmd", "pexels-nemuel-6424590.webp"),
-  contents_panel("Resources", "Macroeconomics", "Books, tutorials, and notes on macroeconomics.",
-    "webpages/resources/macro.qmd", "pexels-tomfisk-4884639.webp", label = "Macro"),
-  contents_panel("Resources", "Econometrics", "Books, tutorials, and notes on applied econometrics and estimation methods.",
-    "webpages/resources/econometrics.qmd", "pexels-leeloothefirst-7873554.webp"),
-  contents_panel("Resources", "Causal Inference", "Books, tutorials, and notes on causal inference and impact evaluation.",
-    "webpages/resources/causalinference.qmd", "hanna-morris-_XXNjSziZuA-unsplash.webp"),
+  contents_panel("Resources", "R &amp; RStudio", "webpages/resources/rstudio.qmd", label = "R / RStudio"),
+  contents_panel("Resources", "Stata", "webpages/resources/stata.qmd"),
+  contents_panel("Resources", "Python", "webpages/resources/python.qmd"),
+  contents_panel("Resources", "Macroeconomics", "webpages/resources/macro.qmd", label = "Macro"),
+  contents_panel("Resources", "Econometrics", "webpages/resources/econometrics.qmd"),
+  contents_panel("Resources", "Causal Inference", "webpages/resources/causalinference.qmd"),
   divider,
-  contents_panel("Projects", "Graphics", "Interactive charts, maps, and exploratory dashboards built with R.",
-    "webpages/graphics/graphics.qmd", "luke-chesser-JKUTrJ4vK00-unsplash-_1_.webp")
+  contents_panel("Projects", "Graphics", "webpages/graphics/graphics.qmd")
 )
 ```
 

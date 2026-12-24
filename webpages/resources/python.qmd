@@ -1,6 +1,6 @@
 ---
 title: "Python"
-subtitle: "Books, tutorials, and notes on Python."
+subtitle: "{{< var section.python >}}"
 description-meta: "{{< var section.python >}}"
 page-layout: full
 toc: false
