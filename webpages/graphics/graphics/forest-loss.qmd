@@ -1,9 +1,15 @@
 ---
-title: "Where Indonesia Lost Its Forest"
+title: "Forest Loss in Indonesia"
 subtitle: "Primary forest, oil palm, and pulpwood by province and kabupaten, 2001-2025"
 date: 2026-12-25
 categories: [Regional Economics, Environment, Interactive, lang:English]
 description: "See how much primary forest Indonesia has lost since 2001, where and when it happened, and how much of it became oil palm or pulpwood. Go from the whole country down to one kabupaten."
+# What a shared link shows
+open-graph: &shared-link
+  title: "Forest Loss in Indonesia"
+  description: "Interactive maps and charts of primary forest loss in every province and kabupaten, 2001 to 2025."
+  image: /images/share/forest-loss.png
+twitter-card: *shared-link
 engine: knitr
 page-layout: custom
 body-classes: "page-dashboard"
@@ -128,8 +134,9 @@ year_axis <- plain_axis(
 <div class="dashboard">
 <header class="row row--1-2">
   <div>
-    <h1>Where Indonesia Lost Its Forest</h1>
+    <h1>Forest Loss in Indonesia</h1>
     <button type="button" id="go-cite" class="text-button">Cite this page</button>
+    <button type="button" id="share" class="text-button">Share this page</button>
   </div>
   <p id="reading" class="reading" aria-live="polite"></p>
 </header>
@@ -961,12 +968,12 @@ address   <- "https://farhanadityaramadhan.github.io/webpages/graphics/graphics/
 
 apa <- HTML(paste0(
   "Ramadhan, F. A. (", year, ", ", month, " ", day, "). ",
-  "<em>Where Indonesia lost its forest</em> [Interactive data visualization]. ", address
+  "<em>Forest loss in Indonesia</em> [Interactive data visualization]. ", address
 ))
 bibtex <- paste0(
   "@misc{ramadhan", year, "forest,\n",
   "  author       = {Ramadhan, Farhan Aditya},\n",
-  "  title        = {Where {Indonesia} Lost Its Forest},\n",
+  "  title        = {Forest Loss in {Indonesia}},\n",
   "  year         = {", year, "},\n",
   "  month        = {", tolower(substr(month, 1, 3)), "},\n",
   "  howpublished = {Interactive data visualization},\n",

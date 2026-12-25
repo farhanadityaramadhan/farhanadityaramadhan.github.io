@@ -139,7 +139,7 @@ Quarto's default category filtering only supports single selection. This site re
 
 The homepage shows the graphics as a list beside a navy panel. `src/home.js` fills it from Quarto's own listing, shows four at a time, and moves it with the arrow buttons. The box keeps its size.
 
-### Where Indonesia Lost Its Forest
+### Forest Loss in Indonesia
 
 An interactive page with maps, charts, and a table of all 514 kabupaten and kota. It works without a server:
 
@@ -152,6 +152,7 @@ Good to know when changing it:
 - Two heavy parts, the map of concessions and the code to copy, stand in a `<template>`. The browser skips them until a visitor comes near or opens them, which keeps the page fast.
 - "Make these figures yourself" shows the files in `forest-loss-figures/`. Each file draws one figure, and the lines that start with `my_` follow what the visitor chose.
 - "Cite this page" takes its date from the top of `forest-loss.qmd`.
+- A shared link shows the title, sentence, and picture set at the top of `forest-loss.qmd`. The picture, `images/share/forest-loss.png`, has the title and the years in it, so make it again when these change.
 
 ### Language Filter
 

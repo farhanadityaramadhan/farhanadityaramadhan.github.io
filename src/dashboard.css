@@ -533,7 +533,8 @@ body:has(#quarto-header.headroom--pinned:not(.headroom--top)) .follow { top: 53p
 }
 .words dt { color: var(--color-primary); }
 .words dd { margin: 0; }
-#go-cite { font-size: 0.9rem; }
+#go-cite, #share { font-size: 0.9rem; }
+#share { margin-left: 1.25rem; }
 .copy-citation { float: right; font-size: 0.85rem; font-weight: 400; line-height: 1.55; }
 .dashboard .citation {
   margin: 0;

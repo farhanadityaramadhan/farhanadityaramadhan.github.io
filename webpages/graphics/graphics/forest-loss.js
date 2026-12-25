@@ -1992,6 +1992,19 @@ window.addEventListener("load", () => {
     history.replaceState(null, "", isStart ? location.pathname + location.search : `#${address}`);
   }
 
+  // A phone opens its own share menu, and a computer copies the link
+  find("#share").addEventListener("click", async ({ target }) => {
+    const title = find(".dashboard header h1").textContent;
+    const url = location.href;
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      navigator.share({ title, url }).catch(() => {}); // closed without sharing
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+    target.textContent = "Link copied";
+    setTimeout(() => target.textContent = "Share this page", 2500);
+  });
+
   function openFromAddress() {
     const address = new URLSearchParams(location.hash.slice(1));
     const year = Number(address.get("year"));
