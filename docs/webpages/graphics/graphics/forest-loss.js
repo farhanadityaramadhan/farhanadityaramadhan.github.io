@@ -107,6 +107,11 @@ window.addEventListener("load", () => {
   const yearsNow = (i) => `${years[i - 4]} to ${years[i]}`;
   const yearsBefore = (i) => `${years[i - 9]} to ${years[i - 5]}`;
   const firstPace = 9; // this needs ten years, so it starts in 2010
+  // For numbers that are added up since the first year, such as "2001 to 2025"
+  const sinceStart = (i, last = end) => {
+    const year = years[Math.min(i, last)];
+    return year === firstYear ? `in ${year}` : `${firstYear} to ${year}`;
+  };
 
   const plusOrMinus = (value, write = whole) => {
     if (Math.abs(value) < 0.5) return "0";
@@ -145,10 +150,12 @@ window.addEventListener("load", () => {
   // yearly:  the bars for one place, in one to three layers
   // digits:  how the charts write a number
   // flow:    what is added up per five years, to see where it was
+  // isTotal: whether it is added up since the first year, so the titles say so
   // Some views also have their own first year, titles, tooltip, or colours for the bars.
   const views = {
     share: {
       title: "Share of forest lost",
+      isTotal: true,
       unit: "of its forest was lost",
       write: percent,
       suffix: "%",
@@ -164,6 +171,7 @@ window.addEventListener("load", () => {
     },
     lost: {
       title: "Hectares of forest lost",
+      isTotal: true,
       unit: "hectares lost",
       write: hectares,
       writeShort: inShort,
@@ -275,6 +283,7 @@ window.addEventListener("load", () => {
     },
     replaced: {
       title: "Lost forest that became oil palm or pulpwood",
+      isTotal: true,
       unit: "of its lost forest became oil palm or pulpwood",
       write: percent,
       suffix: "%",
@@ -288,7 +297,7 @@ window.addEventListener("load", () => {
           `${other} is other or unknown`;
       },
       rankingTitle: (i) =>
-        `Oil palm (dark), pulpwood (light), by ${years[Math.min(i, lastPulp)]}`,
+        `Oil palm (dark), pulpwood (light), ${sinceStart(i, lastPulp)}`,
       yearlyTitle: "Forest lost each year, in hectares",
       yearlyDigits: ",.0f",
       yearly: (place) => views.lost.yearly(place),
@@ -302,6 +311,7 @@ window.addEventListener("load", () => {
     },
     palm: {
       title: "Share of the lost forest that became oil palm",
+      isTotal: true,
       unit: "of its lost forest became oil palm",
       write: percent,
       suffix: "%",
@@ -312,7 +322,7 @@ window.addEventListener("load", () => {
       yearlyDigits: ",.0f",
       yearly: (place) => [["Oil palm", place.palm]],
       barColour: barColours.palm,
-      rankingTitle: (i) => `Became oil palm, by ${years[i]}`,
+      rankingTitle: (i) => `Became oil palm, ${sinceStart(i)}`,
       flow: (place, k) => place.palm[k],
       isRate: true, // Figure 4 shows which part of the lost forest it was
       flowTitle: "Lost forest that became oil palm",
@@ -322,6 +332,7 @@ window.addEventListener("load", () => {
     },
     pulp: {
       title: "Share of the lost forest that became pulpwood",
+      isTotal: true,
       unit: "of its lost forest became pulpwood",
       write: percent,
       suffix: "%",
@@ -333,7 +344,7 @@ window.addEventListener("load", () => {
       yearlyDigits: ",.0f",
       yearly: (place) => [["Pulpwood", place.pulp]],
       barColour: barColours.pulp,
-      rankingTitle: (i) => `Became pulpwood, by ${years[Math.min(i, lastPulp)]}`,
+      rankingTitle: (i) => `Became pulpwood, ${sinceStart(i, lastPulp)}`,
       flow: (place, k) => place.pulp[k] ?? 0,
       isRate: true,
       flowTitle: "Lost forest that became pulpwood",
@@ -343,6 +354,7 @@ window.addEventListener("load", () => {
     },
     co2: {
       title: "CO2 from oil palm, in million tonnes",
+      isTotal: true,
       unit: "million tonnes of CO2",
       write: tonnes,
       digits: ",.1f",
@@ -353,7 +365,7 @@ window.addEventListener("load", () => {
       },
       of: (place, i) => place.clearingTotal[i] + place.peatTotal[i],
       yearlyTitle: "CO2 each year, million tonnes",
-      rankingTitle: (i) => `CO2, million tonnes, by ${years[i]}`,
+      rankingTitle: (i) => `CO2, million tonnes, ${sinceStart(i)}`,
       yearly: (place) => {
         const layers = [
           ["Clearing land", place.clearing],
@@ -396,9 +408,8 @@ window.addEventListener("load", () => {
     span: "all", // the years of the concessions: "all", or one year
   };
 
-  function draw({ keepAnswer = false, holdMap = true } = {}) {
-    const mapTop = () => find("#map").getBoundingClientRect().top;
-    const before = mapTop();
+  function draw({ keepAnswer = false, hold = true } = {}) {
+    const keepInPlace = holdPage();
     if (chosen.other === chosen.place) {
       chosen.other = chosen.place === country ? riau : oneStepBack(chosen.place);
     }
@@ -409,9 +420,6 @@ window.addEventListener("load", () => {
 
     if (keepAnswer) drawReading();
     else showAnswer(); // the page now shows something else than the answer
-    // The sentence above the map can get a line longer or shorter. Scroll just as far, so the
-    // map stays under the mouse or the finger.
-    if (holdMap && scrollY > 0) scrollBy({ top: mapTop() - before, behavior: "instant" });
     find("#explain").textContent = explanation(view, i);
     findAll(".place-name").forEach((element) => element.textContent = chosen.place.name);
     drawControls();
@@ -425,6 +433,27 @@ window.addEventListener("load", () => {
     drawSoon("#table", drawTable);
     drawSoon("#copy", updateCode);
     saveInAddress();
+    if (hold) keepInPlace();
+  }
+
+  // Texts can get a line longer or shorter. This remembers where the figure in the middle of
+  // the screen is, and gives back a function that scrolls just as far as it has moved.
+  const figures = [
+    "#map", "#ranking", ".tiny-maps", "#periods", "#yearly-chart", "#concessions-map",
+    "#concessions", "#concessions-yearly", "#compare", "#compare-chart", ".table-box", "#dots",
+  ].map(find);
+  function holdPage() {
+    const middle = innerHeight / 2;
+    const distance = (figure) => {
+      const { top, bottom } = figure.getBoundingClientRect();
+      return Math.max(top - middle, middle - bottom, 0);
+    };
+    const nearest = figures.reduce((a, b) => distance(b) < distance(a) ? b : a);
+    const before = nearest.getBoundingClientRect().top;
+    return () => {
+      const moved = nearest.getBoundingClientRect().top - before;
+      if (scrollY > 0) scrollBy({ top: moved, behavior: "instant" });
+    };
   }
 
   // Sections on the screen are drawn at once, so a click feels fast. The others follow when
@@ -442,8 +471,12 @@ window.addEventListener("load", () => {
   findAll(".section").forEach((section) => observer.observe(section));
 
   function drawWaiting(section) {
-    waiting.get(section)?.();
+    const drawIt = waiting.get(section);
+    if (!drawIt) return;
     waiting.delete(section);
+    const keepInPlace = holdPage();
+    drawIt();
+    keepInPlace();
   }
   function drawSoon(selector, drawIt) {
     const section = find(selector).closest(".section");
@@ -747,10 +780,11 @@ window.addEventListener("load", () => {
     return [x - 1.3 * height, x + 1.3 * height, y - height / 2, y + height / 2];
   }
 
-  // Such as "Share of forest lost, by 2025"
-  const titleBy = (view, i) => view.isTimeline
-    ? `Year with the most loss, ${firstYear} to ${years[i]}`
-    : `${view.title}, by ${years[Math.min(i, view.lastKnown ?? end)]}`;
+  // Such as "Share of forest lost, 2001 to 2025", or "Hectares of forest left, by 2025"
+  function titleBy(view, i) {
+    if (view.isTimeline) return `Year with the most loss, ${sinceStart(i)}`;
+    return `${view.title}, ${view.isTotal ? sinceStart(i, view.lastKnown) : `by ${years[i]}`}`;
+  }
 
   // What the maps show: which places, and which part of the world
   function mapArea() {
@@ -1155,7 +1189,9 @@ window.addEventListener("load", () => {
         ${pair.map((place) => `<th scope="col">${place.name}</th>`).join("")}
       </tr></thead>
       <tbody>
-        ${rowsToCompare.map(viewRow).join("")}
+        ${rowsToCompare.slice(0, 1).map(viewRow).join("")}
+        ${row("Hectares at the start of 2001", (place) => hectares(place.start))}
+        ${rowsToCompare.slice(1).map(viewRow).join("")}
         ${viewRow(["worst", "Year with the most loss"])}
         ${row("Change in hectares lost a year", (place) => writePace(place, pace), isShown("pace"))}
       </tbody>`;
@@ -1314,6 +1350,7 @@ window.addEventListener("load", () => {
       name: names,
       hovertemplate: `%{y:${lineDigits(chosen)}}${suffix}`,
     }, { "yaxis.ticksuffix": suffix, ...range, ...yearLabels() });
+    fitChart("compare-chart");
   }
 
   // Across: hectares lost. Up: the chosen view, or the share when the view is the hectares.
@@ -1335,6 +1372,7 @@ window.addEventListener("load", () => {
       ...(up.upRange ? { "yaxis.range": up.upRange } : { "yaxis.autorange": true }),
     });
     find("#dots-up").textContent = `↑ ${up.title}`;
+    fitChart("dots");
   }
 
 
@@ -1519,6 +1557,7 @@ window.addEventListener("load", () => {
     { key: "name", title: "Name", isWord: true, of: (place) => place.name },
     { key: "province", title: "Province", isWord: true, of: (place) => provinceOf(place).name },
     numberColumn("share", "Share lost"),
+    { key: "start", title: "In 2001, ha", of: (place) => place.start, write: hectares },
     numberColumn("lost", "Lost, ha"),
     numberColumn("left", "Left, ha"),
     numberColumn("palm", "Became oil palm"),
@@ -1734,7 +1773,7 @@ window.addEventListener("load", () => {
 
   onClick("question", (question) => {
     Object.assign(chosen, question === "start" ? startState : questions[question]().show);
-    draw({ holdMap: false });
+    draw({ hold: false });
     if (question !== "start") showAnswer(question);
   });
   find("#more").addEventListener("click", ({ target }) => {
@@ -1974,7 +2013,9 @@ window.addEventListener("load", () => {
 
   // Sentences change with every click. If their boxes changed too, the page would jump. So each
   // box gets the height of the longest text it can show at this width, and no more than that.
-  // Only the sentence beside the title fits its text exactly: draw() keeps the map in place.
+  // The sentence beside the title, and all texts on a phone or tablet, fit exactly instead,
+  // without empty space. There holdPage() keeps the figures in place.
+  const isStacked = matchMedia("(max-width: 1099px)");
   const longestFirst = (textOf) =>
     [...kabupaten].sort((a, b) => textOf(b).length - textOf(a).length);
   const longNames = longestFirst((place) => place.name + provinceOf(place).name);
@@ -1988,6 +2029,10 @@ window.addEventListener("load", () => {
   function reserve(selector, texts, fill = (copy, text) => copy.innerHTML = text) {
     const box = find(selector);
     if (box.offsetWidth === 0) return; // in a closed section
+    if (isStacked.matches) {
+      box.style.minHeight = "";
+      return;
+    }
     const copy = box.cloneNode(true);
     Object.assign(copy.style, {
       position: "absolute", visibility: "hidden", boxSizing: "border-box",
@@ -2053,9 +2098,16 @@ window.addEventListener("load", () => {
     reserveTitle("code-title", codeParts.map(({ dataset }) => dataset.title));
   }
 
-  // Charts that fill the height beside another figure
+  // Charts that fill the height beside another figure. plotly cannot do this on its own here,
+  // because its R package gives a chart a fixed size when the window changes.
+  function fitChart(id) {
+    const plot = chart(id);
+    const { clientWidth: width, clientHeight: height } = plot;
+    if (width === 0 || plot.layout.width === width && plot.layout.height === height) return;
+    Plotly.relayout(plot, { width, height });
+  }
   for (const id of ["compare-chart", "dots"]) {
-    new ResizeObserver(() => Plotly.Plots.resize(chart(id))).observe(find(`#${id}`));
+    new ResizeObserver(() => fitChart(id)).observe(chart(id));
   }
 
   let resizing;
@@ -2066,13 +2118,13 @@ window.addEventListener("load", () => {
     clearTimeout(resizing);
     resizing = setTimeout(() => {
       reserveRoom();
-      draw({ keepAnswer: true, holdMap: false });
+      draw({ keepAnswer: true, hold: false });
     }, 150);
   });
 
   openFromAddress();
   reserveRoom();
-  draw({ holdMap: false });
+  draw({ hold: false });
   // Once more when a font was late, because it changes how long the texts are
   if (document.fonts.status === "loading") document.fonts.ready.then(reserveRoom);
 });

@@ -14,7 +14,7 @@
   --chart-height: clamp(140px, var(--room) - 6.5rem, 300px);
 }
 .page-dashboard #title-block-header { display: none; }
-html:has(.page-dashboard) { overflow-anchor: none; } /* forest-loss.js keeps the map in place */
+html:has(.page-dashboard) { overflow-anchor: none; } /* forest-loss.js does this */
 .page-dashboard #quarto-content { padding: 0; }
 
 .dashboard { max-width: 1440px; margin: 0 auto; padding: 0 2rem 2.5rem; }
@@ -32,7 +32,8 @@ html:has(.page-dashboard) { overflow-anchor: none; } /* forest-loss.js keeps the
 .beside { position: relative; }
 .fill { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .fill > .chart { flex: 1; min-height: 0; --chart-height: 100%; }
-.fill > .chart :has(.js-plotly-plot) { height: 100%; } /* the boxes Quarto adds around a chart */
+/* The boxes Quarto adds around a chart. Their scroll bar would make the chart measure wrong. */
+.fill > .chart :has(.js-plotly-plot) { height: 100%; overflow: hidden; }
 .section {
   margin-top: var(--space);
   padding-top: 1.25rem;
@@ -90,6 +91,9 @@ html:has(.page-dashboard) { overflow-anchor: none; } /* forest-loss.js keeps the
   color: var(--color-accent);
 }
 .text-button:hover { text-decoration: underline; }
+/* Makes the small links easier to tap, without changing how they look */
+.text-button { position: relative; }
+.text-button::before { content: ""; position: absolute; inset: -0.5rem -0.3rem; }
 
 .dashboard header.row { padding-block: 1.25rem 0.75rem; }
 .dashboard h1 { font-size: 1.75rem; line-height: 1.2; }
@@ -207,6 +211,7 @@ html:has(.page-dashboard) { overflow-anchor: none; } /* forest-loss.js keeps the
 }
 .map .levels span { grid-column: auto; margin: 0; padding-inline: 0.5rem; }
 .map .levels button { height: 1.9rem; padding: 0 0.75rem; font-size: 0.9rem; }
+#map { max-width: calc((var(--room) - 5.4rem) * 2.6); } /* leaves room for the years under it */
 /* The colour key sits in the Indian Ocean, where the map is empty */
 .key {
   position: absolute;
@@ -587,6 +592,7 @@ body:has(#quarto-header.headroom--pinned:not(.headroom--top)) .follow { top: 53p
 }
 .steps li { counter-increment: step; }
 .steps li::before { content: counter(step) ". "; font-weight: 700; color: var(--color-accent); }
+.steps code { white-space: normal; overflow-wrap: anywhere; } /* or it sticks out on a phone */
 .dashboard .code-list h3 { margin: 0.9rem 0 0.25rem; font-size: 1rem; }
 .dashboard .code-list h3:first-child { margin-top: 0; }
 .code-list button {
@@ -615,6 +621,11 @@ body:has(#quarto-header.headroom--pinned:not(.headroom--top)) .follow { top: 53p
 .code-box :is(div.sourceCode, pre) { margin: 0; border: none; background: none; }
 .code-box pre { overflow: visible; font-size: 0.82rem; }
 
+/* Only wide screens have room for eleven columns */
+@media (max-width: 1320px) {
+  .table-all .column-start { display: none; }
+}
+
 @media (max-width: 1279px) {
   .questions { column-gap: 1.1rem; font-size: 0.92rem; }
   .table-all { font-size: 0.82rem; }
@@ -636,6 +647,7 @@ body:has(#quarto-header.headroom--pinned:not(.headroom--top)) .follow { top: 53p
   .chart-key { display: block; }
   .chart-key span { margin: 0 1rem 0 0; }
   .follow { gap: 1.25rem; }
+  #concessions button { grid-template-columns: minmax(0, 16rem) minmax(0, 1fr) 3.4rem; }
 }
 
 @media (max-width: 767px) {
@@ -652,15 +664,32 @@ body:has(#quarto-header.headroom--pinned:not(.headroom--top)) .follow { top: 53p
   .years-list { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .levels button { padding: 0; font-size: 0.9rem; }
   .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .follow { gap: 0.6rem; }
+  .follow { grid-template-columns: 1.5fr 1.2fr 0.8fr; gap: 0.6rem; }
   .map .levels { position: static; grid-template-columns: auto 1fr 1fr; margin-top: 0.6rem; }
   #more { margin-left: 0; }
   .follow label { display: block; line-height: 1.2; }
   .follow select { width: 100%; }
 }
 
+/* Phones, and small laptops where a figure is as narrow as on a phone */
+@media (max-width: 540px), (min-width: 1100px) and (max-width: 1279px) {
+  /* Long names take two lines, so there is room for the bars */
+  .ranking button { grid-template-columns: 7.5rem minmax(0, 1fr) 4.4rem; }
+  .ranking .ranking-name { white-space: normal; line-height: 1.25; }
+  #concessions button { grid-template-columns: minmax(0, 1fr) 4rem 3.4rem; }
+  .periods :is(th, td) { padding-inline: 0.15rem; font-size: 0.76rem; }
+  .periods thead th:not(:first-child) { font-size: 0.66rem; }
+}
+
 @media (max-width: 540px) {
-  .page-dashboard { --chart-height: clamp(140px, var(--room) - 6.5rem, 260px); }
+  .page-dashboard { --bars: 9.1rem; --chart-height: clamp(140px, var(--room) - 6.5rem, 260px); }
+  /* Two rows, so every choice can be read */
+  .follow { grid-template-columns: 1.6fr 1fr; gap: 0.4rem 0.8rem; }
+  .follow label { display: flex; gap: 0.5rem; }
+  .follow label:first-child { grid-column: 1 / -1; }
+  .dashboard .label { font-size: 0.9rem; }
+  .dashboard .code-link { margin-left: 0.5rem; font-size: 0.8rem; }
+  .filters :is(select, input) { padding-inline: 0.4rem 0; font-size: 0.95rem; }
   .fill > .chart { --chart-height: clamp(160px, var(--room) - 12rem, 340px); }
   /* Leaves room for its menus */
   .fill > #compare-chart { --chart-height: clamp(200px, var(--room) - 20rem, 340px); }
@@ -677,14 +706,8 @@ body:has(#quarto-header.headroom--pinned:not(.headroom--top)) .follow { top: 53p
   #more { order: -1; margin-left: auto; } /* beside the heading */
   .questions h2 { order: -2; }
   .choices:not(.filters), .section .fill .choices { grid-template-columns: minmax(0, 1fr); }
-  .periods :is(th, td) {
-    height: min(3.35rem, (var(--room) - 4.5rem) / 9);
-    padding-inline: 0.15rem;
-    font-size: 0.76rem;
-  }
-  .periods thead th:not(:first-child) { font-size: 0.66rem; }
+  .periods :is(th, td) { height: min(2.7rem, (var(--room) - 4.5rem) / 9); }
   .compare { table-layout: fixed; }
-  #concessions .ranking-name { white-space: normal; line-height: 1.25; }
   /* The small maps are very small here, so only the year fits under them */
   .tiny-maps { gap: 0.4rem 0.2rem; }
   .tiny-maps button { padding: 0.15rem; }

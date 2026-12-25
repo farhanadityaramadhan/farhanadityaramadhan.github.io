@@ -876,6 +876,13 @@ body.page-index #quarto-content {
 @media (max-width: 768px) {
   .projects-bar { gap: 0.5rem; }
 }
+/* The arrows move beside the title, so all four tabs fit on one line */
+@media (max-width: 480px) {
+  .projects { position: relative; }
+  .projects .arrow-buttons { position: absolute; top: 2.2rem; right: 0; padding: 0; }
+  .projects-tabs { flex-wrap: nowrap; }
+  .projects-tab { padding-inline: 0.55rem; }
+}
 
 .resources {
   margin-top: 2rem;

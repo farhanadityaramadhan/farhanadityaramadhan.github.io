@@ -21,5 +21,5 @@ ggplot() +
   draw_shapes(shapes, fill = class) +
   blue_scale +
   coord_quickmap() +
-  labs(title = paste0(title_of(my_view), ", by ", my_year)) +
+  labs(title = paste0(title_of(my_view), ", ", period_of(my_view, my_year))) +
   theme_map

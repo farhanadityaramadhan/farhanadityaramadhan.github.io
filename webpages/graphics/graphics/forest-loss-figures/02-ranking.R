@@ -20,4 +20,4 @@ ranking |>
   scale_x_continuous(
     labels = if (my_view == "worst") waiver() else scales::label_comma()
   ) +
-  labs(title = paste0(title_of(my_view), ", by ", my_year), x = NULL, y = NULL)
+  labs(title = paste0(title_of(my_view), ", ", period_of(my_view, my_year)), x = NULL, y = NULL)

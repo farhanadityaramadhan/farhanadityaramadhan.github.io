@@ -69,6 +69,12 @@ views <- tribble(
   "worst",    "Year with the most forest loss",                          c(2001, 2006, 2011, 2016, 2021), c(2001, 2006, 2011, 2016, 2021)
 )
 title_of  <- function(view) views$title[views$view == view]
+# Most numbers are added up since 2001, so a title says "2001 to 2025"
+period_of <- function(view, year) {
+  if (view %in% c("left", "pace", "worst")) return(paste("by", year))
+  if (view %in% c("replaced", "pulp")) year <- min(year, 2024) # pulpwood stops in 2024
+  if (year == 2001) "in 2001" else paste("2001 to", year)
+}
 limits_of <- function(view, level) views[[level]][[which(views$view == view)]]
 
 # Puts a value in one of the five classes, such as "10 to 20"

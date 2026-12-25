@@ -187,7 +187,7 @@ if (nzchar(my_words)) cat('\n<p class="my-words">', my_words, "</p>\n", sep = ""
 
 <div class="row row--2-1 stage">
 <div>
-<p class="label"><span class="figure">Figure 1.</span> <span id="map-title"></span> <span class="quiet">Click a place to look closer.</span> <button type="button" class="text-button code-link" data-code="1">R code</button></p>
+<p class="label"><button type="button" class="text-button code-link" data-code="1">R code</button> <span class="figure">Figure 1.</span> <span id="map-title"></span> <span class="quiet">Click a place to look closer.</span></p>
 <div id="map" class="map">
 ```
 
@@ -227,18 +227,31 @@ plot_ly(
 <button type="button" data-level="province">Provinces</button>
 </div>
 </div>
+```
+
+```{r}
+#| label: slider
+#| echo: false
+tags$div(
+  class = "year-slider",
+  tags$label(`for` = "year", "Year ", tags$b(id = "year-now")),
+  tags$input(type = "range", id = "year", min = years[1], max = years[2], value = years[2])
+)
+```
+
+```{=html}
 <p id="explain" class="explain"></p>
 </div>
 <div class="beside">
 <div class="fill">
-<h2 class="label"><span class="figure">Figure 2.</span> <span id="ranking-title"></span> <button type="button" class="text-button code-link" data-code="2">R code</button></h2>
+<h2 class="label"><button type="button" class="text-button code-link" data-code="2">R code</button> <span class="figure">Figure 2.</span> <span id="ranking-title"></span></h2>
 <div id="ranking" class="ranking" tabindex="0" aria-labelledby="ranking-title"></div>
 </div>
 </div>
 </div>
 <div class="row row--2-1 stage">
 <div>
-<p class="label tiny-title"><span class="figure">Figure 3.</span> One map for every year. Click one. <span id="tiny-title" class="quiet"></span> <button type="button" class="text-button code-link" data-code="3">R code</button></p>
+<p class="label tiny-title"><button type="button" class="text-button code-link" data-code="3">R code</button> <span class="figure">Figure 3.</span> One map for every year. Click one. <span id="tiny-title" class="quiet"></span></p>
 ```
 
 ```{r}
@@ -254,21 +267,11 @@ tiny_map <- function(year) {
 tags$div(class = "tiny-maps", map(seq(years[1], years[2]), tiny_map))
 ```
 
-```{r}
-#| label: slider
-#| echo: false
-tags$div(
-  class = "year-slider",
-  tags$label(`for` = "year", "Year ", tags$b(id = "year-now")),
-  tags$input(type = "range", id = "year", min = years[1], max = years[2], value = years[2])
-)
-```
-
 ```{=html}
 </div>
 <div class="beside">
 <div class="fill">
-<p class="label"><span class="figure">Figure 4.</span> <span id="periods-title"></span> <button type="button" class="text-button code-link" data-code="4">R code</button></p>
+<p class="label"><button type="button" class="text-button code-link" data-code="4">R code</button> <span class="figure">Figure 4.</span> <span id="periods-title"></span></p>
 <table id="periods" class="periods"></table>
 </div>
 </div>
@@ -276,7 +279,7 @@ tags$div(
 
 <section class="section">
 <h2>Year by year in <span class="place-name"></span></h2>
-<p class="label"><span class="figure">Figure 5.</span> <span id="yearly-title"></span> <button type="button" class="text-button code-link" data-code="5">R code</button> <span id="yearly-key" class="chart-key"></span></p>
+<p class="label"><button type="button" class="text-button code-link" data-code="5">R code</button> <span class="figure">Figure 5.</span> <span id="yearly-title"></span> <span id="yearly-key" class="chart-key"></span></p>
 <div id="yearly-chart">
 ```
 
@@ -322,7 +325,7 @@ indonesia |>
 <p class="concession-words">A concession is land the government allows a company to use. <span id="concessions-text"></span></p>
 <div class="row row--2-1">
 <div>
-<p class="label"><span class="figure">Figure 6.</span> <span id="concessions-map-title"></span> <button type="button" class="text-button code-link" data-code="6">R code</button></p>
+<p class="label"><button type="button" class="text-button code-link" data-code="6">R code</button> <span class="figure">Figure 6.</span> <span id="concessions-map-title"></span></p>
 <div id="concessions-map" class="map">
 <!-- The browser skips a template. forest-loss.js opens it when the reader comes near. -->
 <template>
@@ -371,12 +374,12 @@ plot_ly() |>
 </div>
 <div class="beside">
 <div class="fill">
-<h3 class="label"><span class="figure">Figure 7.</span> <span id="concessions-title"></span> <button type="button" class="text-button code-link" data-code="7">R code</button></h3>
+<h3 class="label"><button type="button" class="text-button code-link" data-code="7">R code</button> <span class="figure">Figure 7.</span> <span id="concessions-title"></span></h3>
 <div id="concessions" class="ranking" tabindex="0" aria-labelledby="concessions-title"></div>
 </div>
 </div>
 </div>
-<p class="label"><span class="figure">Figure 8.</span> <span id="concessions-yearly-title"></span> <button type="button" class="text-button code-link" data-code="8">R code</button></p>
+<p class="label"><button type="button" class="text-button code-link" data-code="8">R code</button> <span class="figure">Figure 8.</span> <span id="concessions-yearly-title"></span></p>
 <div id="concessions-yearly">
 ```
 
@@ -410,7 +413,7 @@ concession_loss |>
 <label>Compare <select id="compare-place"></select></label>
 <label>with <select id="other"></select></label>
 </div>
-<p class="label"><span class="figure">Figure 9.</span> Both places in numbers <button type="button" class="text-button code-link" data-code="9">R code</button></p>
+<p class="label"><button type="button" class="text-button code-link" data-code="9">R code</button> <span class="figure">Figure 9.</span> Both places in numbers</p>
 <table id="compare" class="compare"></table>
 </div>
 <div class="beside">
@@ -424,7 +427,7 @@ concession_loss |>
 <button type="button" data-line="growth">Growth</button>
 </div>
 </div>
-<p class="label"><span class="figure">Figure 10.</span> <span id="compare-title"></span> <button type="button" class="text-button code-link" data-code="10">R code</button> <span id="compare-key" class="chart-key"></span></p>
+<p class="label"><button type="button" class="text-button code-link" data-code="10">R code</button> <span class="figure">Figure 10.</span> <span id="compare-title"></span> <span id="compare-key" class="chart-key"></span></p>
 <div id="compare-chart" class="chart">
 ```
 
@@ -491,7 +494,7 @@ tags$div(
 ```{=html}
 <div class="row row--2-1">
 <div>
-<p class="label"><span class="figure">Figure 11.</span> <span id="found" aria-live="polite"></span> <button type="button" class="text-button code-link" data-code="11">R code</button></p>
+<p class="label"><button type="button" class="text-button code-link" data-code="11">R code</button> <span class="figure">Figure 11.</span> <span id="found" aria-live="polite"></span></p>
 <p class="quiet note">Click a column title to sort. Click a row to see that place on the map.</p>
 <div class="table-box" tabindex="0" aria-label="Kabupaten and kota">
 <table id="table" class="table-all"></table>
@@ -499,7 +502,7 @@ tags$div(
 </div>
 <div class="beside">
 <div class="fill">
-<p class="label"><span class="figure">Figure 12.</span> Each dot is one kabupaten or kota <button type="button" class="text-button code-link" data-code="12">R code</button></p>
+<p class="label"><button type="button" class="text-button code-link" data-code="12">R code</button> <span class="figure">Figure 12.</span> Each dot is one kabupaten or kota</p>
 <p id="dots-up" class="quiet note"></p>
 <div id="dots" class="chart">
 ```
