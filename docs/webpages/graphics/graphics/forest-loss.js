@@ -1172,17 +1172,27 @@ window.addEventListener("load", () => {
     <small>${whole(paceBefore(place, i))} from ${yearsBefore(i)}</small>
     <small>${whole(paceNow(place, i))} from ${yearsNow(i)}</small>`;
 
+  // The rows marked in blue: about the view of the page, or about what Figure 10 compares when
+  // the visitor has chosen something else there
+  function rowsOf({ view, measure, mode }) {
+    const start = compareAtStart(view);
+    const isFollowing = measure === start.measure && mode === start.mode;
+    const isPace = mode === "growth" && ["share", "lost"].includes(measure);
+    const key = isFollowing ? view : isPace ? "pace" : measure;
+    return key === "replaced" ? ["palm", "pulp"] : [key];
+  }
+
   function comparisonTable(pair, i, view) {
+    const marked = rowsOf(chosen);
     const pace = view === views.pace ? i : end;
     const row = (label, write, isNow) => `
       <tr${isNow ? ' class="now"' : ""}>
         <th scope="row">${label}</th>
         ${pair.map((place) => `<td>${write(place)}</td>`).join("")}
       </tr>`;
-    const isShown = (key) => views[key] === view ||
-      view === views.replaced && (key === "palm" || key === "pulp");
     const viewRow = ([key, label]) =>
-      row(label, (place) => views[key].write(views[key].of(place, i)), isShown(key));
+      row(label, (place) => views[key].write(views[key].of(place, i)), marked.includes(key));
+    const paceLabel = "Change in hectares lost a year";
     return `
       <thead><tr>
         <th scope="col">By the end of ${years[i]}</th>
@@ -1193,7 +1203,7 @@ window.addEventListener("load", () => {
         ${row("Hectares at the start of 2001", (place) => hectares(place.start))}
         ${rowsToCompare.slice(1).map(viewRow).join("")}
         ${viewRow(["worst", "Year with the most loss"])}
-        ${row("Change in hectares lost a year", (place) => writePace(place, pace), isShown("pace"))}
+        ${row(paceLabel, (place) => writePace(place, pace), marked.includes("pace"))}
       </tbody>`;
   }
 
@@ -2086,8 +2096,7 @@ window.addEventListener("load", () => {
       ...allPlaces.map((place) => ({ place, span: "all" })),
       ...concessions.map((concession) => ({ place: country, concession, span: "all" })),
     ].map(concessionSentence), (copy, text) => copy.lastElementChild.innerHTML = text);
-    reserve("#compare", testPairs.flatMap((pair) =>
-      [views.share, views.pace].map((view) => comparisonTable(pair, end, view))));
+    reserve("#compare", testPairs.map((pair) => comparisonTable(pair, end, views.share)));
     reserve("#dots-up", allViews.map((view) => `↑ ${view.title}`));
     reserveCodeRoom();
   }
