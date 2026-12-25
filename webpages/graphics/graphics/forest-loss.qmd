@@ -543,7 +543,7 @@ totals |>
 </section>
 
 <details class="section fold" open>
-<summary><h2>What the words mean</h2></summary>
+<summary><h2>Key terms</h2></summary>
 <dl class="words">
 <div><dt>Primary forest</dt>
 <dd>Old natural forest that was already there in 2000. It still counts if people cut some of its trees for wood in the past. Plantations, and forest that grew back later, do not count.</dd></div>
