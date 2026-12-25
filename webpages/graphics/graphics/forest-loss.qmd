@@ -1,0 +1,1059 @@
+---
+title: "Where Indonesia Lost Its Forest"
+subtitle: "Primary forest, oil palm, and pulpwood by province and kabupaten, 2001-2025"
+date: 2026-12-25
+categories: [Regional Economics, Environment, Interactive, lang:English]
+description: "See how much primary forest Indonesia has lost since 2001, where and when it happened, and how much of it became oil palm or pulpwood. Go from the whole country down to one kabupaten."
+engine: knitr
+page-layout: custom
+body-classes: "page-dashboard"
+resources: forest-loss.js
+format:
+  html:
+    toc: false
+    css: /src/dashboard.css
+---
+
+```{r}
+#| label: prepare
+#| include: false
+library(tidyverse)
+library(plotly)
+library(htmltools)
+
+read_data <- function(name) {
+  read_csv(paste0("data/public/forest-loss/", name, ".csv"), show_col_types = FALSE)
+}
+provinces <- read_data("provinces")
+districts <- read_data("districts")
+boxes     <- read_data("province_boxes")
+concessions     <- read_data("concessions")
+concession_loss <- read_data("concession_loss")
+years     <- range(provinces$year)
+
+# Indonesia as a whole, as if it were one more province
+indonesia <- provinces |>
+  summarise(
+    across(c(start, loss, forest_left, palm, pulp, starts_with("co2")), sum),
+    .by = year
+  ) |>
+  mutate(
+    id = "ID",
+    province = "Indonesia",
+    share_lost = 100 * (1 - forest_left / start)
+  )
+everything <- bind_rows(indonesia, provinces)
+
+# All years together for each kabupaten and kota, for the map and the dots. 0 / 0 is not a
+# number, so places that had no forest to lose get a share of 0.
+totals <- districts |>
+  summarise(lost = sum(loss), share = 100 * lost / first(start), .by = c(id, district)) |>
+  mutate(share = replace_na(share, 0))
+
+# Five flat blues instead of a smooth fade. A place gets the colour of the last limit it has
+# passed: 0, 5, 10, 20, or 40 percent. Grey means there is nothing to show.
+blues  <- c("#cfe0ee", "#94c0e0", "#4596cf", "#0071bc", "#003366")
+grey   <- "#e6e6e6"
+limits <- c(0, 5, 10, 20, 40)
+# Each colour twice, at the start and the end of its sixth, so the edges are hard
+six_colours <- map2(rep(0:5, each = 2) / 6 + c(0, 1 / 6), rep(c(grey, blues), each = 2), c)
+
+text_font <- list(family = "Source Sans Pro, Arial, sans-serif", size = 13, color = "#1a1a1a")
+tooltip   <- list(bgcolor = "white", bordercolor = "#003366", font = text_font)
+
+# plotly is 3.5 MB. With "defer" the browser shows the text first, and the charts after it.
+# The heights are in dashboard.css, because they depend on the screen.
+# "typedarray" is only for browsers from before 2012.
+fit_page <- function(plot, height = "calc(var(--chart-height))") {
+  plot$dependencies <- plot$dependencies |>
+    discard(\(library) library$name == "typedarray") |>
+    map_if(
+      \(library) !is.null(library$script),
+      \(library) list_modify(library, script = list(src = library$script, defer = NA))
+    )
+  plot$width  <- "100%"
+  plot$height <- height
+  plot
+}
+
+# What the two maps have in common: Indonesia, and nothing that asks for a mouse or a menu
+plain_map <- function(plot, ...) {
+  plot |>
+    layout(
+      font = text_font, hoverlabel = tooltip, dragmode = FALSE, showlegend = FALSE,
+      margin = list(l = 0, r = 0, t = 0, b = 0),
+      geo = list(
+        projection = list(type = "mercator"),
+        lonaxis = list(range = c(94.5, 141.5)),
+        lataxis = list(range = c(-11.5, 6.5), ...),
+        showframe = FALSE, showcoastlines = FALSE, showland = FALSE
+      )
+    ) |>
+    config(displayModeBar = FALSE, scrollZoom = FALSE) |>
+    fit_page(height = "auto")
+}
+
+# What the charts have in common. Without automargin = FALSE they would change size with every
+# new label.
+plain_axis <- function(...) {
+  list(
+    title = "", gridcolor = "#e0e0e0", zeroline = FALSE, fixedrange = TRUE,
+    automargin = FALSE, ...
+  )
+}
+plain_chart <- function(plot, xaxis, yaxis, ...) {
+  plot |>
+    layout(
+      font = text_font, hoverlabel = tooltip, dragmode = FALSE, showlegend = FALSE,
+      margin = list(l = 44, r = 0, t = 4, b = 22), xaxis = xaxis, yaxis = yaxis, ...
+    ) |>
+    config(displayModeBar = FALSE) |>
+    fit_page()
+}
+year_axis <- plain_axis(
+  range = years + c(-0.5, 0.5),
+  tickvals = seq(years[1], years[2]),
+  tickfont = list(size = 11),
+  ticklabeloverflow = "allow", # or plotly hides 2025 on a phone
+  showgrid = FALSE
+)
+```
+
+```{=html}
+<!-- Starts early, because the map needs it first -->
+<link rel="preload" href="/data/public/forest-loss/kabupaten.geojson" as="fetch" crossorigin>
+<!-- plotly always downloads a world map from its own website. This empty one stops that. -->
+<script>window.PlotlyGeoAssets = { topojson: { world_110m: {} } };</script>
+
+<div class="dashboard">
+<header class="row row--1-2">
+  <div>
+    <h1>Where Indonesia Lost Its Forest</h1>
+    <button type="button" id="go-cite" class="text-button">Cite this page</button>
+  </div>
+  <p id="reading" class="reading" aria-live="polite"></p>
+</header>
+```
+
+```{r}
+#| label: my-words
+#| echo: false
+#| results: asis
+# Your own one or two sentences go between the quotes, such as why you made this page.
+# As long as this is empty, the page shows nothing here.
+my_words <- ""
+if (nzchar(my_words)) cat('\n<p class="my-words">', my_words, "</p>\n", sep = "")
+```
+
+```{=html}
+<section class="questions">
+<h2>Start with a question</h2>
+<button type="button" data-question="start">How much forest is gone?</button>
+<button type="button" data-question="most">Which province lost the most?</button>
+<button type="button" data-question="slowing">Is it slowing down?</button>
+<button type="button" data-question="replaced">What replaced the forest?</button>
+<button type="button" id="more" aria-expanded="false" aria-controls="more-questions">More questions</button>
+<div id="more-questions" hidden>
+<button type="button" data-question="worst">Which year was the worst?</button>
+<button type="button" data-question="worse">Where is it getting worse?</button>
+<button type="button" data-question="where">A few places, or everywhere?</button>
+<button type="button" data-question="palm">Does oil palm replace less forest now?</button>
+<button type="button" data-question="peat">Does old oil palm still release CO2?</button>
+<button type="button" data-question="moved">Has the loss moved to other islands?</button>
+</div>
+</section>
+
+<div class="follow" id="follow" role="group" aria-label="Change all figures">
+<label>Show <select id="follow-view">
+<optgroup label="How much?">
+<option value="share">Share of forest lost</option>
+<option value="lost">Hectares lost</option>
+<option value="left">Forest left</option>
+</optgroup>
+<optgroup label="When?">
+<option value="pace">Faster or slower</option>
+<option value="worst">Worst year</option>
+</optgroup>
+<optgroup label="What replaced it?">
+<option value="replaced">What replaced it</option>
+<option value="palm">Lost to oil palm</option>
+<option value="pulp">Lost to pulpwood</option>
+<option value="co2">CO2 from oil palm</option>
+</optgroup>
+</select></label>
+<label>Place <select id="follow-place"></select></label>
+<label>Year <select id="follow-year"></select></label>
+</div>
+
+<div class="row row--2-1 stage">
+<div>
+<p class="label"><span class="figure">Figure 1.</span> <span id="map-title"></span> <span class="quiet">Click a place to look closer.</span> <button type="button" class="text-button code-link" data-code="1">R code</button></p>
+<div id="map" class="map">
+```
+
+```{r}
+#| label: map
+#| echo: false
+plot_ly(
+  totals,
+  type = "choropleth",
+  geojson = "/data/public/forest-loss/kabupaten.geojson",
+  locations = ~id,
+  z = ~findInterval(share, limits),
+  zmin = -0.5, # grey is 0, and the blues are 1 to 5
+  zmax = 5.5,
+  text = ~district,
+  hoverinfo = "text",
+  colorscale = six_colours,
+  marker = list(line = list(color = "white", width = 0.4)),
+  showscale = FALSE
+) |>
+  # One grid line: the equator
+  plain_map(showgrid = TRUE, tick0 = 0, dtick = 90, gridcolor = "#9fb3c6", gridwidth = 1) |>
+  layout(
+    annotations = list(
+      text = "Equator", font = list(size = 11, color = "#595959"), showarrow = FALSE,
+      x = 1, y = 0.64, xref = "paper", yref = "paper", xanchor = "right", yanchor = "bottom"
+    )
+  )
+```
+
+```{=html}
+<button type="button" id="back" class="map-back" hidden></button>
+<div class="key" id="key"></div>
+<div class="levels" role="group" aria-label="Areas on the map">
+<span>Map shows</span>
+<button type="button" data-level="kabupaten">Kabupaten</button>
+<button type="button" data-level="province">Provinces</button>
+</div>
+</div>
+<p id="explain" class="explain"></p>
+</div>
+<div class="beside">
+<div class="fill">
+<h2 class="label"><span class="figure">Figure 2.</span> <span id="ranking-title"></span> <button type="button" class="text-button code-link" data-code="2">R code</button></h2>
+<div id="ranking" class="ranking" tabindex="0" aria-labelledby="ranking-title"></div>
+</div>
+</div>
+</div>
+<div class="row row--2-1 stage">
+<div>
+<p class="label tiny-title"><span class="figure">Figure 3.</span> One map for every year. Click one. <span id="tiny-title" class="quiet"></span> <button type="button" class="text-button code-link" data-code="3">R code</button></p>
+```
+
+```{r}
+#| label: tiny-maps
+#| echo: false
+# forest-loss.js draws the maps, because their colours change with every click
+tiny_map <- function(year) {
+  tags$button(
+    type = "button", `data-year` = year,
+    tags$canvas(`aria-hidden` = "true"), tags$b(year), tags$span()
+  )
+}
+tags$div(class = "tiny-maps", map(seq(years[1], years[2]), tiny_map))
+```
+
+```{r}
+#| label: slider
+#| echo: false
+tags$div(
+  class = "year-slider",
+  tags$label(`for` = "year", "Year ", tags$b(id = "year-now")),
+  tags$input(type = "range", id = "year", min = years[1], max = years[2], value = years[2])
+)
+```
+
+```{=html}
+</div>
+<div class="beside">
+<div class="fill">
+<p class="label"><span class="figure">Figure 4.</span> <span id="periods-title"></span> <button type="button" class="text-button code-link" data-code="4">R code</button></p>
+<table id="periods" class="periods"></table>
+</div>
+</div>
+</div>
+
+<section class="section">
+<h2>Year by year in <span class="place-name"></span></h2>
+<p class="label"><span class="figure">Figure 5.</span> <span id="yearly-title"></span> <button type="button" class="text-button code-link" data-code="5">R code</button> <span id="yearly-key" class="chart-key"></span></p>
+<div id="yearly-chart">
+```
+
+```{r}
+#| label: yearly-chart
+#| echo: false
+# Three layers: oil palm, pulpwood, and all other loss. Pulpwood is not known for 2025.
+indonesia |>
+  mutate(pulp = replace_na(pulp, 0), other = loss - palm - pulp) |>
+  plot_ly(x = ~year) |>
+  add_bars(y = ~palm, name = "Oil palm", marker = list(color = blues[4])) |>
+  add_bars(y = ~pulp, name = "Pulpwood", marker = list(color = blues[2])) |>
+  add_bars(y = ~other, name = "Other", marker = list(color = blues[1])) |>
+  plain_chart(
+    year_axis,
+    plain_axis(nticks = 5, rangemode = "tozero"),
+    barmode = "stack", bargap = 0.25, hovermode = "x unified"
+  )
+```
+
+```{=html}
+</div>
+</section>
+
+<section class="section">
+<h2>Pulpwood inside concessions in <span class="place-name"></span></h2>
+<div class="years-choice">
+<span>Years</span>
+<div class="years-list" role="group" aria-label="Years of the concessions">
+<button type="button" data-span="2015">2015</button>
+<button type="button" data-span="2016">2016</button>
+<button type="button" data-span="2017">2017</button>
+<button type="button" data-span="2018">2018</button>
+<button type="button" data-span="2019">2019</button>
+<button type="button" data-span="2020">2020</button>
+<button type="button" data-span="2021">2021</button>
+<button type="button" data-span="2022">2022</button>
+<button type="button" data-span="2023">2023</button>
+<button type="button" data-span="2024">2024</button>
+<button type="button" data-span="all">All years</button>
+</div>
+</div>
+<p class="concession-words">A concession is land the government allows a company to use. <span id="concessions-text"></span></p>
+<div class="row row--2-1">
+<div>
+<p class="label"><span class="figure">Figure 6.</span> <span id="concessions-map-title"></span> <button type="button" class="text-button code-link" data-code="6">R code</button></p>
+<div id="concessions-map" class="map">
+<!-- The browser skips a template. forest-loss.js opens it when the reader comes near. -->
+<template>
+```
+
+```{r}
+#| label: concessions-map
+#| echo: false
+# All kabupaten in grey, with the concessions on top. Seen from far away a concession is only
+# a dot, so circles show them until the map zooms in.
+concession_totals <- concession_loss |>
+  summarise(pulp = sum(pulp), .by = id) |>
+  left_join(concessions, by = "id")
+
+plot_ly() |>
+  add_trace(
+    type = "choropleth", geojson = "/data/public/forest-loss/kabupaten.geojson",
+    locations = totals$id, z = rep(1, nrow(totals)), text = totals$district, hoverinfo = "text",
+    zmin = 0, zmax = 1, colorscale = list(c(0, "#f4f4f4"), c(1, "#dcdfe2")), showscale = FALSE,
+    marker = list(line = list(color = "white", width = 0.4))
+  ) |>
+  add_trace(
+    data = concession_totals, type = "choropleth",
+    geojson = "/data/public/forest-loss/concessions.geojson",
+    locations = ~id, z = 5, text = ~name, hoverinfo = "text",
+    zmin = -0.5, zmax = 5.5, colorscale = six_colours, showscale = FALSE,
+    marker = list(line = list(color = "white", width = 1))
+  ) |>
+  add_trace(
+    data = concession_totals, type = "scattergeo", mode = "markers",
+    lon = ~(west + east) / 2, lat = ~(south + north) / 2, ids = ~id, text = ~name,
+    hoverinfo = "text",
+    marker = list(
+      size = ~sqrt(pulp) / 5, color = blues[4], opacity = 0.8,
+      line = list(color = "white", width = 1)
+    )
+  ) |>
+  plain_map()
+```
+
+```{=html}
+</template>
+<button type="button" id="concessions-back" class="map-back" hidden></button>
+<div class="key" id="concessions-key"></div>
+</div>
+</div>
+<div class="beside">
+<div class="fill">
+<h3 class="label"><span class="figure">Figure 7.</span> <span id="concessions-title"></span> <button type="button" class="text-button code-link" data-code="7">R code</button></h3>
+<div id="concessions" class="ranking" tabindex="0" aria-labelledby="concessions-title"></div>
+</div>
+</div>
+</div>
+<p class="label"><span class="figure">Figure 8.</span> <span id="concessions-yearly-title"></span> <button type="button" class="text-button code-link" data-code="8">R code</button></p>
+<div id="concessions-yearly">
+```
+
+```{r}
+#| label: concessions-yearly
+#| echo: false
+concession_loss |>
+  summarise(pulp = sum(pulp), .by = year) |>
+  plot_ly(x = ~year) |>
+  add_bars(y = ~pulp, marker = list(color = blues[2])) |>
+  plain_chart(
+    plain_axis(
+      range = range(concession_loss$year) + c(-0.5, 0.5),
+      tickvals = unique(concession_loss$year), tickfont = list(size = 11),
+      ticklabeloverflow = "allow", showgrid = FALSE
+    ),
+    plain_axis(nticks = 4, rangemode = "tozero"),
+    bargap = 0.25, hovermode = "x unified"
+  )
+```
+
+```{=html}
+</div>
+</section>
+
+<section class="section">
+<h2>Compare two places</h2>
+<div class="row row--1-2">
+<div>
+<div class="choices">
+<label>Compare <select id="compare-place"></select></label>
+<label>with <select id="other"></select></label>
+</div>
+<p class="label"><span class="figure">Figure 9.</span> Both places in numbers <button type="button" class="text-button code-link" data-code="9">R code</button></p>
+<table id="compare" class="compare"></table>
+</div>
+<div class="beside">
+<div class="fill">
+<div class="choices">
+<label>What to compare <select id="measure"></select></label>
+<div class="levels" role="group" aria-label="How to compare">
+<span>Show it as</span>
+<button type="button" data-line="each">Each year</button>
+<button type="button" data-line="total">Since 2001</button>
+<button type="button" data-line="growth">Growth</button>
+</div>
+</div>
+<p class="label"><span class="figure">Figure 10.</span> <span id="compare-title"></span> <button type="button" class="text-button code-link" data-code="10">R code</button> <span id="compare-key" class="chart-key"></span></p>
+<div id="compare-chart" class="chart">
+```
+
+```{r}
+#| label: compare-chart
+#| echo: false
+# Starts with Indonesia and Riau, which lost the largest share
+line_of <- function(plot, place, colour) {
+  add_trace(
+    plot, data = filter(everything, province == place), x = ~year, y = ~100 * loss / start,
+    type = "scatter", mode = "lines+markers", name = place,
+    line = list(color = colour, width = 3), marker = list(color = colour, size = 6)
+  )
+}
+
+plot_ly() |>
+  line_of("Indonesia", blues[5]) |>
+  line_of("Riau", blues[3]) |>
+  plain_chart(
+    year_axis,
+    plain_axis(nticks = 6, rangemode = "tozero"),
+    hovermode = "x unified"
+  )
+```
+
+```{=html}
+</div>
+<p id="compare-explain" class="quiet note"></p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="section">
+<h2>Every kabupaten and kota</h2>
+```
+
+```{r}
+#| label: filters
+#| echo: false
+filter_menu <- function(id, label, choices) {
+  options <- imap(choices, \(value, text) tags$option(value = value, text))
+  tags$label(label, tags$select(id = id, unname(options)))
+}
+
+tags$div(
+  class = "choices filters",
+  tags$label("Name", tags$input(type = "search", id = "search", placeholder = "Such as Berau")),
+  tags$label("Where", tags$select(id = "where")),
+  filter_menu("size", "Hectares lost", c(
+    "Any" = 0, "More than 1,000" = 1000, "More than 10,000" = 10000, "More than 100,000" = 1e5
+  )),
+  filter_menu("lost-share", "Share of forest lost", c(
+    "Any" = 0, "More than 10%" = 10, "More than 25%" = 25, "More than 50%" = 50
+  )),
+  filter_menu("became", "Became", c(
+    "Anything" = "", "Mostly oil palm" = "palm", "Mostly pulpwood" = "pulp",
+    "Mostly other or unknown" = "other"
+  )),
+  tags$button(type = "button", id = "clear", class = "text-button", "Clear filters")
+)
+```
+
+```{=html}
+<div class="row row--2-1">
+<div>
+<p class="label"><span class="figure">Figure 11.</span> <span id="found" aria-live="polite"></span> <button type="button" class="text-button code-link" data-code="11">R code</button></p>
+<p class="quiet note">Click a column title to sort. Click a row to see that place on the map.</p>
+<div class="table-box" tabindex="0" aria-label="Kabupaten and kota">
+<table id="table" class="table-all"></table>
+</div>
+</div>
+<div class="beside">
+<div class="fill">
+<p class="label"><span class="figure">Figure 12.</span> Each dot is one kabupaten or kota <button type="button" class="text-button code-link" data-code="12">R code</button></p>
+<p id="dots-up" class="quiet note"></p>
+<div id="dots" class="chart">
+```
+
+```{r}
+#| label: dots
+#| echo: false
+totals |>
+  filter(lost >= 1) |>
+  plot_ly(
+    type = "scatter", mode = "markers", x = ~lost, y = ~share, text = ~district,
+    hoverinfo = "text",
+    marker = list(color = blues[4], size = 8, line = list(color = "white", width = 1))
+  ) |>
+  plain_chart(
+    plain_axis(
+      type = "log", range = c(-0.1, 5.8),
+      tickvals = 10^(0:5), ticktext = c("1", "10", "100", "1k", "10k", "100k")
+    ),
+    plain_axis(nticks = 6, rangemode = "tozero"),
+    hovermode = "closest"
+  )
+```
+
+```{=html}
+</div>
+<p class="quiet note">→ Hectares lost</p>
+</div>
+</div>
+</div>
+</section>
+
+<details class="section fold" open>
+<summary><h2>What the words mean</h2></summary>
+<dl class="words">
+<div><dt>Primary forest</dt>
+<dd>Old natural forest that was already there in 2000. It still counts if people cut some of its trees for wood in the past. Plantations, and forest that grew back later, do not count.</dd></div>
+<div><dt>Kabupaten and kota</dt>
+<dd>The districts and cities below a province. Indonesia has 38 provinces with 514 kabupaten and kota.</dd></div>
+<div><dt>Hectare (ha)</dt>
+<dd>A square of 100 by 100 metres. DKI Jakarta is about 66,400 hectares (Badan Pusat Statistik, 2016).</dd></div>
+<div><dt>Lost to oil palm</dt>
+<dd>Forest that was cleared and became a large oil palm plantation in the same year. Two things are missing: the oil palm of small farmers, and land that was planted in a later year. So the real number is higher.</dd></div>
+<div><dt>Lost to pulpwood</dt>
+<dd>Forest that was cleared and became a plantation of pulpwood in the same year. Pulpwood is trees that are grown to make paper. These numbers stop in 2024.</dd></div>
+```
+
+```{r}
+#| label: words-with-numbers
+#| echo: false
+inside <- sum(concession_loss$pulp)
+all_pulp <- sum(filter(indonesia, year %in% concession_loss$year)$pulp)
+number <- \(x) format(round(x), big.mark = ",")
+tags$div(
+  tags$dt("Pulpwood inside concessions"),
+  tags$dd(
+    "A concession is land the government allows a company to use. From 2015 to 2024, Indonesia lost",
+    number(all_pulp), "hectares of forest to pulpwood. For", number(inside), "of them, the data",
+    "says in which concession they were. For the other", number(all_pulp - inside), "it gives no",
+    "name. The borders of some concessions changed over the years, but the map shows only one version."
+  )
+)
+```
+
+```{r}
+#| label: faster-or-slower
+#| echo: false
+mean_loss <- \(first, last) mean(filter(indonesia, between(year, first, last))$loss)
+earlier <- signif(mean_loss(2016, 2020), 3)
+later   <- signif(mean_loss(2021, 2025), 3)
+tags$div(
+  tags$dt("Faster or slower"),
+  tags$dd(
+    "Whether a place loses its forest faster or slower than before. I compare five years with the",
+    "five years before. For example, Indonesia lost about", number(earlier), "hectares a year from",
+    "2016 to 2020, and about", number(later), "a year from 2021 to 2025. That is",
+    number(earlier - later), "a year less, so slower. This needs ten years of data, so it starts in 2010."
+  )
+)
+```
+
+```{=html}
+<div><dt>CO2 from oil palm</dt>
+<dd>An estimate of the CO2 that large oil palm companies released in two ways. The first is clearing land, also land that was not forest. The second is draining peat, a wet soil that holds a lot of carbon. Peat fires are not in the totals, because this page only has them per province, from 2015 to 2024.</dd></div>
+<div><dt>Very small forests</dt>
+<dd>Some places had almost no primary forest in 2001. DKI Jakarta had 48 hectares, so losing just one hectare there is already 2%. That looks like a lot, but it is very little forest. So the ranking of all of Indonesia only shows places that lost more than 1,000 hectares. The table starts that way too, but you can change its filter.</dd></div>
+</dl>
+</details>
+
+<details class="section fold">
+<summary><h2>How the numbers were made</h2></summary>
+```
+
+```{r}
+#| label: methods
+#| echo: false
+trase <- "https://trase.earth/open-data/datasets/spatial-metrics-indonesia-"
+doi   <- "https://doi.org/"
+gaveau <- c("Gaveau et al., 2022" = paste0(doi, "10.1371/journal.pone.0266178"))
+hansen <- c("Hansen et al., 2013" = paste0(doi, "10.1126/science.1244693"))
+margono <- c("Margono et al., 2014" = paste0(doi, "10.1038/nclimate2277"))
+harris <- c("Harris et al., 2021" = paste0(doi, "10.1038/s41558-020-00976-6"))
+spawn <- c("Spawn et al., 2020" = paste0(doi, "10.1038/s41597-020-0444-4"))
+cooper <- c("Cooper et al., 2020" = paste0(doi, "10.1038/s41467-020-14298-w"))
+deshmukh <- c("Deshmukh et al., 2023" = paste0(doi, "10.1038/s41586-023-05860-9"))
+rodriguez <- c("Rodríguez Vásquez et al., 2021" = paste0(doi, "10.1029/2019GB006218"))
+chandra <- c("Chandra et al., 2026" = "https://trase.earth/methodologies/indonesia-palm-oil-supply-chain")
+benedict <- c("Benedict et al., 2025" = "https://trase.earth/methodologies/indonesia-wood-pulp-supply-chain")
+
+methods <- tribble(
+  ~number, ~page, ~how, ~keep_in_mind, ~sources,
+  "Forest lost", "territorial-deforestation",
+  "The University of Maryland compares satellite images (Landsat) of every year and marks where trees disappeared (Hansen et al., 2013). It does this for small squares, called pixels, of 30 by 30 metres. A pixel counts as lost when its trees taller than 5 metres are removed and cover less than 30% of it. Gaveau et al. (2022) then kept only the pixels that were primary forest in 2000, using another map (Margono et al., 2014).",
+  "The University of Maryland finds loss better since 2011, but did not redo the years before that. So years before and after 2011 are harder to compare. Gaveau et al. (2022) corrected mistakes by looking through the images year by year, mostly for the years before 2011.",
+  c(gaveau, hansen, margono, chandra),
+  "Forest left", "remaining-forest",
+  "The primary forest of 2000, minus the forest lost since then. It includes forest where some trees were cut for wood in the past.",
+  "Forest that grows back is not added, so this number can only go down.",
+  c(gaveau, margono, chandra),
+  "Lost to oil palm", "palm-oil-palm-oil-deforestation-annual",
+  "Gaveau et al. (2022) looked at satellite images of every year and drew the borders of large plantations by hand, at a scale of 1:50,000 (1 cm on the map is 500 metres). They recognised plantations by their straight borders and their grids of roads. They also used maps of concessions and press reports, and asked experts. Forest counts here when it was cleared and became a plantation in the same calendar year.",
+  "Small farmers are not counted here. The same study found that their oil palm replaced another 0.72 million hectares of forest from 2001 to 2019. It also checked its own map of 2019, which missed about 8% of the large plantations.",
+  c(gaveau, chandra),
+  "Lost to pulpwood", "wood-pulp-annual-woodpulp-deforestation",
+  "Made in the same way as the numbers for oil palm, but for plantations of trees for paper, mostly acacia. It only counts land that was still natural forest one year earlier.",
+  "This file is from an older update (December 2025) and stops in 2024.",
+  c(gaveau, benedict),
+  "Pulpwood inside concessions", "wood-pulp-annual-woodpulp-deforestation",
+  "Trase put the map of pulpwood on top of a map with the borders of concessions, from the Ministry of Forestry. This shows how much of the loss was inside each concession.",
+  "Trase also included four concessions that were proposed but not yet licensed. The numbers say where forest was cleared, not who cleared it.",
+  benedict,
+  "CO2 from clearing land", "palm-oil-gross-emission-luc-co2",
+  "The number of hectares that became large oil palm plantations, multiplied by an estimate of the carbon in the plants that stood on that land, above and below the ground (Harris et al., 2021; Spawn et al., 2020).",
+  "Trase counts all of that carbon in the year the land was cleared. The carbon in the soil is not counted.",
+  c(chandra, harris, spawn),
+  "CO2 from drained peat", "palm-oil-emission-subsidence-co2",
+  "The number of hectares of large oil palm plantations on peat, multiplied by 90 tonnes a year (Cooper et al., 2020). The 90 tonnes also include two other gases, methane and nitrous oxide, converted to CO2.",
+  "Trase uses the same 90 tonnes for every place and every year. So this number only goes up when there is more oil palm on peat. Trase notes that newer measurements, in pulpwood plantations, were lower (Deshmukh et al., 2023).",
+  c(chandra, cooper, deshmukh),
+  "CO2 from peat fires", "palm-oil-emission-burned-peat-co2",
+  "The number of hectares of peat that burned, multiplied by 824 tonnes (Rodríguez Vásquez et al., 2021). Oil palm only gets its own part of this. For example, if 40% of the farmed peat in an area is oil palm, it gets 40% of the CO2.",
+  "Only in Figure 5, and only for Indonesia and its provinces, from 2015 to 2024.",
+  c(chandra, rodriguez)
+)
+source_links <- function(sources) {
+  imap(sources, \(link, name) tagList(tags$a(href = link, name), tags$br())) |> unname()
+}
+titles <- c("Number", "How it was made", "Keep in mind", "Source")
+tags$table(
+  class = "methods",
+  tags$thead(tags$tr(map(titles, \(title) tags$th(scope = "col", title)))),
+  tags$tbody(pmap(methods, \(number, page, how, keep_in_mind, sources) {
+    tags$tr(
+      tags$th(scope = "row", number),
+      tags$td(`data-title` = titles[2], how),
+      tags$td(`data-title` = titles[3], keep_in_mind),
+      tags$td(
+        `data-title` = titles[4],
+        source_links(c(sources, "Data page" = paste0(trase, page)))
+      )
+    )
+  }))
+)
+```
+
+```{=html}
+<h3>What I did with the numbers</h3>
+<dl class="words">
+<div><dt>Shares</dt>
+<dd>This page has two kinds of percentages. "Share of forest lost" is a part of all the forest a place had in 2001. The percentages for oil palm and pulpwood are a part of the forest it lost. So 20% oil palm means 20% of the lost forest, not 20% of all forest.</dd></div>
+<div><dt>Other or unknown</dt>
+<dd>What is left of the lost forest when I take away oil palm and pulpwood. The data does not say what happened there. It can be small farmers, land that was planted in a later year, or any other cause.</dd></div>
+<div><dt>Faster or slower</dt>
+<dd>I use averages of five years, because a single year can give the wrong idea. Indonesia lost 902,000 hectares in 2016, but only 329,000 in 2017. With only those two years, one very bad year would decide the answer. "Growth" in Figure 10 uses the same averages, in percent. Its line starts in 2010, because it needs ten years of data, and has a gap where a place lost almost nothing before.</dd></div>
+<div><dt>Borders</dt>
+<dd>Every year uses the map of today, with 38 provinces and 514 kabupaten and kota. So a new province such as Papua Selatan also has numbers for the years before it existed. They are for the land that belongs to it now.</dd></div>
+<div><dt>Concessions</dt>
+<dd>A concession can cross the border of a province. I count it in the province where most of its land is. Because of this, three concessions that Trase puts in Papua Barat are in Papua Selatan here. I only name a kabupaten when at least 5% of the concession lies there.</dd></div>
+<div><dt>Colours and rounding</dt>
+<dd>I chose at which number each of the five blues begins. They are the same in every year, so you can compare the maps of two years. I round hectares to two decimals, so the numbers of very small places can differ a little from Trase.</dd></div>
+</dl>
+</details>
+```
+
+```{r}
+#| label: send
+#| echo: false
+# For each place, one value per year. A kabupaten without any oil palm, for example, gets a
+# single 0 there, which keeps the page small.
+shorten <- \(values) if (all(values == 0, na.rm = TRUE)) 0 else values
+boxes <- boxes |>
+  transmute(id, box = pmap(list(west, east, south, north), c))
+
+places <- everything |>
+  arrange(year) |>
+  summarise(
+    name = first(province), island = first(island), start = first(start),
+    across(c(loss, palm, pulp, clearing = co2_clearing, peat = co2_peat, fires = co2_fires), list),
+    .by = id
+  ) |>
+  left_join(boxes, by = "id")
+
+kabupaten <- districts |>
+  arrange(year) |>
+  summarise(
+    name = first(district), province = first(province_id), start = first(start),
+    across(c(loss, palm, pulp, clearing = co2_clearing, peat = co2_peat), \(x) list(shorten(x))),
+    .by = id
+  )
+
+concession_list <- concession_loss |>
+  arrange(year) |>
+  summarise(pulp = list(pulp), .by = id) |>
+  left_join(concessions, by = "id") |>
+  transmute(
+    id, name, province = province_id, kabupaten = str_split(kabupaten, " "), pulp,
+    box = pmap(list(west, east, south, north), c)
+  )
+
+as_const <- function(name, value) {
+  paste0("const ", name, " = ", jsonlite::toJSON(value, na = "null", digits = 2), ";\n")
+}
+tags$script(HTML(
+  as_const("years", seq(years[1], years[2])),
+  as_const("places", places),
+  as_const("kabupaten", kabupaten),
+  as_const("concessions", concession_list),
+  as_const("concessionYears", sort(unique(concession_loss$year))),
+  as_const("blues", blues),
+  as_const("grey", jsonlite::unbox(grey))
+))
+```
+
+```{=html}
+<script src="forest-loss.js" defer></script>
+
+<details class="section fold" id="code">
+<summary><h2>Make these figures yourself</h2></summary>
+<ol class="steps">
+<li><b>Install.</b> You need R and two packages: <code>install.packages(c("tidyverse", "jsonlite"))</code></li>
+<li><b>Copy the setup</b> and run it once. It reads the clean data and works out every number.</li>
+<li><b>Copy the code of a figure</b> and run it. It draws what you chose on this page. Change the lines that start with <code>my_</code> to see another place, year, or number.</li>
+</ol>
+<div class="row row--1-2">
+<div class="code-list">
+<h3>Data</h3>
+<button type="button" data-code="clean">Clean the raw data (not needed)</button>
+<button type="button" data-code="setup">Setup: run this first</button>
+<h3>Figures</h3>
+<button type="button" data-code="1">Figure 1. The map</button>
+<button type="button" data-code="2">Figure 2. The ranking</button>
+<button type="button" data-code="3">Figure 3. One map for every year</button>
+<button type="button" data-code="4">Figure 4. Five years at a time</button>
+<button type="button" data-code="5">Figure 5. Year by year</button>
+<button type="button" data-code="6">Figure 6. The map of concessions</button>
+<button type="button" data-code="7">Figure 7. The list of concessions</button>
+<button type="button" data-code="8">Figure 8. Concessions, year by year</button>
+<button type="button" data-code="9">Figure 9. Two places in numbers</button>
+<button type="button" data-code="10">Figure 10. Two places over the years</button>
+<button type="button" data-code="11">Figure 11. Every kabupaten and kota</button>
+<button type="button" data-code="12">Figure 12. The dots</button>
+<h3>How this page works</h3>
+<button type="button" data-code="prepare">Prepare the charts</button>
+<button type="button" data-code="maps">The two large maps</button>
+<button type="button" data-code="tiny">The small maps</button>
+<button type="button" data-code="charts">The charts</button>
+<button type="button" data-code="send">Send the numbers to the browser</button>
+<button type="button" data-code="javascript">Clicks and changes (JavaScript)</button>
+</div>
+<div class="code-column">
+<p class="label"><span id="code-title"></span> <button type="button" id="copy" class="text-button">Copy this code</button></p>
+<p id="code-note" class="quiet"></p>
+<div class="code-box" tabindex="0" aria-labelledby="code-title">
+<!-- Opened by forest-loss.js when someone opens this section -->
+<template>
+```
+
+::: {.code-part data-part="clean" data-title="Clean the raw data"}
+```{r}
+#| file: data/public/forest-loss/clean.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="setup" data-title="Setup: run this first"}
+```{r}
+#| file: webpages/graphics/graphics/forest-loss-figures/00-setup.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="1" data-title="Figure 1. The map"}
+```{r}
+#| file: webpages/graphics/graphics/forest-loss-figures/01-map.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="2" data-title="Figure 2. The ranking"}
+```{r}
+#| file: webpages/graphics/graphics/forest-loss-figures/02-ranking.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="3" data-title="Figure 3. One map for every year"}
+```{r}
+#| file: webpages/graphics/graphics/forest-loss-figures/03-small-maps.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="4" data-title="Figure 4. Five years at a time"}
+```{r}
+#| file: webpages/graphics/graphics/forest-loss-figures/04-five-years.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="5" data-title="Figure 5. Year by year"}
+```{r}
+#| file: webpages/graphics/graphics/forest-loss-figures/05-yearly.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="6" data-title="Figure 6. The map of concessions"}
+```{r}
+#| file: webpages/graphics/graphics/forest-loss-figures/06-concessions-map.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="7" data-title="Figure 7. The list of concessions"}
+```{r}
+#| file: webpages/graphics/graphics/forest-loss-figures/07-concessions-list.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="8" data-title="Figure 8. Concessions, year by year"}
+```{r}
+#| file: webpages/graphics/graphics/forest-loss-figures/08-concessions-yearly.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="9" data-title="Figure 9. Two places in numbers"}
+```{r}
+#| file: webpages/graphics/graphics/forest-loss-figures/09-compare-table.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="10" data-title="Figure 10. Two places over the years"}
+```{r}
+#| file: webpages/graphics/graphics/forest-loss-figures/10-compare-lines.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="11" data-title="Figure 11. Every kabupaten and kota"}
+```{r}
+#| file: webpages/graphics/graphics/forest-loss-figures/11-table.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="12" data-title="Figure 12. The dots"}
+```{r}
+#| file: webpages/graphics/graphics/forest-loss-figures/12-dots.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="prepare" data-title="Prepare the charts"}
+```{r}
+#| ref.label: prepare
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="maps" data-title="The two large maps"}
+```{r}
+#| ref.label: [map, concessions-map]
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="tiny" data-title="The small maps"}
+```{r}
+#| ref.label: tiny-maps
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="charts" data-title="The charts"}
+```{r}
+#| ref.label: [yearly-chart, concessions-yearly, compare-chart, dots]
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="send" data-title="Send the numbers to the browser"}
+```{r}
+#| ref.label: send
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="javascript" data-title="Clicks and changes (JavaScript)"}
+```{.js}
+{{< include forest-loss.js >}}
+```
+:::
+
+```{=html}
+</template>
+</div>
+</div>
+</div>
+</details>
+
+<details class="section fold" id="cite">
+<summary><h2>Cite this page, and references</h2></summary>
+```
+
+```{r}
+#| label: cite
+#| echo: false
+# The date comes from the top of this file, so it only has to be changed there
+published <- as.Date(rmarkdown::metadata$date)
+day       <- as.integer(format(published, "%d"))
+month     <- month.name[as.integer(format(published, "%m"))]
+year      <- format(published, "%Y")
+address   <- "https://farhanadityaramadhan.github.io/webpages/graphics/graphics/forest-loss.html"
+
+apa <- HTML(paste0(
+  "Ramadhan, F. A. (", year, ", ", month, " ", day, "). ",
+  "<em>Where Indonesia lost its forest</em> [Interactive data visualization]. ", address
+))
+bibtex <- paste0(
+  "@misc{ramadhan", year, "forest,\n",
+  "  author       = {Ramadhan, Farhan Aditya},\n",
+  "  title        = {Where {Indonesia} Lost Its Forest},\n",
+  "  year         = {", year, "},\n",
+  "  month        = {", tolower(substr(month, 1, 3)), "},\n",
+  "  howpublished = {Interactive data visualization},\n",
+  "  url          = {", address, "}\n}"
+)
+cite_box <- function(title, text) {
+  tags$div(
+    tags$p(
+      class = "label", title,
+      tags$button(type = "button", class = "text-button copy-citation", "Copy")
+    ),
+    text
+  )
+}
+tags$div(
+  class = "row row--halves",
+  cite_box("APA 7", tags$p(class = "citation", apa)),
+  cite_box("BibTeX", tags$pre(class = "citation", .noWS = "inside", bibtex))
+)
+```
+
+```{=html}
+<p class="quiet cite-note">If you use the numbers, please also cite Trase: Chandra et al. (2026), and Benedict et al. (2025) for pulpwood. The pulpwood data has a <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> licence, and Trase asks to be contacted before any commercial use.</p>
+<h3>References</h3>
+```
+
+```{r}
+#| label: references
+#| echo: false
+# APA 7, in alphabetical order. `title` is what stands in italics: the journal, or the data set.
+# Written as one line of HTML, because tags$p() would put a space inside "11(1)".
+reference <- function(before, title, after, link) {
+  before <- htmlEscape(before) # the & between names
+  HTML(paste0(
+    "<p>", before, " <em>", title, "</em>", after, " <a href=\"", link, "\">", link, "</a></p>"
+  ))
+}
+tags$div(
+  class = "references",
+  reference(
+    "Badan Pusat Statistik. (2016).",
+    "Luas daerah dan jumlah pulau menurut provinsi, 2016",
+    " [Area and number of islands by province, 2016] [Data set].", "https://www.bps.go.id"
+  ),
+  reference(
+    "Benedict, J., Chandra, A., Orland, B., Gollnow, F., Mueller, C., Gaveau, D., Salim, A., Biddle, H., Husnayaen, H., Nagara, G., Manurung, T., Putra, S. P., Suavet, C., Yohar, S., Barr, C., & Heilmayr, R. (2025).",
+    "SEI-PCS Indonesia wood pulp supply chain and sustainability metrics",
+    " (Version 3.2) [Data set]. Trase.", paste0(doi, "10.48650/RS65-VQ40")
+  ),
+  reference(
+    "Chandra, A., Benedict, J., Kamaluddin, A., Putri, S. M., Suavet, C., Gollnow, F., Biddle, H., Mueller, C., Ribeiro, V., & Heilmayr, R. (2026).",
+    "Indonesia palm oil supply chain: Data and methods (2018–2024)",
+    " (Version 1.2.5) [Data set]. Trase.", paste0(doi, "10.48650/0717-AJ12")
+  ),
+  reference(
+    "Cooper, H. V., Evers, S., Aplin, P., Crout, N., Dahalan, M. P. B., & Sjogersten, S. (2020). Greenhouse gas emissions resulting from conversion of peat swamp forest to oil palm plantation.",
+    "Nature Communications, 11", "(1), Article 407.", cooper[[1]]
+  ),
+  reference(
+    "Deshmukh, C. S., Susanto, A. P., Nardi, Nurholis, Kurnianto, S., Suardiwerianto, Y., Hendrizal, M., Rhinaldy, A., Mahfiz, R. E., Desai, A. R., Page, S. E., Cobb, A. R., Hirano, T., Guérin, F., Serça, D., Prairie, Y. T., Agus, F., Astiani, D., Sabiham, S., & Evans, C. D. (2023). Net greenhouse gas balance of fibre wood plantation on peat in Indonesia.",
+    "Nature, 616", "(7958), 740–746.", deshmukh[[1]]
+  ),
+  reference(
+    "Gaveau, D. L. A., Locatelli, B., Salim, M. A., Husnayaen, Manurung, T., Descals, A., Angelsen, A., Meijaard, E., & Sheil, D. (2022). Slowing deforestation in Indonesia follows declining oil palm expansion and lower oil prices.",
+    "PLOS ONE, 17", "(3), Article e0266178.", gaveau[[1]]
+  ),
+  reference(
+    "Hansen, M. C., Potapov, P. V., Moore, R., Hancher, M., Turubanova, S. A., Tyukavina, A., Thau, D., Stehman, S. V., Goetz, S. J., Loveland, T. R., Kommareddy, A., Egorov, A., Chini, L., Justice, C. O., & Townshend, J. R. G. (2013). High-resolution global maps of 21st-century forest cover change.",
+    "Science, 342", "(6160), 850–853.", hansen[[1]]
+  ),
+  reference(
+    "Harris, N. L., Gibbs, D. A., Baccini, A., Birdsey, R. A., de Bruin, S., Farina, M., Fatoyinbo, L., Hansen, M. C., Herold, M., Houghton, R. A., Potapov, P. V., Suarez, D. R., Roman-Cuesta, R. M., Saatchi, S. S., Slay, C. M., Turubanova, S. A., & Tyukavina, A. (2021). Global maps of twenty-first century forest carbon fluxes.",
+    "Nature Climate Change, 11", "(3), 234–240.", harris[[1]]
+  ),
+  reference(
+    "Margono, B. A., Potapov, P. V., Turubanova, S., Stolle, F., & Hansen, M. C. (2014). Primary forest cover loss in Indonesia over 2000–2012.",
+    "Nature Climate Change, 4", "(8), 730–735.", margono[[1]]
+  ),
+  reference(
+    "Rodríguez Vásquez, M. J., Benoist, A., Roda, J.-M., & Fortin, M. (2021). Estimating greenhouse gas emissions from peat combustion in wildfires on Indonesian peatlands, and their uncertainty.",
+    "Global Biogeochemical Cycles, 35", "(2), Article e2019GB006218.", rodriguez[[1]]
+  ),
+  reference(
+    "Spawn, S. A., Sullivan, C. C., Lark, T. J., & Gibbs, H. K. (2020). Harmonized global maps of above and belowground biomass carbon density in the year 2010.",
+    "Scientific Data, 7", "(1), Article 112.", spawn[[1]]
+  )
+)
+```
+
+```{=html}
+</details>
+</div>
+```

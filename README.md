@@ -26,6 +26,9 @@ The site also hosts a resources section with curated reading lists and notes cov
 | Colours, fonts, spacing | `styles.css`, with all colours at the top |
 | How the moving parts of the homepage work | `src/home.js` |
 | A post | its `.qmd` file in `webpages/` |
+| The forest page | `forest-loss.qmd` (text and charts) and `forest-loss.js` (what a click does), both in `webpages/graphics/graphics/` |
+| The R code that visitors can copy | `webpages/graphics/graphics/forest-loss-figures/` |
+| Colours and spacing of the forest page | `src/dashboard.css` |
 
 ---
 
@@ -52,6 +55,7 @@ The site also hosts a resources section with curated reading lists and notes cov
 ├── _variables.yml                       # Text used in more than one place
 ├── LICENSE                              # MIT License (source code)
 ├── src/
+│   ├── dashboard.css                   # Styling of dashboard pages, such as the forest page
 │   ├── hero-preload.html                # Loads the city photo early, a small one on phones
 │   ├── home.js                          # Homepage: panels, scrolling lists, project carousel
 │   ├── sections.R                       # Writes the repeated HTML of Home and About
@@ -85,9 +89,13 @@ The site also hosts a resources section with curated reading lists and notes cov
 │   │   └── causalinference.qmd          # Causal inference listing page
 │   └── graphics/
 │       ├── graphics.qmd                 # Graphics listing page
-│       └── graphics/                    # Individual graphic .qmd files
+│       └── graphics/                    # Individual graphic .qmd files, and their JavaScript
+│           └── forest-loss-figures/     # R code that visitors can copy, one file per figure
 ├── docs/                                # Rendered output (deployed to GitHub Pages)
-├── data/                                # Source data for the R-based analyses
+├── data/
+│   ├── public/                          # Cleaned data and the scripts that clean it
+│   │   └── forest-loss/                 # clean.R, and the numbers and maps it writes
+│   └── private/                         # Raw data, kept on my computer only (in .gitignore)
 ├── files/                               # Static files (CV, PDFs)
 ├── fonts/                               # Self-hosted fonts and the icons in use
 └── images/                              # Site images
@@ -100,9 +108,11 @@ The site also hosts a resources section with curated reading lists and notes cov
 ### Prerequisites
 
 - [Quarto CLI](https://quarto.org/docs/get-started/) installed
-- [R](https://www.r-project.org/), needed for the homepage and the About page, with three packages:
+- [R](https://www.r-project.org/), needed for the homepage, the About page, and the forest page, with these packages:
   ```r
   install.packages(c("glue", "knitr", "rmarkdown", "yaml"))
+  # For the forest page
+  install.packages(c("tidyverse", "plotly", "htmltools", "jsonlite"))
   ```
 - Any editor, such as Positron or RStudio
 
@@ -128,6 +138,20 @@ Quarto's default category filtering only supports single selection. This site re
 ### Graphics for Exploration
 
 The homepage shows the graphics as a list beside a navy panel. `src/home.js` fills it from Quarto's own listing, shows four at a time, and moves it with the arrow buttons. The box keeps its size.
+
+### Where Indonesia Lost Its Forest
+
+An interactive page with maps, charts, and a table of all 514 kabupaten and kota. It works without a server:
+
+1. `data/public/forest-loss/clean.R` checks the raw [Trase](https://trase.earth/) files and writes small ones. The raw files are not on GitHub.
+2. `forest-loss.qmd` draws the maps and charts with plotly, and writes the numbers into the page.
+3. `forest-loss.js` changes everything on the page when a visitor clicks.
+
+Good to know when changing it:
+
+- Two heavy parts, the map of concessions and the code to copy, stand in a `<template>`. The browser skips them until a visitor comes near or opens them, which keeps the page fast.
+- "Make these figures yourself" shows the files in `forest-loss-figures/`. Each file draws one figure, and the lines that start with `my_` follow what the visitor chose.
+- "Cite this page" takes its date from the top of `forest-loss.qmd`.
 
 ### Language Filter
 
@@ -209,6 +233,8 @@ City photo: Unsplash. Contents photos from Unsplash: Chris Ried, Deng Xiang, Han
 The source code (all files outside `webpages/` and `files/`) is licensed under the [MIT License](LICENSE).
 
 Written content under `webpages/` and `files/` (including blog posts, research, and analysis) is licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). You may share and adapt it with attribution, but not for commercial purposes.
+
+The forest data in `data/public/forest-loss/` comes from [Trase](https://trase.earth/) and is not covered by the MIT License. The pulpwood data has a [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) licence, and Trase asks to be contacted before any commercial use.
 
 ---
 

@@ -1,12 +1,14 @@
 project:
   type: website
   output-dir: docs
+  execute-dir: project  # R code finds files from the project folder
   resources:
     - files/
     - fonts/
     - images/
     - src/home.js
     - src/site.js
+    - data/public/forest-loss/*.geojson
   post-render:
     # Windows only. Installs src/quarto-listing-multiselect.js.
     - tools/fix-listing.bat
