@@ -2,7 +2,7 @@
 title: "Forest Loss in Indonesia"
 subtitle: "Primary forest, oil palm, and pulpwood by province and kabupaten, 2001-2025"
 date: 2026-12-25
-categories: [Regional Economics, Environment, Interactive, lang:English]
+categories: [Environmental Economics, Interactive, lang:English]
 description: "See how much primary forest Indonesia has lost since 2001, where and when it happened, and how much of it became oil palm or pulpwood. Go from the whole country down to one kabupaten."
 # What a shared link shows
 open-graph: &shared-link
