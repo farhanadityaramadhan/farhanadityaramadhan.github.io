@@ -1,9 +1,9 @@
 ---
 title: "Forest Loss in Indonesia"
-subtitle: "Primary forest, oil palm, and pulpwood by province and kabupaten, 2001-2025"
+subtitle: "Primary forest loss by province and kabupaten, and how much was converted to oil palm or pulpwood, 2001-2025"
 date: 2026-12-25
 categories: [Environmental Economics, Interactive, lang:English]
-description: "See how much primary forest Indonesia has lost since 2001, where and when it happened, and how much of it became oil palm or pulpwood. Go from the whole country down to one kabupaten."
+description: "How many hectares of primary forest Indonesia lost each year from 2001 to 2025, in every province and kabupaten, and how much was converted to an industrial oil palm or pulpwood plantation in the same year (pulpwood until 2024)."
 # What a shared link shows
 open-graph: &shared-link
   title: "Forest Loss in Indonesia"
@@ -17,15 +17,14 @@ resources: forest-loss.js
 format:
   html:
     toc: false
-    css: /src/dashboard.css
+    anchor-sections: false
+    css: [/src/dashboard.css, forest-loss.css]
 ---
 
 ```{r}
 #| label: prepare
 #| include: false
-library(tidyverse)
-library(plotly)
-library(htmltools)
+source("src/dashboard.R")
 
 read_data <- function(name) {
   read_csv(paste0("data/public/forest-loss/", name, ".csv"), show_col_types = FALSE)
@@ -56,100 +55,51 @@ totals <- districts |>
   summarise(lost = sum(loss), share = 100 * lost / first(start), .by = c(id, district)) |>
   mutate(share = replace_na(share, 0))
 
-# Five flat blues instead of a smooth fade. A place gets the colour of the last limit it has
-# passed: 0, 5, 10, 20, or 40 percent. Grey means there is nothing to show.
-blues  <- c("#cfe0ee", "#94c0e0", "#4596cf", "#0071bc", "#003366")
-grey   <- "#e6e6e6"
+# A place gets the colour of the last limit it has passed: 0, 5, 10, 20, or 40 percent
 limits <- c(0, 5, 10, 20, 40)
-# Each colour twice, at the start and the end of its sixth, so the edges are hard
-six_colours <- map2(rep(0:5, each = 2) / 6 + c(0, 1 / 6), rep(c(grey, blues), each = 2), c)
 
-text_font <- list(family = "Source Sans Pro, Arial, sans-serif", size = 13, color = "#1a1a1a")
-tooltip   <- list(bgcolor = "white", bordercolor = "#003366", font = text_font)
-
-# plotly is 3.5 MB. With "defer" the browser shows the text first, and the charts after it.
-# The heights are in dashboard.css, because they depend on the screen.
-# "typedarray" is only for browsers from before 2012.
-fit_page <- function(plot, height = "calc(var(--chart-height))") {
-  plot$dependencies <- plot$dependencies |>
-    discard(\(library) library$name == "typedarray") |>
-    map_if(
-      \(library) !is.null(library$script),
-      \(library) list_modify(library, script = list(src = library$script, defer = NA))
-    )
-  plot$width  <- "100%"
-  plot$height <- height
-  plot
-}
-
-# What the two maps have in common: Indonesia, and nothing that asks for a mouse or a menu
-plain_map <- function(plot, ...) {
-  plot |>
-    layout(
-      font = text_font, hoverlabel = tooltip, dragmode = FALSE, showlegend = FALSE,
-      margin = list(l = 0, r = 0, t = 0, b = 0),
-      geo = list(
-        projection = list(type = "mercator"),
-        lonaxis = list(range = c(94.5, 141.5)),
-        lataxis = list(range = c(-11.5, 6.5), ...),
-        showframe = FALSE, showcoastlines = FALSE, showland = FALSE
-      )
-    ) |>
-    config(displayModeBar = FALSE, scrollZoom = FALSE) |>
-    fit_page(height = "auto")
-}
-
-# What the charts have in common. Without automargin = FALSE they would change size with every
-# new label.
-plain_axis <- function(...) {
-  list(
-    title = "", gridcolor = "#e0e0e0", zeroline = FALSE, fixedrange = TRUE,
-    automargin = FALSE, ...
-  )
-}
-plain_chart <- function(plot, xaxis, yaxis, ...) {
-  plot |>
-    layout(
-      font = text_font, hoverlabel = tooltip, dragmode = FALSE, showlegend = FALSE,
-      margin = list(l = 44, r = 0, t = 4, b = 22), xaxis = xaxis, yaxis = yaxis, ...
-    ) |>
-    config(displayModeBar = FALSE) |>
-    fit_page()
-}
-year_axis <- plain_axis(
-  range = years + c(-0.5, 0.5),
-  tickvals = seq(years[1], years[2]),
-  tickfont = list(size = 11),
-  ticklabeloverflow = "allow", # or plotly hides 2025 on a phone
-  showgrid = FALSE
-)
+year_axis <- axis_of_years(seq(years[1], years[2]))
 ```
 
 ```{=html}
-<!-- Starts early, because the map needs it first -->
+<!-- These start early: the bold letters of the first sentence, and what the map needs first -->
+<link rel="preload" href="/fonts/SourceSansPro-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/data/public/forest-loss/kabupaten.geojson" as="fetch" crossorigin>
 <!-- plotly always downloads a world map from its own website. This empty one stops that. -->
 <script>window.PlotlyGeoAssets = { topojson: { world_110m: {} } };</script>
 
-<div class="dashboard">
+<main class="dashboard">
 <header class="row row--1-2">
   <div>
     <h1>Forest Loss in Indonesia</h1>
     <button type="button" id="go-cite" class="text-button">Cite this page</button>
     <button type="button" id="share" class="text-button">Share this page</button>
   </div>
-  <p id="reading" class="reading" aria-live="polite"></p>
-</header>
 ```
 
 ```{r}
-#| label: my-words
+#| label: opening
 #| echo: false
-#| results: asis
-# Your own one or two sentences go between the quotes, such as why you made this page.
-# As long as this is empty, the page shows nothing here.
-my_words <- ""
-if (nzchar(my_words)) cat('\n<p class="my-words">', my_words, "</p>\n", sep = "")
+#| output: asis
+# The first sentence is in the page itself, so it can be read before the charts have loaded.
+# forest-loss.js writes the same sentence again (`sentences.share`), so change both together.
+latest <- filter(indonesia, year == max(year))
+lost   <- latest$start - latest$forest_left
+jakarta_size <- 66401 # hectares
+cat(sep = "",
+  '<p id="reading" class="reading" aria-live="polite">From ', years[1], " to <b>", years[2],
+  "</b>, <b>Indonesia</b> lost <b>", sprintf("%.1f", lost / 1e6), " million hectares</b> of ",
+  "primary forest, about ", signif(lost / jakarta_size, 3), " times the size of Jakarta. That is ",
+  "<b>", round(100 * lost / latest$start), "%</b> of the primary forest it had at the start of ",
+  "2001. In ", years[2], " alone, it lost ", format(signif(latest$loss, 3), big.mark = ","),
+  " hectares.</p>"
+)
+```
+
+```{=html}
+</header>
+<!-- A link to another place or year starts with its own sentence, not with this one -->
+<script>if (location.hash) document.getElementById("reading").textContent = "";</script>
 ```
 
 ```{=html}
@@ -158,34 +108,36 @@ if (nzchar(my_words)) cat('\n<p class="my-words">', my_words, "</p>\n", sep = ""
 <button type="button" data-question="start">How much forest is gone?</button>
 <button type="button" data-question="most">Which province lost the most?</button>
 <button type="button" data-question="slowing">Is it slowing down?</button>
-<button type="button" data-question="replaced">What replaced the forest?</button>
+<button type="button" data-question="replaced">How much was converted to plantations?</button>
 <button type="button" id="more" aria-expanded="false" aria-controls="more-questions">More questions</button>
 <div id="more-questions" hidden>
-<button type="button" data-question="worst">Which year was the worst?</button>
-<button type="button" data-question="worse">Where is it getting worse?</button>
+<button type="button" data-question="worst">In which year was the most lost?</button>
+<button type="button" data-question="worse">Where did the loss go up?</button>
 <button type="button" data-question="where">A few places, or everywhere?</button>
-<button type="button" data-question="palm">Does oil palm replace less forest now?</button>
-<button type="button" data-question="peat">Does old oil palm still release CO2?</button>
-<button type="button" data-question="moved">Has the loss moved to other islands?</button>
+<button type="button" data-question="palm">Is less forest converted to oil palm now?</button>
+<button type="button" data-question="peat">How large are the emissions of oil palm on peat?</button>
+<button type="button" data-question="moved">How did the loss change on each island?</button>
 </div>
 </section>
 
 <div class="follow" id="follow" role="group" aria-label="Change all figures">
 <label>Show <select id="follow-view">
 <optgroup label="How much?">
-<option value="share">Share of forest lost</option>
-<option value="lost">Hectares lost</option>
-<option value="left">Forest left</option>
+<option value="share">Share of primary forest lost</option>
+<option value="lost">Primary forest lost, in hectares</option>
+<option value="left">Primary forest left, in hectares</option>
 </optgroup>
 <optgroup label="When?">
-<option value="pace">Faster or slower</option>
-<option value="worst">Worst year</option>
+<option value="pace">Change in the average yearly loss</option>
+<option value="worst">Year with the most loss</option>
 </optgroup>
-<optgroup label="What replaced it?">
-<option value="replaced">What replaced it</option>
-<option value="palm">Lost to oil palm</option>
-<option value="pulp">Lost to pulpwood</option>
-<option value="co2">CO2 from oil palm</option>
+<optgroup label="Converted to plantations">
+<option value="replaced">Industrial oil palm and pulpwood</option>
+<option value="palm">Industrial oil palm</option>
+<option value="pulp">Pulpwood</option>
+</optgroup>
+<optgroup label="Emissions">
+<option value="co2">Greenhouse gases from oil palm</option>
 </optgroup>
 </select></label>
 <label>Place <select id="follow-place"></select></label>
@@ -264,13 +216,6 @@ tags$div(
 ```{r}
 #| label: tiny-maps
 #| echo: false
-# forest-loss.js draws the maps, because their colours change with every click
-tiny_map <- function(year) {
-  tags$button(
-    type = "button", `data-year` = year,
-    tags$canvas(`aria-hidden` = "true"), tags$b(year), tags$span()
-  )
-}
 tags$div(class = "tiny-maps", map(seq(years[1], years[2]), tiny_map))
 ```
 
@@ -297,7 +242,7 @@ tags$div(class = "tiny-maps", map(seq(years[1], years[2]), tiny_map))
 indonesia |>
   mutate(pulp = replace_na(pulp, 0), other = loss - palm - pulp) |>
   plot_ly(x = ~year) |>
-  add_bars(y = ~palm, name = "Oil palm", marker = list(color = blues[4])) |>
+  add_bars(y = ~palm, name = "Industrial oil palm", marker = list(color = blues[4])) |>
   add_bars(y = ~pulp, name = "Pulpwood", marker = list(color = blues[2])) |>
   add_bars(y = ~other, name = "Other", marker = list(color = blues[1])) |>
   plain_chart(
@@ -329,7 +274,7 @@ indonesia |>
 <button type="button" data-span="all">All years</button>
 </div>
 </div>
-<p class="concession-words">A concession is land the government allows a company to use. <span id="concessions-text"></span></p>
+<p class="concession-words">A pulpwood concession (HTI) is a government licence to use an area for industrial timber plantations, for 42 to 100 years. <span id="concessions-text"></span></p>
 <div class="row row--2-1">
 <div>
 <p class="label"><button type="button" class="text-button code-link" data-code="6">R code</button> <span class="figure">Figure 6.</span> <span id="concessions-map-title"></span></p>
@@ -398,11 +343,7 @@ concession_loss |>
   plot_ly(x = ~year) |>
   add_bars(y = ~pulp, marker = list(color = blues[2])) |>
   plain_chart(
-    plain_axis(
-      range = range(concession_loss$year) + c(-0.5, 0.5),
-      tickvals = unique(concession_loss$year), tickfont = list(size = 11),
-      ticklabeloverflow = "allow", showgrid = FALSE
-    ),
+    axis_of_years(unique(concession_loss$year)),
     plain_axis(nticks = 4, rangemode = "tozero"),
     bargap = 0.25, hovermode = "x unified"
   )
@@ -431,7 +372,7 @@ concession_loss |>
 <span>Show it as</span>
 <button type="button" data-line="each">Each year</button>
 <button type="button" data-line="total">Since 2001</button>
-<button type="button" data-line="growth">Growth</button>
+<button type="button" data-line="growth">Change</button>
 </div>
 </div>
 <p class="label"><button type="button" class="text-button code-link" data-code="10">R code</button> <span class="figure">Figure 10.</span> <span id="compare-title"></span> <span id="compare-key" class="chart-key"></span></p>
@@ -475,11 +416,6 @@ plot_ly() |>
 ```{r}
 #| label: filters
 #| echo: false
-filter_menu <- function(id, label, choices) {
-  options <- imap(choices, \(value, text) tags$option(value = value, text))
-  tags$label(label, tags$select(id = id, unname(options)))
-}
-
 tags$div(
   class = "choices filters",
   tags$label("Name", tags$input(type = "search", id = "search", placeholder = "Such as Berau")),
@@ -490,9 +426,9 @@ tags$div(
   filter_menu("lost-share", "Share of forest lost", c(
     "Any" = 0, "More than 10%" = 10, "More than 25%" = 25, "More than 50%" = 50
   )),
-  filter_menu("became", "Became", c(
-    "Anything" = "", "Mostly oil palm" = "palm", "Mostly pulpwood" = "pulp",
-    "Mostly other or unknown" = "other"
+  filter_menu("became", "Converted to", c(
+    "Anything" = "", "Industrial oil palm (over half)" = "palm", "Pulpwood (over half)" = "pulp",
+    "Other or unknown (over half)" = "other"
   )),
   tags$button(type = "button", id = "clear", class = "text-button", "Clear filters")
 )
@@ -509,7 +445,7 @@ tags$div(
 </div>
 <div class="beside">
 <div class="fill">
-<p class="label"><button type="button" class="text-button code-link" data-code="12">R code</button> <span class="figure">Figure 12.</span> Each dot is one kabupaten or kota</p>
+<p class="label"><button type="button" class="text-button code-link" data-code="12">R code</button> <span class="figure">Figure 12.</span> Each dot is one kabupaten or kota that lost at least 1 hectare</p>
 <p id="dots-up" class="quiet note"></p>
 <div id="dots" class="chart">
 ```
@@ -536,7 +472,7 @@ totals |>
 
 ```{=html}
 </div>
-<p class="quiet note">→ Hectares lost</p>
+<p class="quiet note">→ Hectares lost since 2001. Each step to the right is ten times more.</p>
 </div>
 </div>
 </div>
@@ -546,15 +482,17 @@ totals |>
 <summary><h2>Key terms</h2></summary>
 <dl class="words">
 <div><dt>Primary forest</dt>
-<dd>Old natural forest that was already there in 2000. It still counts if people cut some of its trees for wood in the past. Plantations, and forest that grew back later, do not count.</dd></div>
+<dd>Old-growth natural forest that was on the map of 2000 (Margono et al., 2014), in patches of at least 5 hectares. Forest where only some trees were cut for timber counts too. Young regrowth, agroforest, mixed gardens, and tree plantations do not.</dd></div>
+<div><dt>Forest loss</dt>
+<dd>Trees over 5 metres were removed and tree cover fell below 30%. Forest that is damaged but keeps more tree cover is not counted as lost.</dd></div>
 <div><dt>Kabupaten and kota</dt>
 <dd>The districts and cities below a province. Indonesia has 38 provinces with 514 kabupaten and kota.</dd></div>
 <div><dt>Hectare (ha)</dt>
-<dd>A square of 100 by 100 metres. DKI Jakarta is about 66,400 hectares (Badan Pusat Statistik, 2016).</dd></div>
-<div><dt>Lost to oil palm</dt>
-<dd>Forest that was cleared and became a large oil palm plantation in the same year. Two things are missing: the oil palm of small farmers, and land that was planted in a later year. So the real number is higher.</dd></div>
-<div><dt>Lost to pulpwood</dt>
-<dd>Forest that was cleared and became a plantation of pulpwood in the same year. Pulpwood is trees that are grown to make paper. These numbers stop in 2024.</dd></div>
+<dd>An area of 10,000 square metres, such as a square of 100 by 100 metres. DKI Jakarta is about 66,400 hectares (Badan Pusat Statistik, 2016).</dd></div>
+<div><dt>Converted to industrial oil palm</dt>
+<dd>Primary forest that was cleared and converted to an industrial oil palm plantation in the same calendar year. Industrial means a large plantation that can be recognised on satellite images by its straight borders and grid of roads. Two things are not included: independent smallholders (0.72 million hectares from 2001 to 2019), and forest converted 2 to 18 years after it was cleared (0.24 million hectares, smallholders included). Both numbers are from Gaveau et al. (2022).</dd></div>
+<div><dt>Converted to pulpwood</dt>
+<dd>Primary forest that was cleared and converted to a pulpwood plantation, from 2001 to 2024. The land was still natural forest one year earlier. Pulpwood is trees, mostly acacia, grown to make pulp for paper, cardboard, and textiles. Scattered community plantations are not included.</dd></div>
 ```
 
 ```{r}
@@ -566,10 +504,11 @@ number <- \(x) format(round(x), big.mark = ",")
 tags$div(
   tags$dt("Pulpwood inside concessions"),
   tags$dd(
-    "A concession is land the government allows a company to use. From 2015 to 2024, Indonesia lost",
-    number(all_pulp), "hectares of forest to pulpwood. For", number(inside), "of them, the data",
-    "says in which concession they were. For the other", number(all_pulp - inside), "it gives no",
-    "name. The borders of some concessions changed over the years, but the map shows only one version."
+    "A pulpwood concession (HTI) is a government licence to use an area for industrial timber plantations.",
+    "From 2015 to 2024,", number(all_pulp), "hectares of primary forest were converted to pulpwood in",
+    "Indonesia:", number(inside), "hectares inside the concessions in Trase's data, and",
+    number(all_pulp - inside), "outside them. The map shows the", n_distinct(filter(concession_loss, pulp > 0)$id),
+    "concessions with such loss, with their most recent borders."
   )
 )
 ```
@@ -581,21 +520,37 @@ mean_loss <- \(first, last) mean(filter(indonesia, between(year, first, last))$l
 earlier <- signif(mean_loss(2016, 2020), 3)
 later   <- signif(mean_loss(2021, 2025), 3)
 tags$div(
-  tags$dt("Faster or slower"),
+  tags$dt("Change in the average yearly loss"),
   tags$dd(
-    "Whether a place loses its forest faster or slower than before. I compare five years with the",
-    "five years before. For example, Indonesia lost about", number(earlier), "hectares a year from",
-    "2016 to 2020, and about", number(later), "a year from 2021 to 2025. That is",
-    number(earlier - later), "a year less, so slower. This needs ten years of data, so it starts in 2010."
+    "The average loss a year in five years, compared with the average in the five years before. For example,",
+    "Indonesia lost on average", number(earlier), "hectares a year from 2016 to 2020, and", number(later),
+    "from 2021 to 2025. That is", number(earlier - later), "a year less. This needs ten years of data, so it",
+    "starts in 2010."
+  )
+)
+```
+
+```{r}
+#| label: emissions
+#| echo: false
+million <- \(x) format(round(sum(x, na.rm = TRUE) / 1e6), big.mark = ",")
+with_fires <- filter(indonesia, !is.na(co2_fires))
+tags$div(
+  tags$dt("Emissions from industrial oil palm"),
+  tags$dd(
+    "Trase's estimate of greenhouse gases, in tonnes of CO2-equivalent. This unit adds methane and nitrous oxide",
+    "to CO2. It has two parts. Clearing land: the carbon in the plants that stood there, forest or not. Drained",
+    "peat: wet soil full of carbon that breaks down after it is drained. These are gross emissions: what new palms",
+    "take up is not subtracted. I leave peat fires out of the totals, because Trase only has them from",
+    paste0(min(with_fires$year), " to ", max(with_fires$year), "."), "In those years they add", million(with_fires$co2_fires),
+    "million tonnes to", million(with_fires$co2_clearing + with_fires$co2_peat), "million."
   )
 )
 ```
 
 ```{=html}
-<div><dt>CO2 from oil palm</dt>
-<dd>An estimate of the CO2 that large oil palm companies released in two ways. The first is clearing land, also land that was not forest. The second is draining peat, a wet soil that holds a lot of carbon. Peat fires are not in the totals, because this page only has them per province, from 2015 to 2024.</dd></div>
 <div><dt>Very small forests</dt>
-<dd>Some places had almost no primary forest in 2001. DKI Jakarta had 48 hectares, so losing just one hectare there is already 2%. That looks like a lot, but it is very little forest. So the ranking of all of Indonesia only shows places that lost more than 1,000 hectares. The table starts that way too, but you can change its filter.</dd></div>
+<dd>Some places had almost no primary forest in 2001. DKI Jakarta had 48 hectares, so losing just one hectare there is already 2%. That looks like a lot, but it is very little forest. So the ranking of kabupaten and kota for all of Indonesia only has places that lost more than 1,000 hectares, and shows the highest 100. The table also starts with those places, but you can change its filter.</dd></div>
 </dl>
 </details>
 
@@ -610,6 +565,11 @@ trase <- "https://trase.earth/open-data/datasets/spatial-metrics-indonesia-"
 doi   <- "https://doi.org/"
 gaveau <- c("Gaveau et al., 2022" = paste0(doi, "10.1371/journal.pone.0266178"))
 hansen <- c("Hansen et al., 2013" = paste0(doi, "10.1126/science.1244693"))
+treemap <- "https://nusantara-atlas.org"
+treemap_a <- c("The TreeMap, 2026a" = treemap)
+treemap_b <- c("The TreeMap, 2026b" = treemap)
+treemap_25 <- c("The TreeMap, 2025" = treemap)
+gaveau_21 <- c("Gaveau et al., 2021" = paste0(doi, "10.1016/j.biocon.2021.109225"))
 margono <- c("Margono et al., 2014" = paste0(doi, "10.1038/nclimate2277"))
 harris <- c("Harris et al., 2021" = paste0(doi, "10.1038/s41558-020-00976-6"))
 spawn <- c("Spawn et al., 2020" = paste0(doi, "10.1038/s41597-020-0444-4"))
@@ -622,74 +582,56 @@ benedict <- c("Benedict et al., 2025" = "https://trase.earth/methodologies/indon
 methods <- tribble(
   ~number, ~page, ~how, ~keep_in_mind, ~sources,
   "Forest lost", "territorial-deforestation",
-  "The University of Maryland compares satellite images (Landsat) of every year and marks where trees disappeared (Hansen et al., 2013). It does this for small squares, called pixels, of 30 by 30 metres. A pixel counts as lost when its trees taller than 5 metres are removed and cover less than 30% of it. Gaveau et al. (2022) then kept only the pixels that were primary forest in 2000, using another map (Margono et al., 2014).",
-  "The University of Maryland finds loss better since 2011, but did not redo the years before that. So years before and after 2011 are harder to compare. Gaveau et al. (2022) corrected mistakes by looking through the images year by year, mostly for the years before 2011.",
-  c(gaveau, hansen, margono, chandra),
+  "The University of Maryland compares satellite images (Landsat) of every year and marks where trees disappeared (Hansen et al., 2013). It does this for small squares, called pixels, of 30 by 30 metres. A pixel counts as lost when its trees taller than 5 metres are removed and cover less than 30% of it. Gaveau et al. (2022) then kept only the pixels that were primary forest in 2000, using another map (Margono et al., 2014). Their article covers 2001 to 2019. Trase uses a newer version by The TreeMap (2026a), the organisation behind the Nusantara Atlas, which covers 2001 to 2025.",
+  "The University of Maryland improved its method for 2011 and later, but not for the years before. So compare years before and after 2011 with care. Gaveau et al. (2022) removed a number of errors by hand, especially before 2011. Forest that burned in late 2015 was partly counted in 2016, because of clouds. The makers of the loss data also say that counted pixels show trends, but are not exact areas. For Papua, one Trase document also names a second map of primary forest (Gaveau et al., 2021).",
+  c(gaveau, treemap_a, hansen, margono, gaveau_21, chandra),
   "Forest left", "remaining-forest",
-  "The primary forest of 2000, minus the forest lost since then. It includes forest where some trees were cut for wood in the past.",
+  "The primary forest at the start of 2001, minus all loss up to the end of a year. Trase does not say if its number is for the start or the end of a year. The numbers fit the start. So its number for 2025 is my number for 2024.",
   "Forest that grows back is not added, so this number can only go down.",
-  c(gaveau, margono, chandra),
-  "Lost to oil palm", "palm-oil-palm-oil-deforestation-annual",
-  "Gaveau et al. (2022) looked at satellite images of every year and drew the borders of large plantations by hand, at a scale of 1:50,000 (1 cm on the map is 500 metres). They recognised plantations by their straight borders and their grids of roads. They also used maps of concessions and press reports, and asked experts. Forest counts here when it was cleared and became a plantation in the same calendar year.",
-  "Small farmers are not counted here. The same study found that their oil palm replaced another 0.72 million hectares of forest from 2001 to 2019. It also checked its own map of 2019, which missed about 8% of the large plantations.",
-  c(gaveau, chandra),
-  "Lost to pulpwood", "wood-pulp-annual-woodpulp-deforestation",
-  "Made in the same way as the numbers for oil palm, but for plantations of trees for paper, mostly acacia. It only counts land that was still natural forest one year earlier.",
-  "This file is from an older update (December 2025) and stops in 2024.",
-  c(gaveau, benedict),
+  c(gaveau, treemap_a, margono, chandra),
+  "Converted to industrial oil palm", "palm-oil-palm-oil-deforestation-annual",
+  "Gaveau et al. (2022) looked at satellite images of every year and drew the borders of large plantations by hand, at a scale of 1:50,000 (1 cm on the map is 500 metres). They recognised plantations by their straight borders and their grids of roads. They also used maps of concessions and press reports, and asked experts. Forest counts here when it was cleared and already showed the signs of a plantation in the same calendar year. The article calls this rapid conversion. The land may or may not have been planted afterwards. The article covers 2001 to 2019. The TreeMap (2026b) continued the map to 2025.",
+  "Independent smallholders are not included. The article found another 0.72 million hectares of rapid conversion by smallholders from 2001 to 2019, but its map of 2019 missed about 36% of the smallholder area and 8% of the industrial area. Plots of smallholders inside company schemes (plasma) look the same on the images and are counted as industrial.",
+  c(gaveau, treemap_b, chandra),
+  "Converted to pulpwood", "wood-pulp-annual-woodpulp-deforestation",
+  "Made in the same way as the numbers for oil palm, but for industrial pulpwood plantations, mostly acacia. It only counts land that was still natural forest one year earlier. The years after 2019 are from The TreeMap (2025).",
+  "This file was updated in December 2025 and stops in 2024. Scattered community plantations are not included. Plantations that failed are.",
+  c(gaveau, treemap_25, benedict),
   "Pulpwood inside concessions", "wood-pulp-annual-woodpulp-deforestation",
-  "Trase put the map of pulpwood on top of a map with the borders of concessions, from the Ministry of Forestry. This shows how much of the loss was inside each concession.",
-  "Trase also included four concessions that were proposed but not yet licensed. The numbers say where forest was cleared, not who cleared it.",
+  "Trase put the map of pulpwood on top of the borders of industrial plantation concessions (HTI) from the Ministry of Forestry, in the versions of 2022 to 2025. This shows how much primary forest was converted to pulpwood inside each concession.",
+  "Trase also included four concessions that were proposed but not yet licensed. The numbers say where forest was cleared, not who cleared it. Other loss of forest inside a concession is not included.",
   benedict,
-  "CO2 from clearing land", "palm-oil-gross-emission-luc-co2",
-  "The number of hectares that became large oil palm plantations, multiplied by an estimate of the carbon in the plants that stood on that land, above and below the ground (Harris et al., 2021; Spawn et al., 2020).",
-  "Trase counts all of that carbon in the year the land was cleared. The carbon in the soil is not counted.",
+  "Emissions from clearing land", "palm-oil-gross-emission-luc-co2",
+  "The number of hectares converted to industrial oil palm in a year, forest or not, multiplied by an estimate of the carbon in the plants on that land, above and below the ground (Harris et al., 2021; Spawn et al., 2020). This is then converted to CO2.",
+  "Trase assumes that all of this carbon is released, in the year of conversion. Carbon in the soil is not included, and what the new palms take up is not subtracted. Trase also has a net number, which is lower.",
   c(chandra, harris, spawn),
-  "CO2 from drained peat", "palm-oil-emission-subsidence-co2",
-  "The number of hectares of large oil palm plantations on peat, multiplied by 90 tonnes a year (Cooper et al., 2020). The 90 tonnes also include two other gases, methane and nitrous oxide, converted to CO2.",
-  "Trase uses the same 90 tonnes for every place and every year. So this number only goes up when there is more oil palm on peat. Trase notes that newer measurements, in pulpwood plantations, were lower (Deshmukh et al., 2023).",
+  "Emissions from drained peat", "palm-oil-emission-subsidence-co2",
+  "The number of hectares of industrial oil palm on peat, multiplied by 90 tonnes of CO2-equivalent a year (Cooper et al., 2020). This is an average over the 30 years of a plantation, measured in one peat swamp forest in Malaysia, with a 95% confidence interval of 70 to 117. It includes methane and nitrous oxide. CO2 alone is 53.",
+  "Trase uses the same 90 tonnes for every place and every year. So this number only goes up when there is more oil palm on peat. Its numbers are 0 for 2001 to 2003. The likely reason is that Trase counts oil palm from three years after planting. Trase notes that newer measurements, in pulpwood plantations, were lower (Deshmukh et al., 2023).",
   c(chandra, cooper, deshmukh),
-  "CO2 from peat fires", "palm-oil-emission-burned-peat-co2",
-  "The number of hectares of peat that burned, multiplied by 824 tonnes (Rodríguez Vásquez et al., 2021). Oil palm only gets its own part of this. For example, if 40% of the farmed peat in an area is oil palm, it gets 40% of the CO2.",
-  "Only in Figure 5, and only for Indonesia and its provinces, from 2015 to 2024.",
+  "Emissions from peat fires", "palm-oil-emission-burned-peat-co2",
+  "The number of hectares of peat that burned, multiplied by 824 tonnes of CO2-equivalent for one fire. Oil palm gets the same share of this as its share of the peat that is used for farming, plantations, and ponds in that area. For example, if that is 40%, it gets 40% of the emissions.",
+  "That share is an assumption, and does not show where a fire started. The summary of the source gives 842 tonnes instead of 824, with a standard deviation of 466, so this is very uncertain (Rodríguez Vásquez et al., 2021). Trase has these numbers from 2015 to 2024. I only show them in Figure 5, for Indonesia and its provinces.",
   c(chandra, rodriguez)
 )
-source_links <- function(sources) {
-  imap(sources, \(link, name) tagList(tags$a(href = link, name), tags$br())) |> unname()
-}
-titles <- c("Number", "How it was made", "Keep in mind", "Source")
-tags$table(
-  class = "methods",
-  tags$thead(tags$tr(map(titles, \(title) tags$th(scope = "col", title)))),
-  tags$tbody(pmap(methods, \(number, page, how, keep_in_mind, sources) {
-    tags$tr(
-      tags$th(scope = "row", number),
-      tags$td(`data-title` = titles[2], how),
-      tags$td(`data-title` = titles[3], keep_in_mind),
-      tags$td(
-        `data-title` = titles[4],
-        source_links(c(sources, "Data page" = paste0(trase, page)))
-      )
-    )
-  }))
-)
+methods_table(methods, paste0(trase, methods$page))
 ```
 
 ```{=html}
 <h3>What I did with the numbers</h3>
 <dl class="words">
 <div><dt>Shares</dt>
-<dd>This page has two kinds of percentages. "Share of forest lost" is a part of all the forest a place had in 2001. The percentages for oil palm and pulpwood are a part of the forest it lost. So 20% oil palm means 20% of the lost forest, not 20% of all forest.</dd></div>
+<dd>This page has four kinds of percentages. Share of primary forest lost: of the primary forest a place had at the start of 2001. Oil palm and pulpwood: of the primary forest it lost, so 20% means 20% of the loss, not of all forest. Places in Figure 4: of all loss, or all emissions, of Indonesia or the province in those five years. Change in Figure 10: compared with the average of the five years before.</dd></div>
 <div><dt>Other or unknown</dt>
-<dd>What is left of the lost forest when I take away oil palm and pulpwood. The data does not say what happened there. It can be small farmers, land that was planted in a later year, or any other cause.</dd></div>
-<div><dt>Faster or slower</dt>
-<dd>I use averages of five years, because a single year can give the wrong idea. Indonesia lost 902,000 hectares in 2016, but only 329,000 in 2017. With only those two years, one very bad year would decide the answer. "Growth" in Figure 10 uses the same averages, in percent. Its line starts in 2010, because it needs ten years of data, and has a gap where a place lost almost nothing before.</dd></div>
+<dd>The primary forest lost, minus the parts converted to industrial oil palm and pulpwood. The data does not say what happened there. It can be smallholder farming, land converted in a later year, fire, or another cause. For 2025 it also contains pulpwood, because that data stops in 2024.</dd></div>
+<div><dt>Averages of five years</dt>
+<dd>Single years go up and down, and some loss is counted a year late. Indonesia lost 902,000 hectares in 2016 and 329,000 in 2017, but 2016 includes forest that burned in late 2015. So I compare averages of five years. This does not solve everything: the average of 2016 to 2020 is too high because of this, and that of 2011 to 2015 too low. "Change" in Figure 10 uses the same averages, in percent. Its line starts in 2010, because it needs ten years of data, and has a gap where the average before was less than 1 hectare a year.</dd></div>
 <div><dt>Borders</dt>
-<dd>Every year uses the map of today, with 38 provinces and 514 kabupaten and kota. So a new province such as Papua Selatan also has numbers for the years before it existed. They are for the land that belongs to it now.</dd></div>
+<dd>Trase uses the borders of 2026 for every year, with 38 provinces and 514 kabupaten and kota. So a new province such as Papua Selatan also has numbers for the years before it existed. They are for the land that belongs to it now.</dd></div>
 <div><dt>Concessions</dt>
 <dd>A concession can cross the border of a province. I count it in the province where most of its land is. Because of this, three concessions that Trase puts in Papua Barat are in Papua Selatan here. I only name a kabupaten when at least 5% of the concession lies there.</dd></div>
 <div><dt>Colours and rounding</dt>
-<dd>I chose at which number each of the five blues begins. They are the same in every year, so you can compare the maps of two years. I round hectares to two decimals, so the numbers of very small places can differ a little from Trase.</dd></div>
+<dd>I chose at which number each of the five blues begins. They are the same in every year, so you can compare two maps, but provinces and kabupaten can have different ones. Large numbers on this page are shown with three digits, such as 1.35 million. The data files keep two decimals.</dd></div>
 </dl>
 </details>
 ```
@@ -729,9 +671,6 @@ concession_list <- concession_loss |>
     box = pmap(list(west, east, south, north), c)
   )
 
-as_const <- function(name, value) {
-  paste0("const ", name, " = ", jsonlite::toJSON(value, na = "null", digits = 2), ";\n")
-}
 tags$script(HTML(
   as_const("years", seq(years[1], years[2])),
   as_const("places", places),
@@ -744,7 +683,7 @@ tags$script(HTML(
 ```
 
 ```{=html}
-<script src="forest-loss.js" defer></script>
+<script src="forest-loss.js" type="module"></script>
 
 <details class="section fold" id="code">
 <summary><h2>Make these figures yourself</h2></summary>
@@ -901,6 +840,11 @@ tags$script(HTML(
 
 ::: {.code-part data-part="prepare" data-title="Prepare the charts"}
 ```{r}
+#| file: src/dashboard.R
+#| eval: false
+#| echo: true
+```
+```{r}
 #| ref.label: prepare
 #| eval: false
 #| echo: true
@@ -943,6 +887,9 @@ tags$script(HTML(
 ```{.js}
 {{< include forest-loss.js >}}
 ```
+```{.js}
+{{< include /src/dashboard.js >}}
+```
 :::
 
 ```{=html}
@@ -979,15 +926,6 @@ bibtex <- paste0(
   "  howpublished = {Interactive data visualization},\n",
   "  url          = {", address, "}\n}"
 )
-cite_box <- function(title, text) {
-  tags$div(
-    tags$p(
-      class = "label", title,
-      tags$button(type = "button", class = "text-button copy-citation", "Copy")
-    ),
-    text
-  )
-}
 tags$div(
   class = "row row--halves",
   cite_box("APA 7", tags$p(class = "citation", apa)),
@@ -996,21 +934,14 @@ tags$div(
 ```
 
 ```{=html}
-<p class="quiet cite-note">If you use the numbers, please also cite Trase: Chandra et al. (2026), and Benedict et al. (2025) for pulpwood. The pulpwood data has a <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> licence, and Trase asks to be contacted before any commercial use.</p>
+<p class="quiet cite-note">If you use the numbers, please also cite Trase: Chandra et al. (2026), and Benedict et al. (2025) for pulpwood. The pulpwood data has a <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> licence, and Trase asks you to get in touch if you use its data commercially.</p>
 <h3>References</h3>
 ```
 
 ```{r}
 #| label: references
 #| echo: false
-# APA 7, in alphabetical order. `title` is what stands in italics: the journal, or the data set.
-# Written as one line of HTML, because tags$p() would put a space inside "11(1)".
-reference <- function(before, title, after, link) {
-  before <- htmlEscape(before) # the & between names
-  HTML(paste0(
-    "<p>", before, " <em>", title, "</em>", after, " <a href=\"", link, "\">", link, "</a></p>"
-  ))
-}
+# In alphabetical order
 tags$div(
   class = "references",
   reference(
@@ -1037,6 +968,10 @@ tags$div(
     "Nature, 616", "(7958), 740–746.", deshmukh[[1]]
   ),
   reference(
+    "Gaveau, D. L. A., Santos, L., Locatelli, B., Salim, M. A., Husnayaen, H., Meijaard, E., Heatubun, C., & Sheil, D. (2021). Forest loss in Indonesian New Guinea (2001–2019): Trends, drivers and outlook.",
+    "Biological Conservation, 261", ", Article 109225.", gaveau_21[[1]]
+  ),
+  reference(
     "Gaveau, D. L. A., Locatelli, B., Salim, M. A., Husnayaen, Manurung, T., Descals, A., Angelsen, A., Meijaard, E., & Sheil, D. (2022). Slowing deforestation in Indonesia follows declining oil palm expansion and lower oil prices.",
     "PLOS ONE, 17", "(3), Article e0266178.", gaveau[[1]]
   ),
@@ -1059,11 +994,21 @@ tags$div(
   reference(
     "Spawn, S. A., Sullivan, C. C., Lark, T. J., & Gibbs, H. K. (2020). Harmonized global maps of above and belowground biomass carbon density in the year 2010.",
     "Scientific Data, 7", "(1), Article 112.", spawn[[1]]
+  ),
+  reference("The TreeMap. (2025).", "Nusantara Atlas", " [Data set].", treemap),
+  reference(
+    "The TreeMap. (2026a).",
+    "Indonesia forest cover 2026 and forest loss (2001-2025)", " [Data set].", treemap
+  ),
+  reference(
+    "The TreeMap. (2026b).",
+    "Industrial oil palm and pulpwood plantations: 2000 baseline and annual expansion (2001-2025)",
+    " (Version 2026-05-05) [Data set].", treemap
   )
 )
 ```
 
 ```{=html}
 </details>
-</div>
+</main>
 ```

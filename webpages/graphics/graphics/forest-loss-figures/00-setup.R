@@ -44,7 +44,7 @@ forest <- bind_rows(indonesia, provinces, kabupaten) |>
     palm      = share_of(cumsum(palm_ha), lost),      # percent of the lost forest
     pulp      = share_of(pulp_sum, lost_2024),
     replaced  = share_of(palm_2024 + pulp_sum, lost_2024),
-    co2       = cumsum(clearing + peat) / 1e6,        # million tonnes
+    co2       = cumsum(clearing + peat) / 1e6,        # million tonnes of CO2-equivalent
     # The average loss a year in the last five years, and in the five years before
     now       = mean_of(loss, 4, 0),
     before    = mean_of(loss, 9, 5),
@@ -58,14 +58,14 @@ forest <- bind_rows(indonesia, provinces, kabupaten) |>
 
 views <- tribble(
   ~view,      ~title,                                                    ~province,                    ~kabupaten,
-  "share",    "Share of forest lost, percent",                           c(0, 5, 10, 20, 40),          c(0, 5, 10, 20, 40),
-  "lost",     "Hectares of forest lost",                                 c(0, 5e4, 2e5, 5e5, 1e6),     c(0, 1e3, 1e4, 5e4, 1.5e5),
-  "left",     "Hectares of forest left",                                 c(0, 5e5, 2e6, 5e6, 7e6),     c(0, 1e4, 1e5, 3e5, 1e6),
-  "pace",     "Change in hectares lost a year",                          c(-Inf, -5e3, -500, 500, 5e3), c(-Inf, -1e3, -100, 100, 1e3),
-  "replaced", "Lost forest that became oil palm or pulpwood, percent",   c(0, 5, 15, 30, 50),          c(0, 5, 15, 30, 50),
-  "palm",     "Lost forest that became oil palm, percent",               c(0, 5, 10, 20, 30),          c(0, 5, 10, 20, 30),
-  "pulp",     "Lost forest that became pulpwood, percent",               c(0, 1, 5, 10, 20),           c(0, 1, 5, 10, 20),
-  "co2",      "CO2 from oil palm, million tonnes",                       c(0, 10, 100, 300, 700),      c(0, 0.1, 1, 10, 50),
+  "share",    "Share of primary forest lost, percent",                           c(0, 5, 10, 20, 40),          c(0, 5, 10, 20, 40),
+  "lost",     "Hectares of primary forest lost",                                 c(0, 5e4, 2e5, 5e5, 1e6),     c(0, 1e3, 1e4, 5e4, 1.5e5),
+  "left",     "Hectares of primary forest left",                                 c(0, 5e5, 2e6, 5e6, 7e6),     c(0, 1e4, 1e5, 3e5, 1e6),
+  "pace",     "Change in the average yearly loss, in hectares",                          c(-Inf, -5e3, -500, 500, 5e3), c(-Inf, -1e3, -100, 100, 1e3),
+  "replaced", "Lost forest converted to industrial oil palm or pulpwood, percent",   c(0, 5, 15, 30, 50),          c(0, 5, 15, 30, 50),
+  "palm",     "Lost forest converted to industrial oil palm, percent",               c(0, 5, 10, 20, 30),          c(0, 5, 10, 20, 30),
+  "pulp",     "Lost forest converted to pulpwood, percent",               c(0, 1, 5, 10, 20),           c(0, 1, 5, 10, 20),
+  "co2",      "Emissions from industrial oil palm, million tonnes of CO2-equivalent",                       c(0, 10, 100, 300, 700),      c(0, 0.1, 1, 10, 50),
   "worst",    "Year with the most forest loss",                          c(2001, 2006, 2011, 2016, 2021), c(2001, 2006, 2011, 2016, 2021)
 )
 title_of  <- function(view) views$title[views$view == view]

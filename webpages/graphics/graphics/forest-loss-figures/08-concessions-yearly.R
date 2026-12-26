@@ -14,4 +14,4 @@ concessions |>
   ggplot(aes(factor(year), pulp)) +
   geom_col(fill = blues[2], width = 0.75) +
   scale_y_continuous(labels = scales::label_comma()) +
-  labs(title = "Forest lost to pulpwood each year inside concessions", x = NULL, y = "Hectares")
+  labs(title = "Primary forest converted to pulpwood inside concessions", x = NULL, y = "Hectares")

@@ -33,7 +33,8 @@ read_level <- function(level) {
     arrange(id, year)
 }
 
-# Peat fires are only known per province, from 2015 to 2024
+# Peat fires, from 2015 to 2024. Trase also has them per kabupaten, but the page only shows
+# provinces.
 fires     <- read_numbers("palm-oil-emission_burned_peat_co2_province", co2_fires)
 provinces <- read_level("province") |> left_join(fires, by = c("year", "id"))
 districts <- read_level("kabupaten")

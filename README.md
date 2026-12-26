@@ -26,9 +26,10 @@ The site also hosts a resources section with curated reading lists and notes cov
 | Colours, fonts, spacing | `styles.css`, with all colours at the top |
 | How the moving parts of the homepage work | `src/home.js` |
 | A post | its `.qmd` file in `webpages/` |
-| The forest page | `forest-loss.qmd` (text and charts) and `forest-loss.js` (what a click does), both in `webpages/graphics/graphics/` |
-| The R code that visitors can copy | `webpages/graphics/graphics/forest-loss-figures/` |
-| Colours and spacing of the forest page | `src/dashboard.css` |
+| The forest page | `forest-loss.qmd` (text and charts), `forest-loss.js` (what a click does), and `forest-loss.css` (its own styles), all in `webpages/graphics/graphics/` |
+| The budget page | `fiscal-space.qmd`, `fiscal-space.js`, and `fiscal-space.css`, in the same folder |
+| What both pages share | `src/dashboard.R` (charts and tables), `src/dashboard.js` (maps, lists, menus), and `src/dashboard.css` (colours and spacing) |
+| The R code that visitors can copy | `forest-loss-figures/` and `fiscal-space-figures/` in `webpages/graphics/graphics/` |
 
 ---
 
@@ -55,7 +56,9 @@ The site also hosts a resources section with curated reading lists and notes cov
 ├── _variables.yml                       # Text used in more than one place
 ├── LICENSE                              # MIT License (source code)
 ├── src/
-│   ├── dashboard.css                   # Styling of dashboard pages, such as the forest page
+│   ├── dashboard.R                      # What the forest page and the budget page share: charts, tables
+│   ├── dashboard.css                    # The same, for the styling
+│   ├── dashboard.js                     # The same, for maps, lists, menus, and code to copy
 │   ├── hero-preload.html                # Loads the city photo early, a small one on phones
 │   ├── home.js                          # Homepage: panels, scrolling lists, project carousel
 │   ├── sections.R                       # Writes the repeated HTML of Home and About
@@ -89,12 +92,14 @@ The site also hosts a resources section with curated reading lists and notes cov
 │   │   └── causalinference.qmd          # Causal inference listing page
 │   └── graphics/
 │       ├── graphics.qmd                 # Graphics listing page
-│       └── graphics/                    # Individual graphic .qmd files, and their JavaScript
-│           └── forest-loss-figures/     # R code that visitors can copy, one file per figure
+│       └── graphics/                    # Individual graphic .qmd files, with their .js and .css
+│           ├── forest-loss-figures/     # R code that visitors can copy, one file per figure
+│           └── fiscal-space-figures/    # The same for the budget page
 ├── docs/                                # Rendered output (deployed to GitHub Pages)
 ├── data/
 │   ├── public/                          # Cleaned data and the scripts that clean it
-│   │   └── forest-loss/                 # clean.R, and the numbers and maps it writes
+│   │   ├── forest-loss/                 # clean.R, and the numbers and maps it writes
+│   │   └── local-budgets/               # The same for the budget page
 │   └── private/                         # Raw data, kept on my computer only (in .gitignore)
 ├── files/                               # Static files (CV, PDFs)
 ├── fonts/                               # Self-hosted fonts and the icons in use
@@ -108,10 +113,10 @@ The site also hosts a resources section with curated reading lists and notes cov
 ### Prerequisites
 
 - [Quarto CLI](https://quarto.org/docs/get-started/) installed
-- [R](https://www.r-project.org/), needed for the homepage, the About page, and the forest page, with these packages:
+- [R](https://www.r-project.org/), needed for the homepage, the About page, and the two dashboards, with these packages:
   ```r
   install.packages(c("glue", "knitr", "rmarkdown", "yaml"))
-  # For the forest page
+  # For the forest page and the budget page
   install.packages(c("tidyverse", "plotly", "htmltools", "jsonlite"))
   ```
 - Any editor, such as Positron or RStudio
@@ -139,6 +144,12 @@ Quarto's default category filtering only supports single selection. This site re
 
 The homepage shows the graphics as a list beside a navy panel. `src/home.js` fills it from Quarto's own listing, shows four at a time, and moves it with the arrow buttons. The box keeps its size.
 
+### The Two Dashboards
+
+"Forest Loss in Indonesia" and "Local Government Budgets in Indonesia" are built in the same way. Each has a `.qmd` file with the text and charts, a `.js` file with what a click does, a `.css` file with its own styles, and a `clean.R` that makes its data. What both need stands once, in the three `dashboard` files in `src/`.
+
+The first sentence beside the title is written twice: by R, so visitors can read it before the charts have loaded, and by JavaScript, which changes it after a click. When you change one, change the other too.
+
 ### Forest Loss in Indonesia
 
 An interactive page with maps, charts, and a table of all 514 kabupaten and kota. It works without a server:
@@ -153,6 +164,21 @@ Good to know when changing it:
 - "Make these figures yourself" shows the files in `forest-loss-figures/`. Each file draws one figure, and the lines that start with `my_` follow what the visitor chose.
 - "Cite this page" takes its date from the top of `forest-loss.qmd`.
 - A shared link shows the title, sentence, and picture set at the top of `forest-loss.qmd`. The picture, `images/share/forest-loss.png`, has the title and the years in it, so make it again when these change.
+
+### Local Government Budgets in Indonesia
+
+An interactive page about the realised budgets (APBD) of all provinces, kabupaten, and kota from 2008 to 2025.
+
+1. `data/public/local-budgets/clean.R` reads the files of the Ministry of Finance (DJPK), leaves out or corrects numbers that cannot be right, and writes small files. The raw files are not on GitHub.
+2. `fiscal-space.qmd` draws the charts, and writes the most used numbers into the page.
+3. `fiscal-space.js` changes everything on the page when a visitor clicks. It gets every single row of the budgets from `rows.json`, after the page is already there.
+
+Good to know when changing it:
+
+- A province, an island, and Indonesia add up all their governments. Money that these pay each other counts once.
+- A number that is not known stays empty. It is never 0.
+- `problems.csv` has every number I left out and why, and `moved.csv` has every amount that stood in the wrong row.
+- `taxes.csv` and `shares.csv` are for the section about tax (Figures 13 to 16), and are only about 2024.
 
 ### Language Filter
 
@@ -234,6 +260,8 @@ City photo: Unsplash. Contents photos from Unsplash: Chris Ried, Deng Xiang, Han
 The source code (all files outside `webpages/` and `files/`) is licensed under the [MIT License](LICENSE).
 
 Written content under `webpages/` and `files/` (including blog posts, research, and analysis) is licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). You may share and adapt it with attribution, but not for commercial purposes.
+
+The budget data in `data/public/local-budgets/` comes from the Ministry of Finance of Indonesia (DJPK) and is not covered by the MIT License.
 
 The forest data in `data/public/forest-loss/` comes from [Trase](https://trase.earth/) and is not covered by the MIT License. The pulpwood data has a [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) licence, and Trase asks to be contacted before any commercial use.
 

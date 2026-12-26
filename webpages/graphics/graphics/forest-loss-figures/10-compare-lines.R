@@ -13,7 +13,7 @@ two_lines <- forest |>
     ),
     # What the amount is a percentage of. NA means that it is not a percentage.
     whole  = switch(my_measure, share = start, replaced = , palm = , pulp = loss, NA),
-    # Growth: the average of five years, compared with the five years before
+    # Change: the average of five years, compared with the five years before
     before = mean_of(amount, 9, 5),
     growth = if_else(before >= 1, 100 * (mean_of(amount, 4, 0) / before - 1), NA),
     .by = id
@@ -31,7 +31,7 @@ if (my_mode == "total" && my_measure != "left") {
 two_lines <- two_lines |>
   mutate(
     value = if (my_mode == "growth") growth
-            else if (my_measure == "co2") amount / 1e6 # million tonnes
+            else if (my_measure == "co2") amount / 1e6 # million tonnes of CO2-equivalent
             else if (my_measure %in% c("lost", "left")) amount
             else 100 * amount / whole,
     name  = fct_reorder(name, id != my_place)

@@ -4,25 +4,25 @@
 //
 // In order: places, numbers, the nine views, drawing, the sentence, questions, map, tiny maps,
 // ranking, charts, concessions, table, controls, code, page address, room for text.
-// Every click changes `chosen` and then calls draw().
+// Every click changes `chosen` and then calls draw(). What other dashboard pages need too comes
+// from src/dashboard.js.
+
+import {
+  bold, chart, chartKey, codeNote, colourKey, colourMap, drawInTurn, fillPlaceMenus,
+  fillRanking, find, findAll, fitChart, hideBarAfter, highest, islandNames, keepFitting,
+  longestBar, makeDrawSoon, makeHoldPage, makeTable, makeTinyMaps, mapFiles, onClick,
+  onNewWidth, onShapeClick, onSlide, openTemplate, option, optionGroup, outOf, percent,
+  placeOptions, press, rankingHeading, rankingRow, readOutlines, relate, reserve, reserveTitle,
+  runningTotal, saveInAddress, setUpCiting, setUpCode, setUpFilters, setUpMoreQuestions,
+  setUpSharing, sum, turnYearLabels, wholeCountry, yearLabels, zoomTo,
+} from "/src/dashboard.js";
 
 window.addEventListener("load", () => {
-  const find = (selector) => document.querySelector(selector);
-  const findAll = (selector) => [...document.querySelectorAll(selector)];
-  const chart = (id) => find(`#${id} .js-plotly-plot`);
-
   const [firstYear, lastYear] = [years[0], years.at(-1)];
   const end = years.length - 1;
   const lastPulp = years.indexOf(2024); // the pulpwood numbers stop here
 
   // --- Places ---
-
-  const sum = (numbers) => numbers.reduce((total, number) => total + number, 0);
-  const runningTotal = (numbers) => {
-    let total = 0;
-    return numbers.map((number) => total += number ?? 0);
-  };
-  const byName = (a, b) => a.name.localeCompare(b.name);
 
   // To keep the page small, a single 0 stands for "0 in every year", and the emissions of a
   // kabupaten are in thousand tonnes. Undo both, so a kabupaten works like a province.
@@ -46,19 +46,8 @@ window.addEventListener("load", () => {
   const allPlaces = [...places, ...kabupaten];
   allPlaces.forEach(addTotals);
 
-  const byId = new Map(allPlaces.map((place) => [place.id, place]));
-  const country = byId.get("ID");
-  const provinces = places.filter((place) => place !== country);
-  const isKabupaten = (place) => Boolean(place.province);
-  const provinceOf = (place) => isKabupaten(place) ? byId.get(place.province) : place;
-  const oneStepBack = (place) => isKabupaten(place) ? provinceOf(place) : country;
-  const kabupatenOf = (province) =>
-    kabupaten.filter((place) => province === country || place.province === province.id);
-
-  // From west to east, so the ranking reads like the map
-  const islandNames = [
-    "Sumatera", "Jawa", "Kalimantan", "Bali and Nusa Tenggara", "Sulawesi", "Maluku", "Papua",
-  ];
+  const { byId, country, provinces, isKabupaten, provinceOf, oneStepBack, kabupatenOf } =
+    relate(places, kabupaten);
   const islands = islandNames.map((name) => {
     const members = provinces.filter((place) => place.island === name);
     const island = { name, provinces: members, start: sum(members.map((place) => place.start)) };
@@ -72,7 +61,6 @@ window.addEventListener("load", () => {
 
   // --- Numbers ---
 
-  const outOf = (part, whole) => whole > 0 ? 100 * part / whole : 0;
   const hectares = (value) => {
     if (value >= 1e6) return `${(value / 1e6).toFixed(value < 1e7 ? 2 : 1)} million`;
     return Number(value.toPrecision(3)).toLocaleString("en");
@@ -81,11 +69,6 @@ window.addEventListener("load", () => {
   const inShort = (value) => {
     if (value >= 1e6) return `${(value / 1e6).toFixed(2)}m`;
     return value >= 1e4 ? `${Number((value / 1000).toPrecision(3))}k` : hectares(value);
-  };
-  const percent = (value) => {
-    if (value === 0) return "0%";
-    if (value < 0.05) return "<0.1%";
-    return `${value.toFixed(value < 9.95 ? 1 : 0)}%`;
   };
   const tonnes = (value) => {
     if (value === 0) return "0";
@@ -141,6 +124,8 @@ window.addEventListener("load", () => {
     palm: blues[3],
     pulp: blues[1],
   };
+  // A small square in a colour, for a title that is also a colour key
+  const swatch = (colour) => `<i class="swatch" style="background: ${colour}"></i>`;
   const forBoth = (colours) => ({ province: colours, kabupaten: colours });
 
   // Every part of the page reads what it shows from here.
@@ -154,25 +139,27 @@ window.addEventListener("load", () => {
   // Some views also have their own first year, titles, tooltip, or colours for the bars.
   const views = {
     share: {
-      title: "Share of forest lost",
+      title: "Share of primary forest lost",
       isTotal: true,
-      unit: "of its forest was lost",
+      unit: "of its primary forest of 2001 was lost",
       write: percent,
       suffix: "%",
       digits: ".1f",
       colours: forBoth([[0, "0"], [5, "5"], [10, "10"], [20, "20"], [40, "40% or more"]]),
       of: (place, i) => outOf(place.lost[i], place.start),
-      yearlyTitle: "Forest lost each year, as a share of the forest in 2001",
+      rankingTitle: (i) => `Share of forest lost, ${sinceStart(i)}`,
+      yearlyTitle: "Primary forest lost each year, as a share of the primary forest at the start " +
+        "of 2001",
       yearlyDigits: ".2f",
       yearlySuffix: "%",
       yearly: (place) => [["Lost", place.loss.map((loss) => outOf(loss, place.start))]],
-      explain: "How much of its forest a place has lost since 2001. For example, 12% means that " +
-        "of every 100 hectares of primary forest in 2001, 12 are gone.",
+      explain: "Primary forest lost from 2001 to the end of the year you choose, as a share of " +
+        "the primary forest at the start of 2001. ",
     },
     lost: {
-      title: "Hectares of forest lost",
+      title: "Hectares of primary forest lost",
       isTotal: true,
-      unit: "hectares lost",
+      unit: "hectares of primary forest lost",
       write: hectares,
       writeShort: inShort,
       digits: ",.0f",
@@ -181,22 +168,23 @@ window.addEventListener("load", () => {
         kabupaten: [[0, "0"], [1e3, "1k"], [1e4, "10k"], [5e4, "50k"], [1.5e5, "150k or more"]],
       },
       of: (place, i) => place.lost[i],
-      yearlyTitle: "Forest lost each year, in hectares",
+      rankingTitle: (i) => `Hectares lost, ${sinceStart(i)}`,
+      yearlyTitle: "Primary forest lost each year, in hectares",
       yearly: (place) => {
         const pulp = place.pulp.map((number) => number ?? 0);
         const other = place.loss.map((loss, i) => Math.max(0, loss - place.palm[i] - pulp[i]));
         return [
-          ["Oil palm", place.palm],
+          ["Industrial oil palm", place.palm],
           ["Pulpwood (until 2024)", pulp],
-          ["Other or unknown", other],
+          ["Other or unknown (in 2025 also pulpwood)", other],
         ];
       },
-      explain: "How many hectares of primary forest were lost in total, from 2001 to the end of " +
-        "the year you choose.",
+      explain: "Hectares of primary forest lost from 2001 to the end of the year you choose. " +
+        "Lost means that trees over 5 metres were removed and tree cover fell below 30%.",
     },
     left: {
-      title: "Hectares of forest left",
-      unit: "hectares left",
+      title: "Hectares of primary forest left",
+      unit: "hectares of primary forest left",
       write: hectares,
       writeShort: inShort,
       digits: ",.0f",
@@ -205,14 +193,15 @@ window.addEventListener("load", () => {
         kabupaten: [[0, "0"], [1e4, "10k"], [1e5, "100k"], [3e5, "300k"], [1e6, "1m or more"]],
       },
       of: (place, i) => Math.max(0, place.start - place.lost[i]),
-      yearlyTitle: "Forest left at the end of each year, in hectares",
+      rankingTitle: (i) => `Hectares left, by ${years[i]}`,
+      yearlyTitle: "Primary forest left at the end of each year, in hectares",
       yearly: (place) => [["Left", years.map((_, i) => views.left.of(place, i))]],
-      explain: "How many hectares of primary forest were still standing at the end of the year " +
-        "you choose.",
+      explain: "Hectares of primary forest left at the end of the year you choose: the primary " +
+        "forest at the start of 2001, minus all loss since then.",
     },
     pace: {
-      title: "Change in hectares lost a year",
-      unit: "hectares a year more or less than in the five years before",
+      title: "Change in the average yearly loss, in hectares",
+      unit: "hectares a year, compared with the five years before",
       write: plusOrMinus,
       writeShort: (value) => plusOrMinus(value, inShort),
       digits: "+,.0f",
@@ -231,13 +220,14 @@ window.addEventListener("load", () => {
         const last = Math.max(i, firstPace);
         return paceNow(place, last) - paceBefore(place, last);
       },
+      rankingTitle: (i) => `Change in average loss, by ${years[i]}`,
       tooltip: (place, i) =>
         `${whole(paceNow(place, i))} hectares lost a year from ${yearsNow(i)}<br>` +
         `${whole(paceBefore(place, i))} hectares lost a year from ${yearsBefore(i)}`,
-      yearlyTitle: "Forest lost each year, in hectares",
+      yearlyTitle: "Primary forest lost each year, in hectares",
       yearlyDigits: ",.0f",
       yearly: (place) => [["Lost", place.loss]],
-      yearlyKey: (place, i) => ({
+      yearlyKey: (_, i) => ({
         names: [yearsNow(i), yearsBefore(i), "Other years"],
         colours: [barColours.chosen, barColours.before, barColours.other],
         colourOf(k) {
@@ -245,9 +235,10 @@ window.addEventListener("load", () => {
           return k > i - 5 ? barColours.chosen : barColours.before;
         },
       }),
-      explain: (i) => `Is forest loss getting faster or slower? This compares ${yearsNow(i)} ` +
-        `with the five years before (${yearsBefore(i)}). \u22121,000 means 1,000 hectares a ` +
-        "year less than before, so slower.",
+      explain: (i) => `The average loss a year from ${yearsNow(i)}, compared with the average from ` +
+        `${yearsBefore(i)}. \u22121,000 means that on average 1,000 hectares a year less were ` +
+        `lost.${years[i - 9] < 2011 && years[i] >= 2011
+          ? " The way of measuring changed in 2011, so read this with care." : ""}`,
     },
     worst: {
       title: "Year with the most forest loss",
@@ -264,7 +255,7 @@ window.addEventListener("load", () => {
         return `Lost the most in ${years[worst]}: ${hectares(place.loss[worst])} hectares`;
       },
       isTimeline: true, // the ranking shows a mark on a line of years instead of a bar
-      yearlyTitle: "Forest lost each year, in hectares",
+      yearlyTitle: "Primary forest lost each year, in hectares",
       yearlyDigits: ",.0f",
       yearly: (place) => [["Lost", place.loss]],
       yearlyKey: (place, i) => ({
@@ -279,12 +270,13 @@ window.addEventListener("load", () => {
         ? `The data starts in ${firstYear}, so this map can only show ${firstYear}. Choose a ` +
           "later year to compare. Grey places lost none."
         : `The year in which a place lost the most primary forest, from ${firstYear} to ` +
-          `${years[i]}. Darker means more recent. Grey places lost none.`,
+          `${years[i]}. Darker means more recent. Grey places lost none. Some forest burned in ` +
+          "late 2015 but was only seen, and counted, in 2016 (Gaveau et al., 2022).",
     },
     replaced: {
-      title: "Lost forest that became oil palm or pulpwood",
+      title: "Share of the lost forest converted to industrial oil palm or pulpwood",
       isTotal: true,
-      unit: "of its lost forest became oil palm or pulpwood",
+      unit: "of the primary forest it lost was converted in the same year",
       write: percent,
       suffix: "%",
       digits: ".1f",
@@ -293,69 +285,72 @@ window.addEventListener("load", () => {
       lastKnown: lastPulp,
       tooltip: (place, i) => {
         const [palm, pulp, other] = partsReplaced(place, i).map(percent);
-        return `Of its lost forest:<br>${palm} became oil palm<br>${pulp} became pulpwood<br>` +
-          `${other} is other or unknown`;
+        return `Of the primary forest it lost:<br>${palm} was converted to industrial oil ` +
+          `palm<br>${pulp} was converted to pulpwood<br>${other} is other or unknown`;
       },
       rankingTitle: (i) =>
-        `Oil palm (dark), pulpwood (light), ${sinceStart(i, lastPulp)}`,
-      yearlyTitle: "Forest lost each year, in hectares",
+        `${swatch(barColours.palm)}Oil palm, ${swatch(barColours.pulp)}pulpwood, ` +
+        sinceStart(i, lastPulp),
+      yearlyTitle: "Primary forest lost each year, in hectares",
       yearlyDigits: ",.0f",
       yearly: (place) => views.lost.yearly(place),
       flow: (place, k) => place.palm[k] + (place.pulp[k] ?? 0),
       isRate: true,
-      flowTitle: "Became oil palm or pulpwood",
+      flowTitle: "Converted to oil palm or pulpwood",
       sortBy: "palm", // the column of the table to sort by
-      explain: "What the land became after the forest was cleared. 30% means that of every 100 " +
-        "hectares lost, 30 became a large oil palm or pulpwood plantation in the same year. " +
-        "These numbers stop in 2024.",
+      explain: "Primary forest that was cleared and converted to an industrial oil palm or " +
+        "pulpwood plantation in the same calendar year, as a share of all primary forest lost.  " +
+        "It stops in 2024, because the pulpwood data stops there. Forest converted in a later " +
+        "year is not included.",
     },
     palm: {
-      title: "Share of the lost forest that became oil palm",
+      title: "Share of the lost forest converted to industrial oil palm",
       isTotal: true,
-      unit: "of its lost forest became oil palm",
+      unit: "of the primary forest it lost was converted to industrial oil palm",
       write: percent,
       suffix: "%",
       digits: ".1f",
       colours: forBoth([[0, "0"], [5, "5"], [10, "10"], [20, "20"], [30, "30% or more"]]),
       of: (place, i) => outOf(place.palmTotal[i], place.lost[i]),
-      yearlyTitle: "Forest lost each year that became oil palm, in hectares",
+      yearlyTitle: "Primary forest converted to industrial oil palm in the year it was cleared, " +
+        "in hectares",
       yearlyDigits: ",.0f",
-      yearly: (place) => [["Oil palm", place.palm]],
+      yearly: (place) => [["Industrial oil palm", place.palm]],
       barColour: barColours.palm,
-      rankingTitle: (i) => `Became oil palm, ${sinceStart(i)}`,
+      rankingTitle: (i) => `To industrial oil palm, ${sinceStart(i)}`,
       flow: (place, k) => place.palm[k],
       isRate: true, // Figure 4 shows which part of the lost forest it was
-      flowTitle: "Lost forest that became oil palm",
-      explain: "How much of the lost forest became oil palm. 13% means that of every 100 " +
-        "hectares lost, 13 became a large oil palm plantation in the same year. Small farmers " +
-        "are not counted.",
+      flowTitle: "Converted to industrial oil palm",
+      explain: "Primary forest that was cleared and converted to an industrial oil palm " +
+        "plantation in the same calendar year, as a share of all primary forest lost.  " +
+        "Independent smallholders are not included.",
     },
     pulp: {
-      title: "Share of the lost forest that became pulpwood",
+      title: "Share of the lost forest converted to pulpwood",
       isTotal: true,
-      unit: "of its lost forest became pulpwood",
+      unit: "of the primary forest it lost was converted to pulpwood",
       write: percent,
       suffix: "%",
       digits: ".1f",
       colours: forBoth([[0, "0"], [1, "1"], [5, "5"], [10, "10"], [20, "20% or more"]]),
       of: (place, i) => partsReplaced(place, i)[1],
       lastKnown: lastPulp,
-      yearlyTitle: "Forest lost each year that became pulpwood, in hectares (until 2024)",
+      yearlyTitle: "Primary forest converted to pulpwood each year, in hectares (until 2024)",
       yearlyDigits: ",.0f",
       yearly: (place) => [["Pulpwood", place.pulp]],
       barColour: barColours.pulp,
-      rankingTitle: (i) => `Became pulpwood, ${sinceStart(i, lastPulp)}`,
+      rankingTitle: (i) => `To pulpwood, ${sinceStart(i, lastPulp)}`,
       flow: (place, k) => place.pulp[k] ?? 0,
       isRate: true,
-      flowTitle: "Lost forest that became pulpwood",
-      explain: "How much of the lost forest became pulpwood, which is trees for making paper. " +
-        "24% means that of every 100 hectares lost, 24 became a plantation of these trees in " +
-        "the same year. The numbers stop in 2024.",
+      flowTitle: "Converted to pulpwood",
+      explain: "Primary forest that was cleared and converted to a pulpwood plantation, as a " +
+        "share of all primary forest lost, until 2024.  Pulpwood is trees, mostly acacia, grown " +
+        "to make pulp for paper, cardboard, and textiles.",
     },
     co2: {
-      title: "CO2 from oil palm, in million tonnes",
+      title: "Emissions from industrial oil palm, in million tonnes of CO2-equivalent",
       isTotal: true,
-      unit: "million tonnes of CO2",
+      unit: "million tonnes of CO2-equivalent",
       write: tonnes,
       digits: ",.1f",
       chartScale: 1e-6, // the charts show million tonnes
@@ -364,31 +359,40 @@ window.addEventListener("load", () => {
         kabupaten: [[0, "0"], [1e5, "0.1"], [1e6, "1"], [1e7, "10"], [5e7, "50 or more"]],
       },
       of: (place, i) => place.clearingTotal[i] + place.peatTotal[i],
-      yearlyTitle: "CO2 each year, million tonnes",
-      rankingTitle: (i) => `CO2, million tonnes, ${sinceStart(i)}`,
+      yearlyTitle: "Emissions from industrial oil palm each year, in million tonnes of " +
+        "CO2-equivalent",
+      rankingTitle: (i) => `Million tonnes CO2-eq, ${sinceStart(i)}`,
       yearly: (place) => {
         const layers = [
           ["Clearing land", place.clearing],
-          ["Drained peat (from 2004)", place.peat],
+          ["Drained peat (0 before 2004)", place.peat],
         ];
         if (place.fires) layers.push(["Peat fires (2015 to 2024)", place.fires]);
         const inMillions = (numbers) => numbers.map((number) => (number ?? 0) / 1e6);
         return layers.map(([name, numbers]) => [name, inMillions(numbers)]);
       },
       flow: (place, k) => place.clearing[k] + place.peat[k],
-      flowTitle: "Where the CO2 came from",
-      totalName: "Million tonnes",
+      flowTitle: "Share of each place in these emissions",
+      totalName: "Million tonnes CO2-eq",
       writeTotal: tonnes,
-      explain: "How much CO2 large oil palm companies released since 2001, by clearing land and " +
-        "by draining peat, a wet soil full of carbon. Peat fires are not counted.",
+      explain: "Trase's estimate of greenhouse gases from industrial oil palm plantations since " +
+        "2001. It adds up clearing land, and drained peat soil that breaks down. It is a gross " +
+        "number: what new palms take up is not subtracted. Peat fires are not included.",
     },
   };
 
   // Which of the five blues a value gets, from 1 to 5. It is 0, or grey, below the first limit.
   const blueOf = (view, value, level) =>
     view.colours[level].filter(([limit]) => value >= limit).length;
-  const colourOf = (blue) => blue === 0 ? grey : blues[blue - 1];
-  const explanation = ({ explain }, i) => typeof explain === "function" ? explain(i) : explain;
+  // What the number is, with the number of the chosen place as the example
+  function explanation({ explain, suffix, of }, i, place = chosen.place) {
+    const text = (typeof explain === "function" ? explain(i) : explain)
+      .replace(/ {2,}/g, " ").trim();
+    const value = of(place, i);
+    if (suffix !== "%" || !(value > 0)) return text;
+    const exact = percent(value);
+    return `${text} ${exact} means ${exact.replace("%", "")} of every 100 hectares.`;
+  }
   const tooltipOf = (view, place, i) =>
     view.tooltip?.(place, i) ?? `${view.write(view.of(place, i))} ${view.unit}`;
 
@@ -431,69 +435,17 @@ window.addEventListener("load", () => {
     drawSoon("#concessions-map", drawConcessions);
     drawSoon("#compare-chart", () => drawComparison(i, view));
     drawSoon("#table", drawTable);
-    drawSoon("#copy", updateCode);
-    saveInAddress();
+    drawSoon("#copy", code.update);
+    saveInAddress(addressOf(chosen), startAddress);
     if (hold) keepInPlace();
   }
 
-  // Texts can get a line longer or shorter. This remembers where the figure in the middle of
-  // the screen is, and gives back a function that scrolls just as far as it has moved.
-  const figures = [
+  // The figure in the middle of the screen stays where it is, also when a text gets longer
+  const holdPage = makeHoldPage([
     "#map", "#ranking", ".tiny-maps", "#periods", "#yearly-chart", "#concessions-map",
     "#concessions", "#concessions-yearly", "#compare", "#compare-chart", ".table-box", "#dots",
-  ].map(find);
-  function holdPage() {
-    const middle = innerHeight / 2;
-    const distance = (figure) => {
-      const { top, bottom } = figure.getBoundingClientRect();
-      return Math.max(top - middle, middle - bottom, 0);
-    };
-    const nearest = figures.reduce((a, b) => distance(b) < distance(a) ? b : a);
-    const before = nearest.getBoundingClientRect().top;
-    return () => {
-      const moved = nearest.getBoundingClientRect().top - before;
-      if (scrollY > 0) scrollBy({ top: moved, behavior: "instant" });
-    };
-  }
-
-  // Sections on the screen are drawn at once, so a click feels fast. The others follow when
-  // nothing has been clicked for a moment, or as soon as they come near the screen. A section
-  // with a template always waits until it comes near.
-  const onScreen = new Set();
-  const waiting = new Map();
-  let pause;
-  const observer = new IntersectionObserver((sections) => {
-    for (const { target, isIntersecting } of sections) {
-      onScreen[isIntersecting ? "add" : "delete"](target);
-      if (isIntersecting) drawWaiting(target);
-    }
-  }, { rootMargin: "400px" });
-  findAll(".section").forEach((section) => observer.observe(section));
-
-  function drawWaiting(section) {
-    const drawIt = waiting.get(section);
-    if (!drawIt) return;
-    waiting.delete(section);
-    const keepInPlace = holdPage();
-    drawIt();
-    keepInPlace();
-  }
-  function drawSoon(selector, drawIt) {
-    const section = find(selector).closest(".section");
-    waiting.set(section, drawIt);
-    if (onScreen.has(section)) drawWaiting(section);
-    clearTimeout(pause);
-    pause = setTimeout(() => [...waiting.keys()]
-      .filter((section) => !section.querySelector("template"))
-      .forEach(drawWaiting), 250);
-  }
-
-  // Puts the content of a template on the page. Says whether there was one to open.
-  function openTemplate(selector) {
-    const template = find(`${selector} template`);
-    template?.replaceWith(template.content);
-    return Boolean(template);
-  }
+  ]);
+  const drawSoon = makeDrawSoon(holdPage);
 
 
   // --- The sentence beside the title ---
@@ -513,11 +465,11 @@ window.addEventListener("load", () => {
     const province = isKabupaten(place) ? ` (${provinceOf(place).name})` : "";
     const name = `<b>${place.name}${province}</b>`;
     if (view !== "co2" && place.start < 1) {
-      return `${name} had no primary forest left to lose at the start of 2001.`;
+      return `The map of primary forest in 2000 shows less than 1 hectare in ${name}.`;
     }
     const isAboutLoss = !["co2", "left", "pace"].includes(view);
     if (isAboutLoss && place.lost[i] === 0) {
-      return `${inPeriodTo(years[i])}, ${name} lost no primary forest. ` +
+      return `${inPeriodTo(years[i])}, no loss of primary forest was detected in ${name}. ` +
         `It had ${hectares(place.start)} hectares at the start of 2001.`;
     }
     return sentences[view](place, i, name);
@@ -530,8 +482,8 @@ window.addEventListener("load", () => {
         : ` In ${years[i]} alone, it lost ${hectares(loss[i])} hectares.`;
       return `${inPeriodTo(years[i])}, ${name} lost <b>${hectares(lost[i])} hectares</b> of ` +
         `primary forest${comparedWithJakarta(lost[i])}. That is ` +
-        `<b>${inWords(percent(outOf(lost[i], start)))}</b> of the forest it had at the start of ` +
-        `2001.${thisYear}`;
+        `<b>${inWords(percent(outOf(lost[i], start)))}</b> of the primary forest it had at the ` +
+        `start of 2001.${thisYear}`;
     },
     lost: (...place) => sentences.share(...place),
     left(place, i, name) {
@@ -565,9 +517,11 @@ window.addEventListener("load", () => {
       }
       const worst = worstIndex({ loss }, i);
       const share = inWords(percent(outOf(loss[worst], lost[i])));
+      const late = years[worst] === 2016
+        ? " A part of this can be forest that burned in late 2015 but was only seen in 2016." : "";
       return `${inPeriodTo(years[i])}, ${name} lost the most primary forest in ` +
         `<b>${years[worst]}</b>: <b>${hectares(loss[worst])} hectares</b>. That is ${share} of ` +
-        `the ${hectares(lost[i])} hectares it lost in all those years together.`;
+        `the ${hectares(lost[i])} hectares it lost in all those years together.${late}`;
     },
     replaced(place, i, name) {
       const last = Math.min(i, lastPulp);
@@ -575,50 +529,48 @@ window.addEventListener("load", () => {
       const period = inPeriodTo(years[last]);
       if (place.lost[last] === 0) return `${period}, ${name} lost no primary forest.`;
       return `${period}, ${name} lost ${hectares(place.lost[last])} hectares of primary ` +
-        `forest. Oil palm replaced <b>${palm}</b> of it and trees for paper <b>${pulp}</b>. For ` +
-        `the other <b>${other}</b>, the data does not say what replaced it.`;
+        `forest. Of this, <b>${palm}</b> was converted to industrial oil palm and <b>${pulp}</b> ` +
+        "to pulpwood plantations, in the same year it was cleared. For the other " +
+        `<b>${other}</b>, the data does not say what happened.`;
     },
-    palm: (place, i, name) => planted("oil palm", place.palmTotal[i], place, i, name),
+    palm: (place, i, name) => converted("industrial oil palm", place.palmTotal[i], place, i, name),
     pulp(place, i, name) {
       const last = Math.min(i, lastPulp);
-      return planted("trees for paper", place.pulpTotal[last], place, last, name);
+      return converted("pulpwood", place.pulpTotal[last], place, last, name);
     },
     co2(place, i, name) {
       const [clearing, peat] = [place.clearingTotal[i], place.peatTotal[i]];
-      const period = inPeriodTo(years[i]);
+      const period = inPeriodTo(years[i]).replace(/^./, (letter) => letter.toLowerCase());
       if (clearing + peat === 0) {
-        return `${period}, the oil palm of large companies released no CO2 in ${name}, ` +
-          "according to this data.";
+        return "Trase counts no emissions from clearing land or drained peat for industrial oil " +
+          `palm in ${name} ${period}.`;
       }
       const sources = clearing === 0 || peat === 0
-        ? `All of it came from ${peat === 0 ? "clearing land" : "draining peat soil"}.`
-        : `Of that, ${inWords(tonnes(clearing))} million came from clearing land and ` +
-          `${inWords(tonnes(peat))} million from draining peat soil.`;
-      return `${period}, the oil palm of large companies in ${name} released ` +
-        `<b>${inWords(tonnes(clearing + peat))} million tonnes</b> of CO2. ${sources}`;
+        ? `All of it is from ${peat === 0 ? "clearing land" : "drained peat soil"}.`
+        : `Of that, ${inWords(tonnes(clearing))} million is from clearing land and ` +
+          `${inWords(tonnes(peat))} million from drained peat soil.`;
+      return `By the numbers of Trase, industrial oil palm in ${name} gave ` +
+        `<b>${inWords(tonnes(clearing + peat))} million tonnes</b> of CO2-equivalent ${period}, ` +
+        `without peat fires. ${sources}`;
     },
   };
 
-  function planted(what, area, { lost }, i, name) {
+  function converted(what, area, { lost }, i, name) {
     const loss = `${inPeriodTo(years[i])}, ${name} lost ${hectares(lost[i])} hectares of ` +
       "primary forest. ";
     if (area === 0) {
-      return `${loss}Large companies planted no ${what} there, according to this data.`;
+      return `${loss}In this data, none of it was converted to ${what} in the year it was cleared.`;
     }
-    return `${loss}Large companies planted ${what} on <b>${hectares(area)} hectares</b> of ` +
-      `that land, which is <b>${inWords(percent(outOf(area, lost[i])))}</b> of the ` +
-      "forest lost.";
+    return `${loss}Of this, <b>${hectares(area)} hectares</b>, or ` +
+      `<b>${inWords(percent(outOf(area, lost[i])))}</b>, was converted to ${what} in the same ` +
+      "year it was cleared.";
   }
 
 
   // --- Questions ---
 
-  const highest = (list, value) =>
-    list.reduce((best, item) => value(item) > value(best) ? item : best);
-
   // For each question: what the page should show, and the answer in words, with the most
   // important ones in bold
-  const bold = (text) => `<b>${text}</b>`;
   const questions = {
     most() {
       const byShare = highest(provinces, (place) => views.share.of(place, end));
@@ -643,23 +595,29 @@ window.addEventListener("load", () => {
       const share = percent(outOf(top.loss[i], country.loss[i]));
       return {
         show: { place: country, year: lastYear, view: "worst", level: "kabupaten" },
-        answer: `${bold(year)}. Indonesia lost ` +
-          `${bold(`${hectares(country.loss[i])} hectares`)} of primary forest in that one ` +
-          `year, more than in any other year from ${firstYear} to ${lastYear}. Of that, ` +
+        answer: `${bold(year)}: ${bold(`${hectares(country.loss[i])} hectares`)} in Indonesia. ` +
+          (year === 2016 ? "This includes forest that burned in late 2015 but was only seen on " +
+            "satellite images in 2016, because of clouds (Gaveau et al., 2022). " : "") +
           `${hectares(top.loss[i])} hectares (${share}) were in ${bold(top.name)}.`,
       };
     },
     slowing() {
       const [before, now] = [paceBefore(country, end), paceNow(country, end)];
       const lowest = country.loss.indexOf(Math.min(...country.loss));
-      const since = lowest === end ? "" : " But the loss has gone up again since its lowest " +
-        `year: from ${bold(hectares(country.loss[lowest]))} hectares in ${years[lowest]} to ` +
-        `${bold(hectares(country.loss[end]))} in ${lastYear}.`;
+      const lossIn = (year) => country.loss[years.indexOf(year)];
+      const without2016 = sum([2017, 2018, 2019, 2020].map(lossIn)) / 4;
+      const later = country.loss.slice(lowest + 1);
+      const since = later.length < 2 ? "" : ` The lowest year was ${years[lowest]}, with ` +
+        `${bold(hectares(country.loss[lowest]))}. All later years were higher: between ` +
+        `${bold(hectares(Math.min(...later)))} and ${bold(hectares(Math.max(...later)))}.`;
       return {
         show: { place: country, year: lastYear, view: "pace", level: "kabupaten" },
-        answer: `${bold(now < before ? "Yes" : "No")}. Indonesia lost about ` +
-          `${bold(hectares(before))} hectares a year from ${yearsBefore(end)}, and about ` +
-          `${bold(hectares(now))} a year from ${yearsNow(end)}.${now < before ? since : ""}`,
+        answer: `Compared with the five years before, ${bold(now < before ? "yes" : "no")}: on ` +
+          `average, Indonesia lost ${bold(hectares(before))} hectares a year from ` +
+          `${yearsBefore(end)}, and ${bold(hectares(now))} from ` +
+          `${yearsNow(end)}.${now < before ? since : ""} The first average includes forest that ` +
+          "burned in late 2015 but was counted in 2016. Without 2016 it is " +
+          `${bold(hectares(without2016))}.`,
       };
     },
     worse() {
@@ -680,35 +638,42 @@ window.addEventListener("load", () => {
       const pulp = outOf(country.pulpTotal[lastPulp], country.lost[lastPulp]);
       return {
         show: { place: country, year: lastYear, view: "replaced", level: "kabupaten" },
-        answer: "Of all the forest lost from 2001 to 2024, large companies planted oil palm on " +
-          `${bold(percent(palm))} and trees for paper on ${bold(percent(pulp))}. For the other ` +
-          `${bold(percent(100 - palm - pulp))}, this data does not say what replaced the ` +
-          "forest. Small farmers are in that last part.",
+        answer: `Of the primary forest lost from 2001 to 2024, ${bold(percent(palm))} was ` +
+          `converted to industrial oil palm and ${bold(percent(pulp))} to pulpwood in the same ` +
+          `year. For the other ${bold(percent(100 - palm - pulp))}, this data does not say what ` +
+          "happened. Smallholder oil palm is in that part: it was 7% of the loss from 2001 to " +
+          "2019 in Gaveau et al. (2022).",
       };
     },
     where() {
       const sorted = [...kabupaten].sort((a, b) => b.lost[end] - a.lost[end]);
       const totals = runningTotal(sorted.map((place) => place.lost[end]));
       const count = totals.findIndex((total) => total >= totals.at(-1) / 2) + 1;
+      const some = kabupaten.filter((place) => place.start >= 1 && place.lost[end] > 0).length;
+      const none = kabupaten.filter((place) => place.start < 1).length;
       return {
         show: { place: country, year: lastYear, view: "lost", level: "kabupaten" },
-        answer: `${bold("Mostly in a few places")}. Just ${bold(count)} of the ` +
-          `${kabupaten.length} kabupaten and kota account for half of all the primary ` +
-          `forest lost from 2001 to ${lastYear}. ${bold(sorted[0].name)} lost the most: ` +
+        answer: `Half of the loss from ${firstYear} to ${lastYear} was in ${bold(count)} of the ` +
+          `${kabupaten.length} kabupaten and kota. ${bold(some)} lost some primary forest, and ` +
+          `${none} had less than 1 hectare to begin with. ${bold(sorted[0].name)} lost the most: ` +
           `${bold(hectares(sorted[0].lost[end]))} hectares.`,
       };
     },
     palm() {
-      const became = (period) =>
-        outOf(inPeriod(country, period, views.palm.flow), inPeriod(country, period));
+      const area = (period) => inPeriod(country, period, views.palm.flow);
+      const share = (period) => outOf(area(period), inPeriod(country, period));
       const [before, now] = [periods[1], periods.at(-1)];
-      const isLess = became(now) < became(before);
+      const [lessLand, lessShare] = [area(now) < area(before), share(now) < share(before)];
+      const result = lessLand === lessShare
+        ? `${bold(lessLand ? "Yes" : "No")}, in hectares and as a share`
+        : `${bold(lessLand ? "Yes" : "No")} in hectares, but ${lessShare ? "yes" : "no"} as a ` +
+          "share";
       return {
         show: { place: country, year: lastYear, view: "palm", level: "kabupaten" },
-        answer: `${bold(isLess ? "Yes" : "No")}. Of the forest lost from ${before.join(" to ")}, ` +
-          `${bold(percent(became(before)))} became large oil palm plantations. Of the ` +
-          `forest lost from ${now.join(" to ")}, it was ` +
-          `${bold(percent(became(now)))}. Figure 4 shows every five years.`,
+        answer: `${result}. From ${before.join(" to ")}, ${bold(hectares(area(before)))} ` +
+          "hectares were converted to industrial oil palm in the year they were cleared: " +
+          `${bold(percent(share(before)))} of the loss. From ${now.join(" to ")} it was ` +
+          `${bold(hectares(area(now)))} hectares, or ${bold(percent(share(now)))}.`,
       };
     },
     peat() {
@@ -717,27 +682,29 @@ window.addEventListener("load", () => {
       const highest = country.clearing.indexOf(Math.max(...country.clearing));
       return {
         show: { place: country, year: lastYear, view: "co2", level: "kabupaten" },
-        answer: `${bold("Yes")}, where it stands on drained peat. Trase estimates that this ` +
-          `released ${millions(country.peat[end])} tonnes of CO2 in ${lastYear}, up from ` +
-          `${millions(country.peat[firstPeat])} in ${years[firstPeat]}, because there is more ` +
-          `oil palm on peat now. Clearing new land released ` +
-          `${millions(country.clearing[end])} tonnes in ${lastYear}, down from ` +
-          `${millions(country.clearing[highest])} in ${years[highest]}.`,
+        answer: `Trase estimates ${millions(country.peat[end])} tonnes of CO2-equivalent in ` +
+          `${lastYear}, and ${millions(country.peat[firstPeat])} in ${years[firstPeat]}. It ` +
+          "counts the same 90 tonnes a year for each hectare of industrial oil palm on peat in " +
+          `its data. So this only follows the area: about ${hectares(country.peat[end] / 90)} ` +
+          `hectares in ${lastYear}. Palms planted in the last three years are probably not in ` +
+          `it. Clearing land gave ${millions(country.clearing[end])} tonnes in ${lastYear}, and ` +
+          `${millions(country.clearing[highest])} in ${years[highest]}, the highest year.`,
       };
     },
     moved() {
-      const share = (name, period) => percent(outOf(
-        inPeriod(islands.find((island) => island.name === name), period),
-        inPeriod(country, period),
-      ));
-      const [first, last] = [periods[0], periods.at(-1)];
-      const list = (period) => ["Sumatera", "Kalimantan", "Papua"].map((name) =>
-        `${bold(share(name, period))} in ${name}`).join(", ").replace(/, ([^,]*)$/, ", and $1");
+      const [first, middle, last] = [periods[0], periods[2], periods.at(-1)];
+      const lossIn = (name, period) =>
+        inPeriod(islands.find((island) => island.name === name), period);
+      const aYear = (name, period) => bold(hectares(lossIn(name, period) / 5));
       return {
-        show: { place: country, year: lastYear, view: "worst", level: "kabupaten" },
-        answer: `${bold("Yes")}, from Sumatera to Kalimantan and Papua. From ` +
-          `${first.join(" to ")}, Indonesia's forest loss was ${list(first)}. From ` +
-          `${last.join(" to ")}, it was ${list(last)}. Figure 4 shows every island group.`,
+        show: { place: country, year: lastYear, view: "lost", level: "province" },
+        answer: `In Sumatera it fell from ${aYear("Sumatera", first)} hectares a year in ` +
+          `${first.join(" to ")} to ${aYear("Sumatera", last)} in ${last.join(" to ")}. In ` +
+          `Kalimantan it rose from ${aYear("Kalimantan", first)} to ` +
+          `${aYear("Kalimantan", middle)} in ${middle.join(" to ")}, and was ` +
+          `${aYear("Kalimantan", last)} in ${last.join(" to ")}. In Papua it was ` +
+          `${aYear("Papua", first)} in the first period and ${aYear("Papua", last)} in the last. ` +
+          "The way of measuring changed in 2011, so compare with care.",
       };
     },
   };
@@ -756,29 +723,11 @@ window.addEventListener("load", () => {
       asked ? questions[asked]().answer : sentence(years.indexOf(chosen.year));
   }
 
-  // Marks one button of a group as chosen
-  function press(group, value) {
-    findAll(`[data-${group}]`).forEach((button) =>
-      button.setAttribute("aria-pressed", button.dataset[group] === String(value)));
-  }
-
 
   // --- Map ---
 
   const map = chart("map");
   const equator = structuredClone([map.layout.annotations].flat()); // the word beside the line
-  const shapes = {
-    province: "/data/public/forest-loss/provinces.geojson",
-    kabupaten: "/data/public/forest-loss/kabupaten.geojson",
-  };
-  const wholeCountry = [94.5, 141.5, -11.5, 6.5]; // west, east, south, north
-
-  // One province with some room around it. The map is always 2.6 times as wide as it is tall.
-  function zoomTo({ box: [west, east, south, north] }) {
-    const height = 1.15 * Math.max(north - south, (east - west) / 2.6, 0.4);
-    const [x, y] = [(west + east) / 2, (south + north) / 2];
-    return [x - 1.3 * height, x + 1.3 * height, y - height / 2, y + height / 2];
-  }
 
   // Such as "Share of forest lost, 2001 to 2025", or "Hectares of forest left, by 2025"
   function titleBy(view, i) {
@@ -797,66 +746,27 @@ window.addEventListener("load", () => {
     };
   }
 
-  // A map whose file arrives late also draws late, and would cover what was chosen after it. So
-  // a map finishes one drawing before it starts another, and then only draws the newest.
-  const nextDrawing = new Map();
-  async function drawInTurn(map, drawing) {
-    const isBusy = nextDrawing.has(map);
-    nextDrawing.set(map, drawing);
-    if (isBusy) return;
-    const isEmpty = !map.querySelector(".choroplethlocation");
-    if (isEmpty) await new Promise((done) => map.once("plotly_afterplot", done));
-    while (nextDrawing.get(map)) {
-      const drawIt = nextDrawing.get(map);
-      nextDrawing.set(map, null);
-      await drawIt().catch(() => {}); // a file that fails must not stop the next drawing
-    }
-    nextDrawing.delete(map);
-  }
-
   function drawMap(i, view) {
     const { place: chosenPlace, level } = chosen;
     const { areas, box, isZoomed } = mapArea();
-    const isLit = (place) => place === chosenPlace;
-
-    // A black outline would not show on navy, so there it is white
-    const outline = blueOf(view, view.of(chosenPlace, i), level) === 5 ? "white" : "#1a1a1a";
-    const thin = level === "province" || isZoomed ? 0.6 : 0.4;
-    const [west, east, south, north] = box;
     drawInTurn(map, async () => {
-      await Plotly.update(map, {
-        geojson: shapes[level],
-        locations: [areas.map((place) => place.id)],
-        z: [areas.map((place) => blueOf(view, view.of(place, i), level))],
-        text: [areas.map((place) => `<b>${place.name}</b><br>${tooltipOf(view, place, i)}`)],
-        "marker.line.color": [areas.map((place) => isLit(place) ? outline : "white")],
-        "marker.line.width": [areas.map((place) => isLit(place) ? 3 : thin)],
-      }, {
-        "geo.lonaxis.range": [west, east],
-        "geo.lataxis.range": [south, north],
+      await colourMap(map, {
+        file: mapFiles[level], areas, box,
+        blueOf: (place) => blueOf(view, view.of(place, i), level),
+        textOf: (place) => `<b>${place.name}</b><br>${tooltipOf(view, place, i)}`,
+        isChosen: (place) => place === chosenPlace,
+        hasBorders: level === "province" || isZoomed,
         annotations: isZoomed ? [] : equator,
       });
-      readOutlines(level);
+      if (outlines[level]) return;
+      outlines[level] = readOutlines(mapFiles[level]);
+      drawTinyMaps(views[chosen.view]);
     });
 
     find("#map-title").textContent = titleBy(view, i);
     find("#back").hidden = !isZoomed;
     find("#back").textContent = `← All of ${oneStepBack(chosenPlace).name}`;
-    find("#key").innerHTML = colourKey(view.colours[level]);
-  }
-  const colourKey = (colours) => colours.map(([, label], k) =>
-    `<span style="border-color: ${blues[k]}">${label}</span>`).join("");
-
-  // plotly's own click event needs a mouse to hover first, so it misses taps on a phone.
-  // This looks for the shape under the finger instead, and then a few pixels around it. It
-  // gives back what plotly keeps with that shape.
-  function shapeAt(map, selector, x, y) {
-    const shapes = [...map.querySelectorAll(selector)].reverse(); // the top one first
-    for (const [dx, dy] of [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]]) {
-      const shape = shapes.find((shape) => shape.isPointInFill(
-        new DOMPoint(x + dx, y + dy).matrixTransform(shape.getScreenCTM().inverse())));
-      if (shape) return shape.__data__;
-    }
+    find("#key").innerHTML = colourKey(view.colours[level], blues);
   }
 
 
@@ -866,83 +776,36 @@ window.addEventListener("load", () => {
   // Every area is kept twice: exact, for a province that fills the small map, and with few
   // points, for all of Indonesia.
   const outlines = {};
-  function readOutlines(level) {
-    if (outlines[level]) return;
-    const { features } = PlotlyGeoAssets[shapes[level]];
-    outlines[level] = new Map(features.map(({ id, geometry }) => {
-      const rings = geometry.coordinates.flat();
-      const few = rings.map((ring) => ring
-        .map((point) => point.map((number) => Math.round(number * 10) / 10))
-        .filter((point, k, all) => k === 0 || String(point) !== String(all[k - 1])));
-      const longest = Math.max(...few.map((ring) => ring.length));
-      return [id, {
-        exact: pathOf(rings),
-        simple: pathOf(few.filter((ring) => ring.length > 4 || ring.length === longest)),
-      }];
-    }));
-    drawTinyMaps(views[chosen.view]);
-  }
-  function pathOf(rings) {
-    const path = new Path2D();
-    for (const ring of rings) {
-      ring.forEach(([x, y], k) => k === 0 ? path.moveTo(x, y) : path.lineTo(x, y));
-      path.closePath();
-    }
-    return path;
-  }
 
-  // Their colours change with the view and the province. The number under each one follows the
-  // chosen place.
-  const tinyMaps = findAll("[data-year]");
-  let tinyMapsShow;
+  const tinyTitle = (view, name) => view.isTotal
+    ? `Each map adds up all years since 2001. The number is for ${name}.`
+    : `The number under each map is for ${name}, by the end of that year.`;
+  const tinyMaps = makeTinyMaps();
   function drawTinyMaps(view) {
     const { name } = chosen.place;
-    find("#tiny-title").textContent = `The number under each map is for ${name}.`;
-    tinyMaps.forEach((button, i) => {
-      button.disabled = i < (view.first ?? 0);
+    find("#tiny-title").textContent = tinyTitle(view, name);
+    tinyMaps.write((i) => {
+      if (i < (view.first ?? 0)) return { text: `${years[i]}: not enough years of data yet` };
       const number = view.of(chosen.place, i);
       const value = view.write(number);
-      const short = view.writeShort?.(number) ?? value;
-      button.querySelector("span").textContent = button.disabled ? "" : short;
-      button.setAttribute("aria-label", button.disabled
-        ? `${years[i]}: not enough years of data yet`
-        : `${years[i]}, ${name}: ${value} ${view.unit}`);
+      return {
+        number: view.writeShort?.(number) ?? value,
+        text: `${years[i]}, ${name}: ${value} ${view.unit}`,
+      };
     });
 
     const { level } = chosen;
     if (!outlines[level]) return; // the large map is still reading the file
     const { areas, box, isZoomed } = mapArea();
-    const width = tinyMaps[0].querySelector("canvas").clientWidth;
-    const shows = [chosen.view, level, box, width].join();
-    if (shows === tinyMapsShow || width === 0) return;
-    tinyMapsShow = shows;
-    tinyMaps.forEach((button, i) => drawTinyMap(button.querySelector("canvas"), areas, box, {
-      size: width * devicePixelRatio,
+    tinyMaps.colour({
+      key: [chosen.view, level], areas, box,
       detail: isZoomed ? "exact" : "simple",
-      blueAt: (place) => i < (view.first ?? 0) ? 0 : blueOf(view, view.of(place, i), level),
-    }));
-  }
-
-  function drawTinyMap(canvas, areas, [west, east, , north], { size, detail, blueAt }) {
-    canvas.width = size;
-    canvas.height = size / 2.6;
-    const scale = size / (east - west);
-    const context = canvas.getContext("2d");
-    context.setTransform(scale, 0, 0, -scale, -west * scale, north * scale);
-    const paths = [grey, ...blues].map(() => new Path2D());
-    for (const place of areas) {
-      const outline = outlines[chosen.level].get(place.id);
-      if (outline) paths[blueAt(place)].addPath(outline[detail]);
-    }
-    paths.forEach((path, blue) => {
-      context.fillStyle = colourOf(blue);
-      context.fill(path);
+      hasBorders: isZoomed || level === "province",
+      outlines: outlines[level],
+      colours: [grey, ...blues],
+      colourAt: (place, i) =>
+        i < (view.first ?? 0) ? 0 : blueOf(view, view.of(place, i), level),
     });
-    if (detail === "exact" || chosen.level === "province") {
-      context.lineWidth = devicePixelRatio * 0.5 / scale;
-      context.strokeStyle = "white";
-      paths.forEach((path) => context.stroke(path));
-    }
   }
 
 
@@ -950,40 +813,6 @@ window.addEventListener("load", () => {
 
   const tooSmall = 1000; // hectares lost. Below this, a share says very little
   const longestList = 100;
-
-  // One row: a name, a bar, and a number. `bars` holds the CSS of each part of the bar.
-  function rankingRow({ name, value, bars, isChosen, choose }) {
-    const item = document.createElement("li");
-    item.innerHTML = `<button type="button" aria-pressed="${isChosen}">
-      <span class="ranking-name"></span>
-      <span class="ranking-bar">${bars.map((bar) => `<i style="${bar}"></i>`).join("")}</span>
-      <span class="ranking-value">${value}</span></button>`;
-    item.querySelector(".ranking-name").textContent = name;
-    item.firstChild.addEventListener("click", choose);
-    return item;
-  }
-  function rankingHeading(name, value = "") {
-    const element = document.createElement("h3");
-    element.innerHTML = `<span>${name}</span><span>${value}</span>`;
-    return element;
-  }
-  // Scroll only the list to the chosen row, never the page
-  function fillRanking(box, content) {
-    box.replaceChildren(...content);
-    const chosenRow = box.querySelector("[aria-pressed=true]");
-    box.scrollTop = chosenRow ? chosenRow.offsetTop - box.clientHeight / 2 : 0;
-  }
-
-  // The highest value of all years. It is remembered, because it takes long to find.
-  const remembered = new Map();
-  function longestBar(view, list) {
-    const key = `${view.title} ${list.map((place) => place.id)}`;
-    if (!remembered.has(key)) {
-      const values = list.flatMap((place) => years.map((_, k) => Math.abs(view.of(place, k))));
-      remembered.set(key, Math.max(1e-9, ...values));
-    }
-    return remembered.get(key);
-  }
 
   // Provinces per island, or the kabupaten of what the map shows
   function drawRanking(i, view) {
@@ -996,7 +825,7 @@ window.addEventListener("load", () => {
 
     // Bars are measured against the highest value of all years, so they can be compared
     const compared = members.filter((place) => !isWhole || place.lost[end] > tooSmall);
-    const longest = longestBar(view, compared);
+    const longest = longestBar(view.title, compared, years, view.of);
     const barsOf = (place, value) => {
       if (view !== views.replaced) return [barOf(value)];
       const [palm, pulp] = partsReplaced(place, i);
@@ -1035,34 +864,24 @@ window.addEventListener("load", () => {
     } else if (isWhole) {
       const big = members.filter((place) => place.lost[i] > tooSmall);
       const top = highestFirst(big).slice(0, longestList);
-      content.push(rankingHeading(`Top ${top.length} with over 1,000 hectares lost`), list(top));
+      const count = big.length > top.length ? `Top ${top.length} of ` +
+        `${big.length}` : "All " +
+        `${top.length}`;
+      content.push(rankingHeading(`${count} that lost over 1,000 hectares`), list(top));
     } else {
       content.push(rankingHeading(province.name, view.write(view.of(province, i))), list(members));
     }
 
     const box = find("#ranking");
-    find("#ranking-title").textContent = view.rankingTitle?.(i) ?? titleBy(view, i);
+    find("#ranking-title").innerHTML = view.rankingTitle?.(i) ?? titleBy(view, i);
     fillRanking(box, content);
   }
 
 
   // --- Charts ---
 
-  // Every year has a label. On a phone they stand upright, or they would not fit.
-  const isNarrow = matchMedia("(max-width: 700px)");
-  const yearLabels = () => isNarrow.matches
-    ? { "xaxis.tickangle": -90, "margin.b": 36 }
-    : { "xaxis.tickangle": 0, "margin.b": 22 };
-  isNarrow.addEventListener("change", () => {
-    for (const id of ["yearly-chart", "concessions-yearly", "compare-chart"]) {
-      Plotly.relayout(chart(id), yearLabels());
-    }
-  });
-
   // From the bottom up: oil palm, pulpwood, and other. For CO2: clearing, drained peat, fires.
   const layerColours = [barColours.palm, barColours.pulp, barColours.other];
-  const chartKey = (names, colours) =>
-    names.map((name, k) => `<span style="--key: ${colours[k]}">${name}</span>`).join("");
 
   // What the colours of a view mean. With one kind of bar, they show the chosen year.
   function yearlyKey(view, place, i) {
@@ -1104,7 +923,7 @@ window.addEventListener("load", () => {
   const inPeriod = (place, [from, to], flow = lossOf) =>
     sum(years.map((year, k) => year >= from && year <= to ? flow(place, k) : 0));
 
-  const flowTitleOf = (view) => view.flowTitle ?? "Where the forest was lost";
+  const flowTitleOf = (view) => view.flowTitle ?? "Share of each place in the loss";
   function drawPeriods(view) {
     const { place } = chosen;
     const province = provinceOf(place);
@@ -1161,12 +980,12 @@ window.addEventListener("load", () => {
   }
 
   const rowsToCompare = [
-    ["share", "Share of forest lost"],
+    ["share", "Share of primary forest lost"],
     ["lost", "Hectares lost"],
     ["left", "Hectares left"],
-    ["palm", "Lost forest that became oil palm"],
-    ["pulp", "Lost forest that became pulpwood"],
-    ["co2", "CO2 from oil palm, million tonnes"],
+    ["palm", "Lost forest converted to industrial oil palm"],
+    ["pulp", "Lost forest converted to pulpwood (until 2024)"],
+    ["co2", "Emissions from industrial oil palm, million tonnes CO2-eq"],
   ];
   const writePace = (place, i) => `${plusOrMinus(views.pace.of(place, i))}
     <small>${whole(paceBefore(place, i))} from ${yearsBefore(i)}</small>
@@ -1192,7 +1011,7 @@ window.addEventListener("load", () => {
       </tr>`;
     const viewRow = ([key, label]) =>
       row(label, (place) => views[key].write(views[key].of(place, i)), marked.includes(key));
-    const paceLabel = "Change in hectares lost a year";
+    const paceLabel = "Change in the average yearly loss, in hectares";
     return `
       <thead><tr>
         <th scope="col">By the end of ${years[i]}</th>
@@ -1200,7 +1019,7 @@ window.addEventListener("load", () => {
       </tr></thead>
       <tbody>
         ${rowsToCompare.slice(0, 1).map(viewRow).join("")}
-        ${row("Hectares at the start of 2001", (place) => hectares(place.start))}
+        ${row("Hectares of primary forest at the start of 2001", (place) => hectares(place.start))}
         ${rowsToCompare.slice(1).map(viewRow).join("")}
         ${viewRow(["worst", "Year with the most loss"])}
         ${row(paceLabel, (place) => writePace(place, pace), marked.includes("pace"))}
@@ -1210,29 +1029,34 @@ window.addEventListener("load", () => {
   // What Figure 10 can compare.
   // of:     the amount of one year
   // outOf:  what it is a percentage of: the forest of 2001, or the forest lost in the same years
-  // became: what the lost forest turned into
-  // growth: what grows or shrinks, for the title
+  // became: what the lost forest was converted to
+  // growth: what becomes more or less, for the title
   const measures = {
     share: {
-      name: "Share of forest lost", unit: "%", growth: "forest loss", of: lossOf, outOf: "start",
+      name: "Share of primary forest " +
+        "lost", unit: "%", growth: "forest " +
+        "loss", of: lossOf, outOf: "start",
     },
-    lost: { name: "Hectares of forest lost", growth: "forest loss", of: lossOf },
-    left: { name: "Hectares of forest left", of: views.left.of, isLevel: true },
+    lost: { name: "Hectares of primary forest lost", growth: "forest loss", of: lossOf },
+    left: { name: "Hectares of primary forest left", of: views.left.of, isLevel: true },
     replaced: {
-      name: "Lost forest that became oil palm or pulpwood", unit: "%",
-      growth: "forest loss to oil palm and pulpwood", became: "oil palm or pulpwood",
+      name: "Lost forest converted to industrial oil palm or pulpwood", unit: "%",
+      growth: "conversion to oil palm and pulpwood", became: "industrial oil palm or pulpwood",
       of: views.replaced.flow, outOf: "loss", last: lastPulp,
     },
     palm: {
-      name: "Lost forest that became oil palm", unit: "%", growth: "forest loss to oil palm",
-      became: "oil palm", of: views.palm.flow, outOf: "loss",
+      name: "Lost forest converted to industrial oil palm", unit: "%",
+      growth: "conversion to industrial oil " +
+        "palm", became: "industrial oil " +
+        "palm", of: views.palm.flow, outOf: "loss",
     },
     pulp: {
-      name: "Lost forest that became pulpwood", unit: "%", growth: "forest loss to pulpwood",
+      name: "Lost forest converted to pulpwood", unit: "%", growth: "conversion to pulpwood",
       became: "pulpwood", of: views.pulp.flow, outOf: "loss", last: lastPulp,
     },
     co2: {
-      name: "CO2 from oil palm", unit: "million tonnes", growth: "CO2 from oil palm",
+      name: "Emissions from industrial oil palm", unit: "million tonnes CO2-eq",
+      growth: "emission from industrial oil palm",
       of: views.co2.flow, scale: 1e-6,
     },
   };
@@ -1280,7 +1104,8 @@ window.addEventListener("load", () => {
   function lineTitle({ measure, mode }) {
     const { name, unit, growth, isLevel } = measures[measure];
     if (isLevel) return `${name} at the end of each year`;
-    if (mode === "growth") return `Growth of the ${growth}`;
+    if (mode === "growth") return `Change in the average yearly ${growth}, against the five ` +
+      "years before";
     const title = `${name} ${mode === "total" ? "since 2001" : "each year"}`;
     return measure === "co2" ? `${title}, ${unit}` : title;
   }
@@ -1291,7 +1116,7 @@ window.addEventListener("load", () => {
     const { name } = place;
     const i = Math.min(years.indexOf(year), last);
     const values = lineOf(place, { measure, mode });
-    if (mode === "growth") return growthExplanation(values, i, name, measures[measure].growth);
+    if (mode === "growth") return growthExplanation(values, i, name, measure);
     if (isLevel) {
       return `At the end of ${years[i]}, ${name} still had ${hectares(values[i])} hectares of ` +
         "primary forest. Higher means more forest left.";
@@ -1300,26 +1125,31 @@ window.addEventListener("load", () => {
     const period = isTotal ? `from 2001 to ${years[i]}` : `in ${years[i]}`;
     if (values[i] === null) return `${name} lost no primary forest ${period}.`;
     if (became) {
-      return `Of the primary forest that ${name} lost ${period}, ${percent(values[i])} became ` +
-        `${became}. Higher means a larger part of the loss.`;
+      return `Of the primary forest that ${name} lost ${period}, ${percent(values[i])} was ` +
+        `converted to ${became} in the year it was cleared. ` + (values[i] > 100
+        ? "This is over 100% because the two maps do not fit exactly in this year."
+        : "Higher means a larger share of the loss, not more hectares.");
     }
     const amount = {
       share: `${name} lost ${percent(values[i])} of the primary forest it had in 2001`,
       lost: `${name} lost ${hectares(values[i])} hectares of primary forest`,
-      co2: `oil palm in ${name} released ${tonnes(values[i] * 1e6)} million tonnes of CO2`,
+      co2: `industrial oil palm in ${name} gave ${tonnes(values[i] * 1e6)} million tonnes of ` +
+        "CO2-equivalent, by the estimate of Trase",
     }[measure];
     const howToRead = mode === "total"
       ? "Each year is added to the years before, so the line never goes down."
-      : `Higher means more ${measure === "co2" ? "CO2" : "forest lost"}.`;
+      : `Higher means that ${measure === "co2" ? "more was emitted" : "more was lost"} in that ` +
+        "year.";
     return `${period[0].toUpperCase()}${period.slice(1)}, ${amount}. ${howToRead}`;
   }
 
-  function growthExplanation(values, chosenYear, name, what) {
+  function growthExplanation(values, chosenYear, name, measure) {
+    const what = `average yearly ${measures[measure].growth}`;
     const i = Math.max(chosenYear, firstPace);
     const [now, before] = [yearsNow(i), yearsBefore(i)];
     if (values[i] === null) {
-      return `From ${before}, the ${what} in ${name} was almost zero, so ${now} cannot be ` +
-        "compared with it.";
+      return `From ${before}, the ${what} in ${name} was less than 1 ` +
+        `${measure === "co2" ? "tonne" : "hectare"}, which is too little to compare ${now} with.`;
     }
     const size = Math.round(Math.abs(values[i])).toLocaleString("en");
     const change = size === "0"
@@ -1393,7 +1223,7 @@ window.addEventListener("load", () => {
   const concessionColours =
     [[0, "0"], [100, "100"], [1000, "1k"], [5000, "5k"], [20000, "20k hectares or more"]];
 
-  find("#concessions-key").innerHTML = colourKey(concessionColours);
+  find("#concessions-key").innerHTML = colourKey(concessionColours, blues);
 
   // A province has the concessions that lie mostly in it, a kabupaten all that have land there
   const concessionsOf = (place) => concessions.filter((concession) =>
@@ -1402,7 +1232,7 @@ window.addEventListener("load", () => {
 
   const lastSpan = concessionYears.at(-1);
   const spanName = (span) => span === "all" ? `${concessionYears[0]} to ${lastSpan}` : span;
-  const concessionsTitle = (span) => `Hectares lost to pulpwood, ${spanName(span)}`;
+  const concessionsTitle = (span) => `Hectares converted to pulpwood, ${spanName(span)}`;
   // Hectares in the chosen year, or in all years together
   const totalOf = (concession, span = chosen.span) =>
     span === "all" ? concession.total.at(-1) : concession.pulp[concessionYears.indexOf(span)];
@@ -1444,7 +1274,7 @@ window.addEventListener("load", () => {
   function concessionSentence({ place, concession, span }) {
     const inSpan = (item) => totalOf(item, span);
     const when = span === "all" ? `From ${spanName(span)}` : `In ${span}`;
-    const what = "of primary forest were cleared there and planted with trees for paper";
+    const what = "of primary forest there were cleared and converted to pulpwood";
     if (concession) {
       const names = concession.kabupaten.map((id) => byId.get(id).name);
       const lies = names.length > 3
@@ -1459,18 +1289,18 @@ window.addEventListener("load", () => {
     const members = concessionsOf(place);
     const total = sum(members.map(inSpan));
     if (total === 0) {
-      return `${when}, no concession in ${place.name} lost primary forest to pulpwood, ` +
-        "according to this data.";
+      return `${when}, no primary forest was converted to pulpwood in a concession in ` +
+        `${place.name}, according to this data.`;
     }
     const top = highest(members, inSpan);
     if (isKabupaten(place)) {
       const some = members.filter((item) => inSpan(item) > 0).length;
-      return `${when}, primary forest was cleared and planted with trees for paper in ${some} ` +
+      return `${when}, primary forest was cleared and converted to pulpwood in ${some} ` +
         `${some === 1 ? "concession" : "concessions"} with land in ${place.name}. The numbers ` +
         `are for the whole of each concession, also for land outside ${place.name}.`;
     }
     return `${when}, <b>${hectares(total)} hectares</b> of primary forest inside concessions in ` +
-      `${place.name} were cleared and planted with trees for paper. The most was in the ` +
+      `${place.name} were cleared and converted to pulpwood. The most was in the ` +
       `concession of ${escaped(top.name)}: ${hectares(inSpan(top))} hectares, or ` +
       `${percent(outOf(inSpan(top), total))}.`;
   }
@@ -1482,7 +1312,7 @@ window.addEventListener("load", () => {
     const { place, concession } = chosen;
     const isWhole = showsAllConcessions();
     find("#concessions-map-title").textContent = isWhole
-      ? "Each circle is one concession. Larger means more forest lost."
+      ? "Each circle is one concession. Larger means more primary forest converted to pulpwood."
       : "Each area is one concession. Click one to see its numbers.";
     find("#concessions-back").hidden = isWhole;
     find("#concessions-back").textContent =
@@ -1549,7 +1379,7 @@ window.addEventListener("load", () => {
     const { concession } = chosen;
     const shown = concession ? [concession] : members;
     find("#concessions-yearly-title").textContent =
-      `Hectares lost each year: ${concession?.name ?? "all these concessions"}`;
+      `Hectares converted to pulpwood each year: ${concession?.name ?? "all these concessions"}`;
     Plotly.restyle(chart("concessions-yearly"), {
       y: [concessionYears.map((_, k) => sum(shown.map(({ pulp }) => pulp[k])))],
       "marker.color": [concessionYears.map((year) =>
@@ -1567,35 +1397,31 @@ window.addEventListener("load", () => {
     { key: "name", title: "Name", isWord: true, of: (place) => place.name },
     { key: "province", title: "Province", isWord: true, of: (place) => provinceOf(place).name },
     numberColumn("share", "Share lost"),
-    { key: "start", title: "In 2001, ha", of: (place) => place.start, write: hectares },
+    { key: "start", title: "Primary forest in 2001, " +
+      "ha", of: (place) => place.start, write: hectares },
     numberColumn("lost", "Lost, ha"),
     numberColumn("left", "Left, ha"),
-    numberColumn("palm", "Became oil palm"),
-    numberColumn("pulp", "Became pulpwood"),
-    numberColumn("co2", "CO2, million t"),
+    numberColumn("palm", "To oil palm, % of loss"),
+    numberColumn("pulp", "To pulpwood, % of loss (until 2024)"),
+    numberColumn("co2", "CO2-eq, million t"),
     {
-      ...numberColumn("pace", "Change, ha a year"),
+      ...numberColumn("pace", "Change in average loss, ha a year"),
       write: (value, i) => i < firstPace ? "n/a" : plusOrMinus(value),
     },
-    numberColumn("worst", "Worst year"),
+    numberColumn("worst", "Year with most loss"),
   ];
   const sorting = { key: "share", down: true };
+  const table = makeTable({
+    sorting, redraw: () => drawTable(), choose: (place) => choosePlace(place),
+    isChosen: (place) => place === chosen.place,
+  });
 
-  const option = (value, text) => new Option(text, value);
-  const placeOptions = (list) => [...list].sort(byName).map(({ id, name }) => option(id, name));
-  const optionGroup = (label, options) => {
-    const element = document.createElement("optgroup");
-    element.label = label;
-    element.append(...options);
-    return element;
-  };
   find("#where").append(
     option("ID", "All of Indonesia"),
     optionGroup("Islands", islandNames.map((name) => option(name, name))),
     optionGroup("Provinces", placeOptions(provinces)),
   );
 
-  // Each filter with the value that lets everything through
   const filters = { search: "", where: "ID", size: "0", "lost-share": "0", became: "" };
   // Start without the places that lost very little. "Clear filters" shows them too.
   find("#size").value = tooSmall;
@@ -1636,66 +1462,15 @@ window.addEventListener("load", () => {
   function drawTable() {
     followPage();
     const i = years.indexOf(chosen.year);
-    const { of, isWord } = columns.find(({ key }) => key === sorting.key);
-    const found = passFilters(i).sort((a, b) => {
-      const order = isWord ? of(a).localeCompare(of(b)) : of(a, i) - of(b, i);
-      return sorting.down ? -order : order;
-    });
-
-    // Narrow screens have no room for ten columns. They keep the one that is sorted by, and
-    // then these, in this order. dashboard.css hides the others.
-    const order = ["name", "province", sorting.key, "share", "lost", "left", "palm", "pulp"];
-    const kept = [...new Set(order)];
-    const table = find("#table");
-    table.dataset.phone = kept.slice(0, 5).join(" ");
-    table.dataset.narrow = kept.slice(0, 8).join(" ");
-
+    const found = table.sort(passFilters(i), columns, i);
     const period = chosen.year === firstYear
       ? `Losses are for ${firstYear}.`
       : `Losses are added up from ${firstYear} to ${chosen.year}.`;
     find("#found").textContent = found.length === 0
       ? "Nothing fits these filters."
       : `Showing ${found.length} of ${kabupaten.length} kabupaten and kota. ${period}`;
-    const head = document.createElement("thead");
-    head.insertRow().append(...columns.map(columnHeading));
-    const body = document.createElement("tbody");
-    body.append(...found.map((place) => tableRow(place, i)));
-    find("#table").replaceChildren(head, body);
+    table.fill(found, columns, i, ["share", "lost", "left", "palm", "pulp"]);
     drawDots(i, found);
-  }
-
-  function classesOf(key) {
-    const { phone, narrow } = find("#table").dataset;
-    return `column-${key}` + (phone.split(" ").includes(key) ? "" : " not-on-phone") +
-      (narrow.split(" ").includes(key) ? "" : " not-on-narrow");
-  }
-
-  function columnHeading({ key, title, isWord }) {
-    const cell = document.createElement("th");
-    cell.innerHTML = `<button type="button">${title}</button>`;
-    cell.scope = "col";
-    cell.className = classesOf(key);
-    const direction = sorting.down ? "descending" : "ascending";
-    cell.setAttribute("aria-sort", key === sorting.key ? direction : "none");
-    cell.firstChild.addEventListener("click", () => {
-      // Words start at A, numbers start at the highest
-      sorting.down = key === sorting.key ? !sorting.down : !isWord;
-      sorting.key = key;
-      drawTable();
-    });
-    return cell;
-  }
-
-  function tableRow(place, i) {
-    const row = document.createElement("tr");
-    row.setAttribute("aria-selected", place === chosen.place);
-    for (const { key, of, write = String } of columns) {
-      const cell = row.insertCell();
-      cell.className = classesOf(key);
-      cell.textContent = write(of(place, i), i);
-    }
-    row.addEventListener("click", () => choosePlace(place));
-    return row;
   }
 
 
@@ -1714,35 +1489,15 @@ window.addEventListener("load", () => {
 
   // The bar with three menus: what to show, which place, and which year. It stays in sight
   // until the last figure.
-  for (const menu of ["#follow-place", "#compare-place", "#other"]) {
-    find(menu).append(
-      option("ID", "Indonesia"),
-      optionGroup("Provinces", placeOptions(provinces)),
-      ...[...provinces].sort(byName).map((province) => {
-        const title = `Kabupaten and kota in ${province.name}`;
-        const group = optionGroup(title, placeOptions(kabupatenOf(province)));
-        group.dataset.province = province.id;
-        return group;
-      }),
-    );
-  }
+  const putFirst =
+    fillPlaceMenus(["#follow-place", "#compare-place", "#other"], provinces, kabupatenOf);
   find("#measure").append(...Object.entries(measures).map(([key, { name, unit }]) =>
     option(key, unit ? `${name} (${unit})` : name)));
-  const placeGroups = [...find("#follow-place").children].slice(1); // without Indonesia
-  let firstInMenu = "ID";
   function drawFollow() {
     const first = views[chosen.view].first ?? 0;
     find("#follow-view").value = chosen.view;
-    const places = find("#follow-place");
-    // The kabupaten and kota of the chosen province come first, so they are easy to find
-    const province = provinceOf(chosen.place).id;
-    if (province !== firstInMenu) {
-      places.append(...placeGroups); // back in the usual order
-      const own = placeGroups.find((group) => group.dataset.province === province);
-      if (own) places.children[0].after(own);
-      firstInMenu = province;
-    }
-    places.value = chosen.place.id;
+    putFirst(provinceOf(chosen.place).id);
+    find("#follow-place").value = chosen.place.id;
     find("#follow-year").replaceChildren(
       ...years.slice(first).reverse().map((year) => option(year, year)));
     find("#follow-year").value = chosen.year;
@@ -1753,11 +1508,7 @@ window.addEventListener("load", () => {
     find(menu).addEventListener("change", ({ target }) => choosePlace(byId.get(target.value)));
   }
 
-  const lastFigure = find("#dots").closest(".section");
-  addEventListener("scroll", () => {
-    const isOver = lastFigure.getBoundingClientRect().bottom < 120;
-    find("#follow").classList.toggle("follow--off", isOver);
-  }, { passive: true });
+  hideBarAfter(find("#dots").closest(".section"));
 
   // Choosing the same place again goes one step back
   function choosePlace(place) {
@@ -1776,22 +1527,12 @@ window.addEventListener("load", () => {
     draw();
   }
 
-  function onClick(group, choose) {
-    findAll(`[data-${group}]`).forEach((button) =>
-      button.addEventListener("click", () => choose(button.dataset[group])));
-  }
-
   onClick("question", (question) => {
     Object.assign(chosen, question === "start" ? startState : questions[question]().show);
     draw({ hold: false });
     if (question !== "start") showAnswer(question);
   });
-  find("#more").addEventListener("click", ({ target }) => {
-    const isOpen = find("#more-questions").hidden;
-    find("#more-questions").hidden = !isOpen;
-    target.setAttribute("aria-expanded", isOpen);
-    target.textContent = isOpen ? "Fewer questions" : "More questions";
-  });
+  setUpMoreQuestions();
   onClick("level", (level) => {
     chosen.level = level;
     if (level === "province") chosen.place = provinceOf(chosen.place);
@@ -1813,30 +1554,24 @@ window.addEventListener("load", () => {
     draw({ keepAnswer: true });
   });
 
-  map.addEventListener("click", (event) => {
-    const shape = shapeAt(map, ".choroplethlocation", event.clientX, event.clientY);
-    const place = byId.get(shape?.loc); // the id of the place
-    if (!place) return;
+  onShapeClick(find("#map"), ".choroplethlocation", ({ loc }) => {
+    const place = byId.get(loc);
     // On a phone, 514 shapes are too small to tap. The first tap opens the province.
     const isTooFine =
       isKabupaten(place) && provinceOf(chosen.place) === country && map.clientWidth < 700;
     choosePlace(isTooFine ? provinceOf(place) : place);
   });
-  find("#back").addEventListener("click", (event) => {
-    event.stopPropagation(); // the button lies on the map
+  find("#back").addEventListener("click", () => {
     chosen.place = oneStepBack(chosen.place);
     draw();
   });
-  find("#concessions-map").addEventListener("click", ({ clientX, clientY }) => {
-    const map = chart("concessions-map");
-    const shape = shapeAt(map, ".choroplethlocation, .point", clientX, clientY);
-    const circles = map.data.at(-1);
+  onShapeClick(find("#concessions-map"), ".choroplethlocation, .point", ({ loc, i }) => {
+    const circles = chart("concessions-map").data.at(-1);
     // An area knows its id, and a circle only its number in the list
-    const concession = concessionById.get(shape?.loc ?? circles.ids[shape?.i]);
+    const concession = concessionById.get(loc ?? circles.ids[i]);
     if (concession) chooseConcession(concession);
   });
-  find("#concessions-back").addEventListener("click", (event) => {
-    event.stopPropagation();
+  find("#concessions-back").addEventListener("click", () => {
     if (chosen.concession) return chooseConcession(null);
     chosen.place = oneStepBack(chosen.place);
     draw();
@@ -1851,55 +1586,20 @@ window.addEventListener("load", () => {
   chart("yearly-chart").on("plotly_click", ({ points }) => chooseYear(points[0].x));
   chart("dots").on("plotly_click", ({ points }) => choosePlace(dots[points[0].pointIndex]));
 
-  // Dragging the slider passes many years. Draw at most once per frame, so it never lags
-  // behind the finger.
-  let isWaiting = false;
-  find("#year").addEventListener("input", (event) => {
-    chosen.year = Number(event.target.value);
-    find("#year-now").textContent = chosen.year;
-    if (isWaiting) return;
-    isWaiting = true;
-    requestAnimationFrame(() => {
-      isWaiting = false;
-      draw();
-    });
-  });
-
-  for (const id of Object.keys(filters)) {
-    find(`#${id}`).addEventListener("input", () => {
-      drawTable();
-      find(".table-box").scrollTop = 0;
-    });
-  }
-  find("#clear").addEventListener("click", () => {
-    for (const [id, everything] of Object.entries(filters)) find(`#${id}`).value = everything;
-    drawTable();
-  });
+  onSlide(find("#year"), (year) => {
+    chosen.year = year;
+    find("#year-now").textContent = year;
+  }, draw);
+  setUpFilters(filters, drawTable);
 
 
   // --- Code to copy ---
 
-  let codeParts = []; // they stand in a template until someone opens the section
-  let shownCode = "setup";
-
-  function showCode(name) {
-    if (openTemplate("#code")) codeParts = findAll(".code-part");
-    shownCode = name;
-    for (const part of codeParts) part.hidden = part.dataset.part !== name;
-    find("#code-title").textContent = partShown().dataset.title;
-    find("#copy").textContent = "Copy this code";
-    find(".code-box").scrollTop = 0;
-    press("code", name);
-    updateCode();
-  }
-  const partShown = () => codeParts.find((part) => part.dataset.part === shownCode);
-
-  // The lines that start with "my_" get what is chosen on the page
-  function updateCode() {
-    if (codeParts.length === 0) return;
+  // What the lines that start with "my_" get
+  function codeSettings() {
     const { place, other, measure, mode, year, view, level, span } = chosen;
     const [first, last] = span === "all" ? [concessionYears[0], lastSpan] : [span, span];
-    const settings = {
+    return {
       my_first: [first],
       my_last: [last],
       my_place: [`"${place.id}"`, place.name],
@@ -1910,66 +1610,24 @@ window.addEventListener("load", () => {
       my_view: [`"${view}"`],
       my_level: [`"${level}"`],
     };
-    for (const line of partShown().querySelectorAll("code > span")) {
-      const setting = settings[line.textContent.match(/^my_\w+(?= +<-)/)?.[0]];
-      if (!setting) continue;
-      const [value, name] = setting;
-      line.querySelector(".st, .dv").textContent = value;
-      if (name) line.querySelector(".co").textContent = `# ${name}`;
-    }
-    find("#code-note").textContent = codeNote(shownCode, chosen);
   }
 
-  const notes = {
+  // The same in words, for the sentence above the code
+  const codeWords = ({ place, other, measure, mode, year, view, level, span } = chosen) => ({
     clean: "You can skip this. It needs the raw files from Trase, and the clean files are ready.",
-    setup: "Run this once. After that, every figure below works.",
-  };
-  function codeNote(name, { place, other, measure, mode, year, view, level, span }) {
-    if (!(Number(name) > 0)) {
-      return notes[name] ?? "This is how the page itself was made. It does not run on its own.";
-    }
-    const { textContent } = codeParts.find((part) => part.dataset.part === name);
-    const used = [...textContent.matchAll(/^my_(\w+) +<-/gm)].map(([, setting]) => setting);
-    const chosenNow = {
-      place: place.name, other: `compared with ${other.name}`,
-      measure: `"${lineTitle({ measure, mode })}"`, year, view: `"${views[view].title}"`,
-      level: level === "province" ? "provinces" : "kabupaten and kota", first: spanName(span),
-    };
-    const list = used.map((setting) => chosenNow[setting]).filter(Boolean).join(", ");
-    return `Run the setup first. This code then uses what you chose: ${list}.`;
-  }
+    place: place.name, other: `compared with ${other.name}`,
+    measure: `"${lineTitle({ measure, mode })}"`, year, view: `"${views[view].title}"`,
+    level: level === "province" ? "provinces" : "kabupaten and kota", first: spanName(span),
+  });
 
-  findAll(".code-list [data-code]").forEach((button) => button.addEventListener("click", () => {
-    showCode(button.dataset.code);
-    // On a small screen the code is below the list
-    if (matchMedia("(max-width: 1099px)").matches) find(".code-column").scrollIntoView();
-  }));
-  // The small buttons beside the figures also go to the code
-  findAll(".code-link").forEach((button) => button.addEventListener("click", () => {
-    showCode(button.dataset.code);
-    openSection("#code");
-  }));
-  function openSection(id) {
-    find(id).open = true;
-    find(id).scrollIntoView();
-  }
   // A closed section has no width to measure, so make room for its texts when it opens
-  find("#code").addEventListener("toggle", ({ target }) => {
-    if (!target.open) return;
-    if (codeParts.length === 0) showCode(shownCode);
-    reserveCodeRoom();
+  const code = setUpCode({
+    settingsNow: codeSettings,
+    noteFor: (part) => codeNote(part, codeWords()),
+    onOpen: () => reserveCodeRoom(),
   });
-
-  find("#go-cite").addEventListener("click", () => openSection("#cite"));
-  findAll(".copy-citation").forEach((button) => button.addEventListener("click", async () => {
-    const citation = button.closest(".label").nextElementSibling;
-    await navigator.clipboard.writeText(citation.textContent.trim());
-    button.textContent = "Copied";
-  }));
-  find("#copy").addEventListener("click", async () => {
-    await navigator.clipboard.writeText(partShown().querySelector("code").textContent);
-    find("#copy").textContent = "Copied";
-  });
+  setUpCiting();
+  setUpSharing();
 
 
   // --- Page address ---
@@ -1986,32 +1644,14 @@ window.addEventListener("load", () => {
     return new URLSearchParams(address).toString();
   }
 
-  function saveInAddress() {
-    const address = addressOf(chosen);
-    const isStart = address === startAddress;
-    history.replaceState(null, "", isStart ? location.pathname + location.search : `#${address}`);
-  }
-
-  // A phone opens its own share menu, and a computer copies the link
-  find("#share").addEventListener("click", async ({ target }) => {
-    const title = find(".dashboard header h1").textContent;
-    const url = location.href;
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-      navigator.share({ title, url }).catch(() => {}); // closed without sharing
-      return;
-    }
-    await navigator.clipboard.writeText(url);
-    target.textContent = "Link copied";
-    setTimeout(() => target.textContent = "Share this page", 2500);
-  });
-
   function openFromAddress() {
     const address = new URLSearchParams(location.hash.slice(1));
     const year = Number(address.get("year"));
-    chosen.place = byId.get(address.get("place")) ?? chosen.place;
-    chosen.other = byId.get(address.get("with")) ?? chosen.other;
-    if (years.includes(year)) chosen.year = year;
-    if (address.get("show") in views) chosen.view = address.get("show");
+    // What the address does not say is as on the first visit, so the Back button works
+    chosen.place = byId.get(address.get("place")) ?? startState.place;
+    chosen.other = byId.get(address.get("with")) ?? startState.other;
+    chosen.year = years.includes(year) ? year : startState.year;
+    chosen.view = Object.hasOwn(views, address.get("show")) ? address.get("show") : startState.view;
     const isProvince = address.get("map") === "province" && !isKabupaten(chosen.place);
     chosen.level = isProvince ? "province" : "kabupaten";
     chosen.concession = concessionById.get(address.get("concession")) ?? null;
@@ -2019,7 +1659,7 @@ window.addEventListener("load", () => {
     chosen.span = concessionYears.includes(span) ? span : "all";
     const [measure, mode] = address.get("line")?.split("-") ?? [];
     Object.assign(chosen, compareAtStart(chosen.view));
-    if (measure in measures && find(`[data-line="${mode}"]`)) {
+    if (Object.hasOwn(measures, measure) && ["each", "total", "growth"].includes(mode)) {
       Object.assign(chosen, { measure, mode });
     }
     followedView = chosen.view;
@@ -2034,11 +1674,7 @@ window.addEventListener("load", () => {
 
   // --- Room for text ---
 
-  // Sentences change with every click. If their boxes changed too, the page would jump. So each
-  // box gets the height of the longest text it can show at this width, and no more than that.
-  // The sentence beside the title, and all texts on a phone or tablet, fit exactly instead,
-  // without empty space. There holdPage() keeps the figures in place.
-  const isStacked = matchMedia("(max-width: 1099px)");
+  // The longest texts each box can show
   const longestFirst = (textOf) =>
     [...kabupaten].sort((a, b) => textOf(b).length - textOf(a).length);
   const longNames = longestFirst((place) => place.name + provinceOf(place).name);
@@ -2047,48 +1683,13 @@ window.addEventListener("load", () => {
   const testPairs = [longPair, longNames.slice(0, 2), [longProvince, country], [country, riau]];
   const longestConcession = highest(concessions, ({ name }) => name.length);
 
-  // Makes one box tall enough for all these texts. `fill` puts a text in a hidden copy of the
-  // box, to measure it.
-  function reserve(selector, texts, fill = (copy, text) => copy.innerHTML = text) {
-    const box = find(selector);
-    if (box.offsetWidth === 0) return; // in a closed section
-    if (isStacked.matches) {
-      box.style.minHeight = "";
-      return;
-    }
-    const copy = box.cloneNode(true);
-    Object.assign(copy.style, {
-      position: "absolute", visibility: "hidden", boxSizing: "border-box",
-      width: `${box.offsetWidth}px`, height: "auto", minHeight: 0,
-    });
-    box.parentElement.append(copy);
-    const longest = [...texts].sort((a, b) => String(b).length - String(a).length).slice(0, 12);
-    const heights = longest.map((text) => {
-      fill(copy, text);
-      return copy.getBoundingClientRect().height;
-    });
-    copy.remove();
-    box.style.minHeight = `${Math.ceil(Math.max(...heights))}px`;
-  }
-
-  // The same for the title of a figure, where the text is only a part of the line
-  function reserveTitle(id, titles, keys) {
-    const line = find(`#${id}`).closest(".label");
-    line.id ||= `${id}-line`;
-    reserve(`#${line.id}`, titles.map((title, k) => [title, keys?.[k] ?? ""]), (copy, text) => {
-      copy.querySelector(`#${id}`).innerHTML = text[0];
-      const key = copy.querySelector(".chart-key");
-      if (key) key.innerHTML = text[1];
-    });
-  }
-
   function reserveRoom() {
     const allViews = Object.values(views);
-    reserve("#explain", allViews.map((view) => explanation(view, end)));
+    reserve("#explain", allViews.map((view) => explanation(view, end, country)));
     reserveTitle("map-title", allViews.map((view) => titleBy(view, end)));
     reserveTitle("ranking-title",
       allViews.map((view) => view.rankingTitle?.(end) ?? titleBy(view, end)));
-    reserveTitle("tiny-title", [`The number under each map is for ${longNames[0].name}.`]);
+    reserveTitle("tiny-title", allViews.map((view) => tinyTitle(view, longNames[0].name)));
     reserveTitle("periods-title", allViews.map(flowTitleOf));
     reserveTitle("yearly-title", allViews.map(({ yearlyTitle }) => yearlyTitle),
       allViews.map((view) => chartKey(yearlyKey(view, country, end).names, blues)));
@@ -2100,9 +1701,9 @@ window.addEventListener("load", () => {
       lineExplanation({ ...line, place, year: lastYear }))));
     reserveTitle("concessions-title", [concessionsTitle("all")]);
     reserveTitle("concessions-yearly-title",
-      [`Hectares lost each year: ${longestConcession.name}`]);
+      [`Hectares converted to pulpwood each year: ${longestConcession.name}`]);
     reserveTitle("concessions-map-title",
-      ["Each circle is one concession. Larger means more forest lost."]);
+      ["Each circle is one concession. Larger means more primary forest converted to pulpwood."]);
     reserveTitle("found",
       ["Showing 514 of 514 kabupaten and kota. Losses are added up from 2001 to 2025."]);
     reserve(".concession-words", [
@@ -2114,34 +1715,18 @@ window.addEventListener("load", () => {
     reserveCodeRoom();
   }
   function reserveCodeRoom() {
-    if (codeParts.length === 0) return;
+    const parts = code.parts();
+    if (parts.length === 0) return;
     const longest = { ...chosen, place: longNames[0], other: longNames[1], view: "replaced" };
-    reserve("#code-note", codeParts.map(({ dataset }) => codeNote(dataset.part, longest)));
-    reserveTitle("code-title", codeParts.map(({ dataset }) => dataset.title));
+    reserve("#code-note", parts.map((part) => codeNote(part, codeWords(longest))));
+    reserveTitle("code-title", parts.map(({ dataset }) => dataset.title));
   }
 
-  // Charts that fill the height beside another figure. plotly cannot do this on its own here,
-  // because its R package gives a chart a fixed size when the window changes.
-  function fitChart(id) {
-    const plot = chart(id);
-    const { clientWidth: width, clientHeight: height } = plot;
-    if (width === 0 || plot.layout.width === width && plot.layout.height === height) return;
-    Plotly.relayout(plot, { width, height });
-  }
-  for (const id of ["compare-chart", "dots"]) {
-    new ResizeObserver(() => fitChart(id)).observe(chart(id));
-  }
-
-  let resizing;
-  let lastWidth = innerWidth;
-  addEventListener("resize", () => {
-    if (innerWidth === lastWidth) return; // on a phone, only the address bar went away
-    lastWidth = innerWidth;
-    clearTimeout(resizing);
-    resizing = setTimeout(() => {
-      reserveRoom();
-      draw({ keepAnswer: true, hold: false });
-    }, 150);
+  turnYearLabels(["yearly-chart", "concessions-yearly", "compare-chart"]);
+  keepFitting(["compare-chart", "dots"]);
+  onNewWidth(() => {
+    reserveRoom();
+    draw({ keepAnswer: true, hold: false });
   });
 
   openFromAddress();

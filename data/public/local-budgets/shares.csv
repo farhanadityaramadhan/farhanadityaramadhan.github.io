@@ -1,0 +1,11 @@
+kind,name,regions,article
+Tax,"Land tax of plantations, forests, mines",100,113
+Tax,Income tax of individuals,20,112
+Tax,Excise (cukai) on tobacco,3,114
+Tax,VAT,0,not listed in 111
+Tax,Income tax of companies,0,not listed in 111
+"Natural resources, not tax",Mining royalties and fees,80,116
+"Natural resources, not tax","Forest fees, geothermal, fisheries",80,"115, 118, and 119"
+"Natural resources, not tax",Reforestation fund,40,115
+"Natural resources, not tax","Gas, after tax and levies",30.5,117
+"Natural resources, not tax","Oil, after tax and levies",15.5,117

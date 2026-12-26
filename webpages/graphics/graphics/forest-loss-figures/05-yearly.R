@@ -10,17 +10,17 @@ layers <- switch(
   my_view,
   share = transmute(place, year, Lost = share_of(loss, start)),
   left  = transmute(place, year, Left = left),
-  palm  = transmute(place, year, `Oil palm` = palm_ha),
+  palm  = transmute(place, year, `Industrial oil palm` = palm_ha),
   pulp  = transmute(place, year, Pulpwood = pulp_ha),
   co2   = transmute(
     place, year, `Clearing land` = clearing / 1e6, `Drained peat` = peat / 1e6,
-    `Peat fires` = fires / 1e6 # not known for a kabupaten
+    `Peat fires` = fires / 1e6 # only for Indonesia and provinces, 2015 to 2024
   ),
   pace  = ,
   worst = transmute(place, year, Lost = loss),
-  transmute( # hectares lost, and what replaced the forest
-    place, year, `Oil palm` = palm_ha, Pulpwood = replace_na(pulp_ha, 0),
-    `Other or unknown` = pmax(0, loss - `Oil palm` - Pulpwood)
+  transmute( # hectares lost, and what they were converted to
+    place, year, `Industrial oil palm` = palm_ha, Pulpwood = replace_na(pulp_ha, 0),
+    `Other or unknown (in 2025 also pulpwood)` = pmax(0, loss - `Industrial oil palm` - Pulpwood)
   )
 ) |>
   pivot_longer(-year, names_to = "part", values_to = "value", values_drop_na = TRUE) |>
@@ -50,5 +50,5 @@ ggplot(layers, aes(year, value, fill = part)) +
   scale_y_continuous(labels = scales::label_comma()) +
   labs(
     title = paste("Year by year in", place$name[1]),
-    x = NULL, y = switch(my_view, share = "Percent", co2 = "Million tonnes", "Hectares")
+    x = NULL, y = switch(my_view, share = "Percent", co2 = "Million tonnes of CO2-equivalent", "Hectares")
   )

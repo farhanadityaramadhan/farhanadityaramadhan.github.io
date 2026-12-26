@@ -31,7 +31,7 @@ map <- ggplot() +
   blue_scale +
   coord_quickmap() +
   theme_map +
-  labs(title = paste("Hectares of forest lost to pulpwood,", my_first, "to", my_last))
+  labs(title = paste("Hectares of primary forest converted to pulpwood,", my_first, "to", my_last))
 
 if (my_place == "ID") {
   # Seen from far away a concession is only a dot, so draw circles

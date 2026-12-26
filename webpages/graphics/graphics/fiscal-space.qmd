@@ -1,12 +1,1383 @@
 ---
-title: "Fiscal Space Explorer"
-subtitle: "Government revenue, spending, and deficit across Indonesian provinces"
-date: 2025-05-01
-categories: [Public Finance, Interactive, lang:Indonesian]
-description: "An interactive comparison of provincial fiscal capacity (own-source revenue, transfer dependence, and fiscal deficit) using DJPK data."
+title: "Local Government Budgets in Indonesia"
+subtitle: "What provinces, kabupaten, and kota received and spent, 2008-2025 (realised APBD)"
+date: 2026-12-25
+categories: [Public Finance, Interactive, lang:English]
+description: "Realised revenue, spending, and financing of every province, kabupaten, and kota in Indonesia, 2008 to 2025, from the files of the Ministry of Finance. Go from the whole country down to every row of the budget of one kabupaten."
+# What a shared link shows
+open-graph: &shared-link
+  title: "Local Government Budgets in Indonesia"
+  description: "Interactive maps and charts of the realised revenue and spending of every province, kabupaten, and kota, 2008 to 2025."
+  image: /images/share/local-budgets.png
+twitter-card: *shared-link
+engine: knitr
+page-layout: custom
+body-classes: "page-dashboard"
+resources: fiscal-space.js
 format:
   html:
     toc: false
+    anchor-sections: false
+    css: [/src/dashboard.css, fiscal-space.css]
 ---
 
-Placeholder: replace with your Shiny or Observable embed.
+```{r}
+#| label: prepare
+#| include: false
+source("src/dashboard.R")
+
+read_data <- function(name, folder = "local-budgets") {
+  read_csv(paste0("data/public/", folder, "/", name, ".csv"), show_col_types = FALSE)
+}
+budgets  <- read_data("budgets")  # every government alone, in million rupiah
+combined <- read_data("combined") # Indonesia and the provinces, with all their governments
+purposes <- read_data("purposes")
+numbers  <- read_data("numbers")  # the name of every row, and where its colours begin
+problems <- read_data("problems")
+moved    <- read_data("moved")    # amounts that stood in the wrong row
+prices   <- read_data("prices")
+boxes    <- read_data("province_boxes", "forest-loss")
+areas    <- read_data("districts", "forest-loss") |>
+  distinct(id, province = province_id, name = district)
+provinces <- read_data("provinces", "forest-loss") |> distinct(id, name = province, island)
+years    <- sort(unique(budgets$year))
+
+# The page starts with these groups of rows. All other rows come from rows.json.
+sum_of <- function(data, ...) rowSums(select(data, ...), na.rm = TRUE)
+add_groups <- function(data) {
+  purpose <- filter(numbers, part == "purpose")$key
+  data |>
+    mutate(
+      own     = sum_of(data, taxes, fees, companies, other_own),
+      central = sum_of(data, centre, shared_revenue, general_grant, special_grant, autonomy),
+      regions = sum_of(data, from_regions, region_share, region_aid),
+      others  = sum_of(data, grants_received, emergency_aid, other_income),
+      passed  = sum_of(data, share_passed_on, aid_passed_on),
+      help    = sum_of(data, grants, social, subsidies),
+      rest    = sum_of(data, interest, unexpected, other_spending),
+      across(c(own, central, regions, others), \(x) if_else(is.na(taxes), NA, x)),
+      across(c(passed, help, rest), \(x) if_else(is.na(staff), NA, x)),
+      # These two are a share of all spending by purpose
+      across(c(education, health), \(x) 100 * x / sum_of(data, all_of(purpose)))
+    )
+}
+kabupaten <- budgets |>
+  inner_join(areas, by = "id") |>
+  left_join(purposes, by = c("year", "id")) |>
+  add_groups()
+# The provincial governments alone, without their kabupaten and kota
+governments <- budgets |>
+  inner_join(provinces, by = "id") |>
+  left_join(purposes, by = c("year", "id")) |>
+  add_groups()
+together <- combined |>
+  left_join(select(provinces, id, name), by = "id") |>
+  mutate(name = if_else(id == "ID", "Indonesia", name)) |>
+  add_groups()
+indonesia <- filter(together, id == "ID")
+# The seven island groups, such as "island-jawa"
+islands <- distinct(provinces, name = island) |>
+  mutate(id = paste0("island-", str_replace_all(str_to_lower(name), " ", "-")))
+
+# Which places have no usable numbers in a year, although they have a budget. This is said beside
+# the numbers of their province and of Indonesia.
+gaps <- budgets |>
+  left_join(purposes, by = c("year", "id")) |>
+  transmute(
+    id, year, income = !is.na(taxes), spending = !is.na(staff), purpose = !is.na(education),
+    left = !is.na(left_before)
+  ) |>
+  complete(id, year = years) |>
+  mutate(across(c(income, spending, purpose, left), \(x) replace_na(x, FALSE))) |>
+  mutate(first = min(year[income | spending]), .by = id) |>
+  # In its first years, a kabupaten can also be missing because its numbers were wrong
+  mutate(first = pmin(first, coalesce(problems$year[match(id, problems$id)], first))) |>
+  filter(year >= first) |>
+  pivot_longer(c(income, spending, purpose, left), names_to = "side", values_to = "is_known") |>
+  filter(!is_known, side != "purpose" | between(year, 2010, 2024)) |>
+  left_join(areas, by = "id") |>
+  left_join(select(provinces, id, province_name = name), by = "id") |>
+  transmute(
+    province = coalesce(province, id), year, side,
+    name = coalesce(name, paste("the provincial government of", province_name))
+  )
+
+# A colour for each part of the revenue. The limits are for the share of own revenue (PAD).
+limits <- c(0, 5, 10, 20, 40)
+year_axis <- axis_of_years(years)
+in_2025 <- function(amount, year) amount / prices$index[match(year, prices$year)] * 100
+```
+
+```{=html}
+<!-- These start early: the bold letters of the first sentence, and what the map needs first -->
+<link rel="preload" href="/fonts/SourceSansPro-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/data/public/forest-loss/kabupaten.geojson" as="fetch" crossorigin>
+<!-- plotly always downloads a world map from its own website. This empty one stops that. -->
+<script>window.PlotlyGeoAssets = { topojson: { world_110m: {} } };</script>
+
+<main class="dashboard">
+<header class="row row--1-2">
+  <div>
+    <h1>Local Government Budgets in Indonesia</h1>
+    <button type="button" id="go-cite" class="text-button">Cite this page</button>
+    <button type="button" id="share" class="text-button">Share this page</button>
+  </div>
+```
+
+```{r}
+#| label: opening
+#| echo: false
+#| output: asis
+# The first sentence is in the page itself, so it can be read before the charts have loaded.
+# fiscal-space.js writes the same sentence again (`sentences.own`), so change both together.
+latest  <- filter(indonesia, year == max(years))
+revenue <- sum(select(latest, own, central, regions, others))
+missing <- nrow(filter(gaps, side == "income", year == max(years)))
+cat(sep = "",
+  '<p id="reading" class="reading" aria-live="polite">In <b>', max(years), "</b>, <b>all local ",
+  "governments in Indonesia together</b> had revenue of <b>Rp ",
+  format(round(revenue / 1e6), big.mark = ","), " trillion</b>. Of every Rp 100, <b>Rp ",
+  round(100 * latest$own / revenue), "</b> was own revenue (PAD), such as local taxes and fees, ",
+  "and <b>Rp ", round(100 * latest$central / revenue), "</b> was transferred by the central ",
+  "government. This is without ", missing, " local governments that have no usable numbers for ",
+  max(years), ".</p>"
+)
+```
+
+```{=html}
+</header>
+<!-- A link to another place or year starts with its own sentence, not with this one -->
+<script>if (location.hash) document.getElementById("reading").textContent = "";</script>
+```
+
+```{=html}
+<section class="questions">
+<h2>Start with a question</h2>
+<button type="button" data-question="start">How much is own revenue (PAD)?</button>
+<button type="button" data-question="largest">Which regions have the largest budgets?</button>
+<button type="button" data-question="money">Where does the money go?</button>
+<button type="button" id="more" aria-expanded="false" aria-controls="more-questions">More questions</button>
+<div id="more-questions" hidden>
+<button type="button" data-question="depend">Who gets the most central transfers?</button>
+<button type="button" data-question="grow">Has own revenue (PAD) grown?</button>
+<button type="button" data-question="schools">How much goes to education?</button>
+<button type="button" data-question="villages">How much is transferred to villages?</button>
+<button type="button" data-question="built">What is capital spending used for?</button>
+<button type="button" data-question="left">How large is the surplus (SiLPA)?</button>
+<button type="button" data-question="borrow">Do local governments borrow?</button>
+</div>
+</section>
+
+<div class="follow" id="follow" role="group" aria-label="Change all figures">
+<div class="follow-item"><span>1. What</span>
+<button type="button" id="follow-view" class="opens-box" aria-haspopup="dialog"><span id="follow-name"></span> <span class="all-choices">All choices</span></button></div>
+<div class="follow-item"><span>2. Where</span>
+<button type="button" id="follow-place" class="opens-box" aria-haspopup="dialog"><span id="follow-place-name"></span> <span class="all-choices">All places</span></button></div>
+<div class="follow-item follow-when"><label>3. When <select id="follow-year"></select></label>
+<div class="levels price-switch" role="group" aria-label="Amounts">
+<button type="button" data-prices="real" title="Constant prices: old amounts are raised with the consumer price index of BPS, so that years can be compared">2025 prices</button>
+<button type="button" data-prices="nominal" title="The amounts as they stand in the data of the ministry">Nominal</button>
+</div></div>
+</div>
+
+<!-- Every number the page can show, in one list. fiscal-space.js fills it. -->
+<dialog id="choices" class="choices-box" aria-labelledby="choices-title">
+<div class="choices-top">
+<h2 id="choices-title">What do you want to see?</h2>
+<label>Find <input type="search" id="choices-search" placeholder="Such as roads, pajak, or teachers"></label>
+<button type="button" id="choices-close" class="text-button">Close</button>
+</div>
+<div id="choices-lists" class="choices-lists"></div>
+<p id="choices-about" class="choices-about"></p>
+</dialog>
+
+<!-- Every place: Indonesia, islands, provinces, provincial governments, kabupaten, and kota -->
+<dialog id="places" class="choices-box" aria-labelledby="places-title">
+<div class="choices-top">
+<h2 id="places-title">Where do you want to look?</h2>
+<label>Find <input type="search" id="places-search" placeholder="Such as Sintang or Jawa Barat"></label>
+<button type="button" id="places-close" class="text-button">Close</button>
+</div>
+<div id="places-lists" class="choices-lists places-lists"></div>
+<div id="places-found" class="choices-lists places-found" hidden></div>
+<div id="places-near" class="places-near"></div>
+</dialog>
+
+<div class="row row--2-1 stage">
+<div>
+<p class="label"><button type="button" class="text-button code-link" data-code="1">R code</button> <span class="figure">Figure 1.</span> <span id="map-title"></span> <span class="quiet">Click a place to look closer.</span></p>
+<div id="map" class="map">
+```
+
+```{r}
+#| label: map
+#| echo: false
+# The six parts of Jakarta have no budget of their own, so they are in `areas` but not in the data
+start <- areas |>
+  left_join(filter(kabupaten, year == max(years)), by = c("id", "name")) |>
+  mutate(share = 100 * own / (own + central + regions + others))
+plot_ly(
+  start,
+  type = "choropleth",
+  geojson = "/data/public/forest-loss/kabupaten.geojson",
+  locations = ~id,
+  z = ~coalesce(findInterval(share, limits), 0),
+  zmin = -0.5, # grey is 0, and the blues are 1 to 5
+  zmax = 5.5,
+  text = ~name,
+  hoverinfo = "text",
+  colorscale = six_colours,
+  marker = list(line = list(color = "white", width = 0.4)),
+  showscale = FALSE
+) |>
+  plain_map()
+```
+
+```{=html}
+<button type="button" id="back" class="map-back" hidden></button>
+<svg id="map-marks" class="map-marks" aria-hidden="true"></svg>
+<div id="unit-choice" class="levels unit-choice" role="group" aria-label="What the map shows">
+<button type="button" data-unit="percent">Percent</button>
+<button type="button" data-unit="rupiah">Rupiah</button>
+</div>
+<div class="key" id="key"></div>
+</div>
+<div class="level-row">
+<p id="level-note" class="quiet level-note"></p>
+<div class="levels area-buttons" role="group" aria-label="Areas on the map">
+<button type="button" data-level="island">Islands</button>
+<button type="button" data-level="province">Whole provinces</button>
+<button type="button" data-level="government">Provincial governments only</button>
+<button type="button" data-level="kabupaten">Kabupaten and kota</button>
+</div>
+</div>
+```
+
+```{r}
+#| label: slider
+#| echo: false
+tags$div(
+  class = "year-slider",
+  tags$label(`for` = "year", "Year ", tags$b(id = "year-now")),
+  tags$input(type = "range", id = "year", min = min(years), max = max(years), value = max(years))
+)
+```
+
+```{=html}
+<p id="explain" class="explain"></p>
+</div>
+<div class="beside">
+<div class="fill">
+<h2 class="label"><button type="button" class="text-button code-link" data-code="2">R code</button> <span class="figure">Figure 2.</span> <span id="ranking-title"></span></h2>
+<div id="ranking-group" class="ranking-group" role="group" aria-label="How to list the places">
+<button type="button" data-group="none">One list</button>
+<button type="button" data-group="island">By island</button>
+<button type="button" data-marks="true" aria-pressed="false">Top 10 on the map</button>
+</div>
+<div id="ranking" class="ranking" tabindex="0" aria-labelledby="ranking-title"></div>
+</div>
+</div>
+</div>
+
+<section class="section" id="hundred">
+<h2>Every Rp 100 of revenue and spending <span class="place-name may-wrap"></span></h2>
+<p class="label"><button type="button" class="text-button code-link" data-code="3">R code</button> <span class="figure">Figure 3.</span> <span id="hundred-title"></span> <span class="quiet">Click a part to see it on the map.</span></p>
+<h3>Revenue: where it came from</h3>
+<div id="from" class="pieces"></div>
+<p id="from-small" class="quiet pieces-note"></p>
+<h3>Spending: what it was paid for</h3>
+<div id="to" class="pieces"></div>
+<p id="to-small" class="quiet pieces-note"></p>
+<p id="hundred-note" class="quiet"></p>
+</section>
+
+<section class="section">
+<h2>Every row of the budget</h2>
+<p class="label"><button type="button" class="text-button code-link" data-code="4">R code</button> <span class="figure">Figure 4.</span> <span id="rows-title"></span> <span class="quiet"><span id="rows-hint"></span> <button type="button" id="to-map" class="text-button" hidden>Go to the map ↑</button></span></p>
+<p id="rows-reading" class="quiet note"></p>
+<div id="rows" class="rows" tabindex="0" aria-label="Rows of the budget">Loading the rows</div>
+</section>
+
+<section class="section">
+<h2>Every year <span class="place-name may-wrap"></span></h2>
+<p class="label tiny-title"><button type="button" class="text-button code-link" data-code="5">R code</button> <span class="figure">Figure 5.</span> One map for every year. Click one. <span id="tiny-title" class="quiet"></span></p>
+```
+
+```{r}
+#| label: tiny-maps
+#| echo: false
+tags$div(class = "tiny-maps tiny-maps--nine", map(years, tiny_map))
+```
+
+```{=html}
+<div class="row row--2-1 stage">
+<div class="beside">
+<div class="fill">
+<p class="label"><button type="button" class="text-button code-link" data-code="6">R code</button> <span class="figure">Figure 6.</span> <span id="yearly-title"></span></p>
+<p id="yearly-key" class="chart-key key-below"></p>
+<div id="yearly-chart" class="chart">
+```
+
+```{r}
+#| label: yearly-chart
+#| echo: false
+# Two layers: what the map shows, and all other revenue or spending
+indonesia |>
+  transmute(
+    year, own = in_2025(own, year) / 1e6,
+    rest = in_2025(central + regions + others, year) / 1e6
+  ) |>
+  plot_ly(x = ~year) |>
+  add_bars(y = ~own, name = "Own revenue (PAD)", marker = list(color = blues[4])) |>
+  add_bars(y = ~rest, name = "All other revenue", marker = list(color = blues[1])) |>
+  plain_chart(
+    year_axis, plain_axis(nticks = 5, rangemode = "tozero"),
+    barmode = "stack", bargap = 0.25, hovermode = "x unified"
+  )
+```
+
+```{=html}
+</div>
+</div>
+</div>
+<div>
+<p class="label"><button type="button" class="text-button code-link" data-code="7">R code</button> <span class="figure">Figure 7.</span> <span id="change-title"></span> <span id="change-note" class="quiet"></span></p>
+<table id="change" class="compare change tight"></table>
+</div>
+</div>
+</section>
+
+<section class="section">
+<h2>Capital spending, surplus, and loans <span class="place-name may-wrap"></span></h2>
+<div class="row row--halves">
+<div>
+<p class="label"><button type="button" class="text-button code-link" data-code="8">R code</button> <span class="figure">Figure 8.</span> Capital spending each year, by kind of asset <span id="built-unit" class="quiet"></span></p>
+<p id="built-key" class="chart-key key-below"></p>
+<div id="built-chart" class="chart">
+```
+
+```{r}
+#| label: built-chart
+#| echo: false
+# From 2011 to 2021 the files only have the total, which gets grey bars. fiscal-space.js fills in
+# the numbers of the chosen place.
+asset_colours <- c(
+  "Roads, irrigation, networks" = blues[5], "Buildings and structures" = blues[4],
+  "Equipment and machinery" = blues[3], "Land" = blues[2], "Other" = blues[1],
+  "Kind of asset not in the data" = "#c9cdd1"
+)
+bars_for <- function(colours, ...) {
+  reduce2(
+    names(colours), colours, .init = plot_ly(x = years),
+    \(plot, name, colour) add_bars(plot, y = 0, name = name, marker = list(color = colour))
+  ) |>
+    plain_chart(
+      year_axis, plain_axis(nticks = 5, rangemode = "tozero"), hovermode = "x unified", ...
+    )
+}
+bars_for(asset_colours, barmode = "stack", bargap = 0.25)
+```
+
+```{=html}
+</div>
+<p id="built-explain" class="explain"></p>
+</div>
+<div>
+<p class="label"><button type="button" class="text-button code-link" data-code="9">R code</button> <span class="figure">Figure 9.</span> Surplus carried over, loans received, and debt repaid each year <span id="left-unit" class="quiet"></span></p>
+<p id="left-key" class="chart-key key-below"></p>
+<div id="left-chart" class="chart">
+```
+
+```{r}
+#| label: left-chart
+#| echo: false
+saved_colours <- c(
+  "Surplus carried over (SiLPA)" = blues[2], "Loans received" = blues[5],
+  "Debt principal repaid" = blues[4]
+)
+bars_for(saved_colours, barmode = "group", bargap = 0.2)
+```
+
+```{=html}
+</div>
+<p id="left-explain" class="explain"></p>
+</div>
+</div>
+</section>
+
+<section class="section">
+<h2>Compare two places</h2>
+<div class="row row--1-2 row--level">
+<div>
+<div class="choices">
+<label>Compare <select id="compare-place"></select></label>
+<label>with <select id="other"></select></label>
+</div>
+<p class="label"><button type="button" class="text-button code-link" data-code="10">R code</button> <span class="figure">Figure 10.</span> Both places in numbers</p>
+<table id="compare" class="compare tight"></table>
+</div>
+<div class="beside">
+<div class="fill">
+<div class="choices">
+<label>What to compare <select id="measure"></select></label>
+<div class="levels" role="group" aria-label="How to compare">
+<span>Show it as</span>
+<button type="button" data-line="each">Each year</button>
+<button type="button" data-line="total">Added up</button>
+<button type="button" data-line="growth">Change</button>
+</div>
+</div>
+<p class="label"><button type="button" class="text-button code-link" data-code="11">R code</button> <span class="figure">Figure 11.</span> <span id="compare-title"></span> <span id="compare-key" class="chart-key may-wrap"></span></p>
+<div id="compare-chart" class="chart">
+```
+
+```{r}
+#| label: compare-chart
+#| echo: false
+# Starts with Indonesia and DKI Jakarta
+line_of <- function(plot, place, colour) {
+  data <- together |>
+    filter(id == place) |>
+    mutate(share = 100 * own / (own + central + regions + others))
+  add_trace(
+    plot, data = data, x = ~year, y = ~share, type = "scatter", mode = "lines+markers",
+    name = data$name[1], line = list(color = colour, width = 3),
+    marker = list(color = colour, size = 6)
+  )
+}
+plot_ly() |>
+  line_of("ID", blues[5]) |>
+  line_of("ID-31", blues[3]) |>
+  plain_chart(
+    year_axis, plain_axis(nticks = 6, rangemode = "tozero"), hovermode = "x unified"
+  )
+```
+
+```{=html}
+</div>
+<p id="compare-explain" class="quiet note"></p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="section">
+<h2>Every kabupaten and kota</h2>
+```
+
+```{r}
+#| label: filters
+#| echo: false
+tags$div(
+  class = "choices filters",
+  tags$label("Name", tags$input(type = "search", id = "search", placeholder = "Such as Berau")),
+  tags$label("Where", tags$select(id = "where")),
+  filter_menu("kind", "Kind", c("Both" = "", "Only kabupaten" = "kabupaten", "Only kota" = "kota")),
+  filter_menu("size", "All revenue", c(
+    "Any" = "", "Less than Rp 1 trillion" = "0-1", "Rp 1 to 2 trillion" = "1-2",
+    "Rp 2 to 4 trillion" = "2-4", "Rp 4 trillion or more" = "4-"
+  )),
+  filter_menu("own-share", "Own revenue (PAD)", c(
+    "Any" = "", "Less than 5%" = "0-5", "5% to 10%" = "5-10", "10% to 20%" = "10-20",
+    "20% to 40%" = "20-40", "40% or more" = "40-"
+  )),
+  tags$button(type = "button", id = "clear", class = "text-button", "Clear filters")
+)
+```
+
+```{=html}
+<p class="label"><button type="button" class="text-button code-link" data-code="12">R code</button> <span class="figure">Figure 12.</span> <span id="found" aria-live="polite"></span></p>
+<p class="quiet note">Click a column title to sort. Click a row to see that place on the map.</p>
+<div class="table-box" tabindex="0" aria-label="Kabupaten and kota">
+<table id="table" class="table-all"></table>
+</div>
+<p class="quiet note">Own revenue, central transfers, and money from other local governments are shares of all revenue. Personnel to health are shares of all spending. SiLPA is compared with revenue, but is not a part of it.</p>
+</section>
+
+<section class="section" id="taxes">
+<h2>How much do the regions get, compared with all tax?</h2>
+```
+
+```{r}
+#| label: taxes
+#| echo: false
+# About all of Indonesia in 2024, so nothing here changes with the menus. Blue is money of the
+# central government, navy of the local governments, the same as in Figure 3.
+taxes     <- read_data("taxes") # in trillion rupiah
+total     <- function(which) sum(filter(taxes, part == which)$trillion)
+local_tax <- filter(indonesia, year == 2024)$taxes / 1e6
+all_tax   <- total("tax") + local_tax
+of_100    <- function(amount) 100 * amount / all_tax
+number    <- function(amount) format(round(amount), big.mark = ",")
+# Rp 100 of tax: local tax, central tax that is transferred, and the rest of central tax
+local <- round(of_100(local_tax))
+sent  <- round(of_100(total("transfer")))
+rest  <- 100 - local - sent
+
+# The line above a figure
+label <- function(figure, ..., class = "label") {
+  tags$p(
+    class = class,
+    tags$button(
+      type = "button", class = "text-button code-link", `data-code` = figure, "R code"
+    ),
+    tags$span(class = "figure", paste0("Figure ", figure, ".")), ...
+  )
+}
+
+# A hundred squares, filled from the bottom. A colour means the same in every step: light blue is
+# central tax, blue is the part that is transferred, and navy is local tax.
+colour <- c(central = blues[2], sent = blues[4], local = blues[5], none = "#f1f2f4")
+squares <- function(counts, names) {
+  tags$div(
+    class = "squares", `aria-hidden` = "true",
+    map(rep(colour[names], counts), \(x) tags$i(style = paste0("--colour: ", x)))
+  )
+}
+key_row <- function(count, text, name) {
+  tags$li(tags$i(style = paste0("--colour: ", colour[[name]])), tags$b(count), text)
+}
+step <- function(title, picture, ..., words) {
+  tags$div(
+    class = "tax-step", tags$h3(title), picture, tags$ul(class = "squares-key", ...),
+    tags$p(words)
+  )
+}
+tagList(
+  label(
+    13, "Every Rp 100 of tax that people and companies pay in Indonesia, 2024",
+    tags$span(class = "quiet", "One square is Rp 1.")
+  ),
+  tags$div(
+    class = "tax-steps",
+    step(
+      "1. Central tax and local tax", squares(c(rest + sent, local), c("central", "local")),
+      key_row(100 - local, "Central tax", "central"),
+      key_row(local, "Local tax", "local"),
+      words = paste0("Rp ", 100 - local, " of every Rp 100 is central tax.")
+    ),
+    step(
+      "2. Transfers to the regions", squares(c(rest, sent, local), c("central", "sent", "none")),
+      key_row(rest, "Rest of central tax", "central"),
+      key_row(sent, "Transfers", "sent"),
+      words = paste0("Transfers equal Rp ", sent, " of every Rp 100.")
+    ),
+    step(
+      "3. Both together", squares(c(rest, sent, local), c("central", "sent", "local")),
+      key_row(rest, "Rest of central tax", "central"),
+      key_row(sent, "Transfers", "sent"),
+      key_row(local, "Local tax", "local"),
+      words = tagList(
+        "For regions and villages:",
+        tags$span(
+          class = "one-line", paste0("Rp ", sent, " + Rp ", local, " = Rp ", sent + local, ".")
+        )
+      )
+    )
+  ),
+  tags$p(
+    class = "quiet",
+    paste0(
+      "In 2024 people and companies paid Rp ", number(all_tax), " trillion of tax, and the ",
+      "central government transferred Rp ", number(total("transfer")), " trillion to local ",
+      "governments and villages. That is Rp ", sent, " for every Rp 100 of tax. The central ",
+      "government pays the transfers from tax, from other revenue such as mining royalties, and ",
+      "from loans."
+    )
+  )
+)
+```
+
+```{r}
+#| label: tax-lists
+#| echo: false
+# What is in the 89, the 11, and the 34. The bars have the colours of Figure 13.
+amounts <- function(which, name) {
+  rows <- filter(taxes, part == which) |>
+    arrange(desc(trillion)) |>
+    transmute(name, share = of_100(trillion))
+  tags$div(
+    class = "tax-list", style = paste0("--bar: ", colour[[name]]),
+    pmap(rows, \(name, share) {
+      tags$div(
+        class = "piece", `data-name` = name, `data-share` = round(share, 1),
+        tags$span(name), tags$i(style = paste0("--part: ", round(share, 2))),
+        tags$b(round(share))
+      )
+    })
+  )
+}
+# The files do not divide local tax by kind, so this list has no amounts (UU 1/2022, article 4)
+local_kinds <- tribble(
+  ~name, ~who,
+  "Vehicles", "province",
+  "Vehicle fuel", "province",
+  "Cigarettes", "province",
+  "Surface water", "province",
+  "Land and buildings", "kabupaten, kota",
+  "Property transfers", "kabupaten, kota",
+  "Restaurants, hotels, electricity", "kabupaten, kota"
+)
+what <- function(title, name, words, ...) {
+  tags$div(
+    class = "tax-what",
+    tags$h3(tags$i(style = paste0("--colour: ", colour[[name]])), title),
+    tags$p(class = "quiet", words), ...
+  )
+}
+tagList(
+  label(
+    14, class = "label tax-next",
+    paste0(
+      "What makes up the Rp ", 100 - local, ", the Rp ", local, ", and the Rp ", sent,
+      ", Indonesia, 2024"
+    ),
+    tags$span(class = "quiet", "In rupiah, for every Rp 100 of tax.")
+  ),
+  tags$div(
+    class = "tax-steps",
+    what(
+      paste("Central tax:", 100 - local), "central", "Pajak pusat. Paid to the central government.",
+      amounts("tax", "central")
+    ),
+    what(
+      paste("Local tax:", local), "local", "Pajak daerah. Some examples, and whose tax they are.",
+      tags$div(class = "tax-list tax-kinds", pmap(local_kinds, \(name, who) {
+        tags$div(class = "piece", tags$span(name), tags$small(who))
+      }))
+    ),
+    what(
+      paste("Transferred:", sent), "sent", "Transfer ke daerah. From the central government.",
+      amounts("transfer", "sent")
+    )
+  )
+)
+```
+
+```{r}
+#| label: revenue-sharing
+#| echo: false
+# How the law shares central revenue, what was paid, and the revenue of the chosen place, which
+# fiscal-space.js fills in
+by_law <- function(rows) {
+  pmap(select(rows, name, regions), \(name, regions) {
+    share <- paste0(regions, "%")
+    tags$div(
+      class = "piece", tags$span(name), tags$i(style = paste0("--part: ", share)), tags$b(share)
+    )
+  })
+}
+shares <- read_data("shares")
+
+# A bar with the kinds of revenue sharing. The longest bar is what was paid.
+bar_of <- function(which, title) {
+  parts <- pmap(select(filter(taxes, part == which), name, trillion), \(name, trillion) {
+    tags$span(
+      style = paste0("flex-grow: ", trillion), title = paste0(name, ": Rp ", trillion, " trillion"),
+      if (trillion > 10) tagList(tags$b(sprintf("%.1f", trillion)), name)
+    )
+  })
+  width <- round(100 * total(which) / total("paid"), 1)
+  tags$div(
+    tags$p(tags$b(sprintf("%.1f", total(which))), title),
+    tags$div(class = paste("owed-bar", which), style = paste0("--part: ", width, "%"), parts)
+  )
+}
+
+tags$div(
+  class = "tax-steps tax-next",
+  tags$div(
+    class = "tax-step",
+    label(15, "How much of some central revenues goes to the regions, by law"),
+    tags$div(
+      class = "tax-list tax-shares",
+      map(unique(shares$kind), \(group) {
+        tagList(tags$h4(group), by_law(filter(shares, kind == group)))
+      })
+    ),
+    tags$p(
+      class = "quiet",
+      "For example, of every Rp 100 of income tax that individuals pay, Rp 20 is for the regions",
+      "(UU 1/2022)."
+    )
+  ),
+  tags$div(
+    class = "tax-step",
+    label(
+      16, "Revenue sharing (DBH) paid and not yet paid, all of Indonesia, in trillion rupiah"
+    ),
+    tags$div(
+      class = "tax-owed",
+      bar_of("paid", "Paid in 2024"), bar_of("unpaid", "Not yet paid, 2024 and before")
+    ),
+    tags$p(
+      class = "quiet",
+      "Of the Rp 91.0 trillion from natural resources, Rp 71.1 trillion came from mining royalties",
+      "and fees. Palm oil gave Rp 2.8 trillion. On 31 December 2025, Rp 83.6 trillion was not yet",
+      "paid for 2024 and the years before (PMK 120/2025)."
+    )
+  ),
+  tags$div(
+    class = "tax-step", id = "place-squares",
+    label(17, tags$span(id = "place-squares-title")),
+    tags$div(class = "squares", `aria-hidden` = "true"), tags$ul(class = "squares-key"),
+    tags$p(id = "place-squares-words", class = "quiet")
+  )
+)
+```
+
+```{=html}
+<div class="tax-notes">
+<h3>Notes</h3>
+<dl class="words">
+<div><dt>Central tax (pajak pusat)</dt>
+<dd>People and companies pay these taxes, such as income tax and VAT, to the central government. This money does not go through the budgets (APBD) of local governments.</dd></div>
+<div><dt>Local tax (pajak daerah)</dt>
+<dd>These taxes, such as those on vehicles and buildings, are for the provinces, kabupaten, and kota, which I call the regions here. They are a part of own revenue (PAD). The land tax of plantations, forests, and mines is a central tax.</dd></div>
+<div><dt>Excise (cukai)</dt>
+<dd>A central tax on goods whose use the government wants to limit. Most of it comes from cigarettes and other tobacco. The local tax on cigarettes is a separate tax for the provinces: 10% of the excise, paid on top of it.</dd></div>
+<div><dt>Transfers (transfer ke daerah)</dt>
+<dd>Money that the central government gives to local governments and villages. DAU is meant to make the financial differences between regions smaller, DAK is for activities that the central government sets, and DBH is a share of certain central revenues, such as income tax and mining royalties.</dd></div>
+<div><dt>Revenue sharing (DBH)</dt>
+<dd>The regions get the percentages in Figure 15. Mining royalties are what companies pay the government for the coal and minerals that they take. They are not a tax, so they are not in the Rp 89. VAT has 0% because the law does not list it, but it helps to pay for DAU and DAK. Besides the Rp 83.6 trillion not yet paid, Rp 13.3 trillion was paid too much in other cases. For 2026, the budget law sets DBH at 50% of the revenue that is shared (UU 17/2025). I read this as half of the percentages in Figure 15.</dd></div>
+<div><dt>What is not in these figures</dt>
+<dd>Fees and other own revenue of the regions are not in the Rp 45. What ministries spend in the regions is not in it either. I found no complete table of central tax by province, so I cannot compare what each region paid with what it received.</dd></div>
+</dl>
+</div>
+</section>
+
+<details class="section fold" open>
+<summary><h2>Key terms</h2></summary>
+<dl class="words">
+<div><dt>Local government budget (APBD)</dt>
+<dd>Anggaran Pendapatan dan Belanja Daerah: the yearly financial plan of a local government, set by a local regulation. It has three parts: revenue (pendapatan), spending (belanja), and financing (pembiayaan). This page shows the realised amounts (realisasi): what the governments reported as received and paid, not the plan.</dd></div>
+<div><dt>Kabupaten and kota</dt>
+<dd>The districts and cities below a province. Indonesia has 38 provinces with 514 kabupaten and kota. Of these, 508 have their own budget. The other six are parts of DKI Jakarta, which has one budget for all of them, so the map gives them the same colour.</dd></div>
+<div><dt>Whole province</dt>
+<dd>The budget of the provincial government plus the budgets of all its kabupaten and kota. I count money they pay each other only once. For example, in 2025 the provincial government of Kalimantan Barat had revenue of Rp 6.11 trillion, and its 14 kabupaten and kota Rp 21.51 trillion. But Rp 1.03 trillion of this went from the province to the kabupaten and kota, so it stands in both budgets. Counted once, the whole province had Rp 26.59 trillion.</dd></div>
+<div><dt>Island</dt>
+<dd>All whole provinces on an island or in an island group. The seven groups are Sumatera, Jawa, Kalimantan, Bali and Nusa Tenggara, Sulawesi, Maluku, and Papua. Money that these governments pay each other counts once.</dd></div>
+<div><dt>Provincial government only</dt>
+<dd>One budget: that of the governor and the provincial agencies, such as for provincial roads and, since 2017, upper secondary schools. In the example, this is the Rp 6.11 trillion. The budgets of the kabupaten and kota are not in it.</dd></div>
+<div><dt>Own revenue (Pendapatan Asli Daerah, PAD)</dt>
+<dd>Officially own-source revenue: what a local government raises itself. It has four parts: local taxes, fees for services and permits, dividends from companies it has invested in, and others such as bank interest and fines. Provinces tax, for example, vehicles and vehicle fuel. Kabupaten and kota tax, for example, hotels and restaurants, property transfers since 2011, and land and buildings in towns and villages since 2014 at the latest. Income tax, VAT, and the land tax of plantations and mines are central taxes, so they are not in it. Since 2025 kabupaten and kota get a part of the vehicle taxes directly, as their own tax. Before, the province collected it and paid them a share. So own revenue of 2025 is hard to compare with that of earlier years for one local government.</dd></div>
+<div><dt>Central transfers (Transfer ke Daerah, TKD)</dt>
+<dd>Money from the central budget for local governments: DBH, DAU, DAK, special autonomy funds, funds for Yogyakarta, incentives, and village funds. What ministries spend in a region themselves is not a transfer, and not on this page.</dd></div>
+<div><dt>Revenue sharing (Dana Bagi Hasil, DBH)</dt>
+<dd>A percentage, set by law, of certain revenues of the central government. Under UU 1/2022 regions get 20% of the income tax of individuals, 80% of the fees and royalties from minerals and coal, and, after tax and other levies, 15.5% of oil and 30.5% of gas revenue. This is divided among the province, the kabupaten or kota where the revenue was generated, and others, mostly in the same province. For the income tax of employees, that is where the employer pays it.</dd></div>
+<div><dt>General allocation (Dana Alokasi Umum, DAU)</dt>
+<dd>Central money to even out the financial capacity of regions. The part of a region depends on its fiscal gap: its estimated spending needs minus its potential revenue. Before 2023 a separate part was based on the salaries of civil servants. Now salaries are a part of the needs.</dd></div>
+<div><dt>Special allocation (Dana Alokasi Khusus, DAK)</dt>
+<dd>Central money for activities that the central government sets. Physical DAK pays for facilities, such as roads and school buildings. Non-physical DAK pays for running services. In 2024 the second was larger, mostly for teacher allowances and the running costs of schools (BOS).</dd></div>
+<div><dt>Spending by type and by function</dt>
+<dd>The ministry divides the same spending in two ways. By type: what was paid for, such as personnel or goods. By function: which task of the government it served, such as education or health. Each list adds up to all spending, so never add the two lists up.</dd></div>
+<div><dt>Capital spending (Belanja Modal)</dt>
+<dd>Spending on assets that the government itself uses for more than 12 months: land, equipment and vehicles, buildings, roads, irrigation, and networks. Things that are bought to be given to people are under goods and services.</dd></div>
+<div><dt>Transfers to villages and others (Belanja Transfer)</dt>
+<dd>Payments to villages and to other local governments: percentages of taxes and fees, and financial aid. For a whole province or Indonesia I leave out what these governments paid each other. What is left is mostly for villages since the village funds began in 2015. That is my conclusion, because the data has no row for villages alone.</dd></div>
+<div><dt>Surplus carried over (SiLPA)</dt>
+<dd>Sisa Lebih Perhitungan Anggaran: the amount by which all receipts of a year were higher than all payments, including loans and earlier surpluses. It arises when revenue is higher or spending lower than planned, and also when bills are not paid yet. In the next year it is financing, not revenue, so that the same money does not count as revenue twice.</dd></div>
+<div><dt>Prices of 2025, and nominal</dt>
+<dd>Prices rise, so the same amount buys less each year. The page starts with nominal amounts: as they stand in the data, like the reports of the ministry. This is usual for the budget of one year. To compare years, choose "2025 prices" (constant prices). I raise old amounts with the consumer price index of Statistics Indonesia (BPS), with 2025 = 100. By this index, what cost Rp 100 in 2025 cost about Rp 51 in 2008, on average. It follows what households buy, not what governments buy.</dd></div>
+</dl>
+<details class="names">
+<summary>The official name and the meaning of every row</summary>
+<p class="quiet note">The names in Indonesian are from the files of the ministry. The English names follow Statistics Indonesia (BPS) and the English accounts of the Ministry of Finance where they have a word, and are otherwise my own. The meanings follow PP 12/2019, and Permendagri 13/2006 for rows that ended in 2020.</p>
+```
+
+```{r}
+#| label: official-names
+#| echo: false
+official <- filter(numbers, part != "sum")
+tags$dl(
+  class = "official",
+  pmap(select(official, name, official, about), \(name, official, about) {
+    tags$div(tags$dt(name), tags$dd(tags$i(official)), tags$dd(about))
+  })
+)
+```
+
+```{=html}
+</details>
+</details>
+
+<details class="section fold">
+<summary><h2>How the numbers were made</h2></summary>
+```
+
+```{r}
+#| label: methods
+#| echo: false
+law <- "https://peraturan.bpk.go.id/Details/"
+permen13 <- c("Permendagri 13/2006" = "https://jdih.bpk.go.id/File/Download/89a02243-9b62-4b24-9887-9f6e8638365a/Matriks%20perbandingan%20permendagri%2013-2006.pdf")
+pp12    <- c("PP 12/2019" = paste0(law, "103888/pp-no-12-tahun-2019"))
+uu1     <- c("UU 1/2022" = paste0(law, "195696/uu-no-1-tahun-2022"))
+pp35    <- c("PP 35/2023" = paste0(law, "252130/pp-no-35-tahun-2023"))
+pmk188  <- c("PMK 188/2018" = paste0(law, "113686/pmk-no-188pmk052018"))
+pmk120  <- c("PMK 120/2025" = "https://jdih.kemenkeu.go.id/dok/pmk-120-tahun-2025/summary")
+uu17    <- c("UU 17/2025" = "https://peraturan.go.id/files/uu-no-17-tahun-2025.pdf")
+djp     <- "https://www.pajak.go.id/id/siaran-pers/penerimaan-kanwil-djp-wajib-pajak-besar-2024-kembali-lampaui-target"
+lkpp    <- c("LKPP 2024" = "https://djpb.kemenkeu.go.id/direktorat/apk/images/2025/07/5_LKPP_2024_Bahasa_Inggris.pdf")
+schools <- c("Permendagri 24/2020" = "https://peraturan.go.id/files/bn476-2020.pdf")
+lkpk    <- c("LKPK 2023" = "https://djpb.kemenkeu.go.id/portal/publikasi/data/gfs/LKPK/LKPK_2023.pdf")
+djpk    <- "https://djpk.kemenkeu.go.id/?page_id=316"
+bps     <- "https://www.bps.go.id/id/statistics-table/1/OTA3IzE=/indeks-harga-konsumen--umum-.html"
+
+methods <- tribble(
+  ~number, ~how, ~keep_in_mind, ~sources, ~page,
+  "Revenue, spending, and financing",
+  "The files are from the Ministry of Finance (DJPK), which collects the realised budgets of all local governments. Until 2020 the rows follow Permendagri 13/2006, and since 2021 PP 12/2019 (articles 27 to 82). In 2008 to 2010 some governments used a third format.",
+  "The ministry marks its files of 2008, 2010, and 2021 as provisional. The file of 2024 has no numbers for 10 kabupaten, and that of 2025 has none for 3. I start in 2008, because 44 governments have no money from the central government in the file of 2007.",
+  c(permen13, pp12), djpk,
+  "Central transfers",
+  "Until 2020 the files have separate rows, such as DAU. Since 2021 they have one row for everything together.",
+  "So the map of DAU stops in 2020. In 2024, 18% of all transfers was DBH, which gives regions a percentage of certain central revenues. DAU follows need, and DAK is for set activities (UU 1/2022, articles 106 and 111 to 135).",
+  uu1, djpk,
+  "Fees and other own revenue",
+  "The rows of the ministry, without changes.",
+  "Since 2024 at the latest, charges of local public service agencies (BLUD), such as public hospitals, and charges for using local government property are recorded as fees (PP 35/2023, articles 27, 34, and 137). Before, the charges of these agencies were in other own revenue. In 2024 fees went up from Rp 9.6 to 55 trillion, and other own revenue went down from Rp 76 to 45 trillion. Not every government changed at once. Own revenue as a whole does not change by this.",
+  pp35, djpk,
+  "Own revenue of kabupaten and kota in 2025",
+  "The rows of the ministry, without changes.",
+  "Until 2024 provinces collected the vehicle taxes and paid a percentage to kabupaten and kota. Since 5 January 2025 kabupaten and kota levy their own surcharge (opsen) of 66% of the provincial tax (UU 1/2022, articles 83 and 191). It counts as their own local tax, so a part of the rise in 2025 is this new rule.",
+  uu1, djpk,
+  "School money (BOS)",
+  "The rows of the ministry, without changes.",
+  "From 2018 to 2021 the school money for public primary and lower secondary schools stands in two budgets. The province wrote it as central money received and as a grant given, and the kabupaten or kota wrote it as revenue again. So for a whole province or Indonesia it counts twice. I estimate Rp 15 to 34 trillion a year, or 1 to 3% of all revenue. The files do not show the exact amount, so I did not take it out. The rule I read is for 2020 (Permendagri 24/2020, articles 4 and 19). For the other years I infer it from the amounts.",
+  schools, djpk,
+  "Spending by function",
+  "The ministry also has files of spending by function, which I use for 2010 to 2024. The regulation has nine functions (PP 12/2019, article 52). Some files add a column for other spending.",
+  "The ministry calls its files of 2010 to 2015 the result of imputation: missing amounts were estimated, and the files do not say which. I use a place only when its functions add up to its spending within 1%. I leave a year out when its share for education or health is less than a third of the middle value of the four nearest years. In the file of 2017 housing and environment seem to be swapped (environment 13% of all spending and housing 4%, the other way around in 2016 and 2018), so I swapped them back. Since 2021 housing is much smaller and economic affairs larger, probably because of a new classification.",
+  pp12, djpk,
+  "Taxes and transfers of 2024 (Figures 13 to 16)",
+  "The central taxes and the transfers come from the audited accounts of the central government. The local taxes come from the files on this page. I grouped the taxes by kind.",
+  "Some income tax is withheld by others for a company or a person, for example on imports, services, and rent (articles 4(2), 22, 23, and 26). It is in the group for other kinds of income tax, because the accounts do not say who finally pays it. The tax that employers withhold from salaries (article 21) is in the group for individuals. The group for companies includes the income tax on oil and gas (Rp 65 trillion). For 2025 I only found audited totals, not every kind of tax. Ten kabupaten are missing in the local taxes. The transfers are paid from the whole central budget, which also has non-tax revenue (Rp 584 trillion, such as from oil, gas, and mining) and loans. So I compare the amounts. I cannot say which rupiah of tax was sent to which region. In their own files, local governments wrote down Rp 885 trillion of central transfers for 2024, Rp 21 trillion more. I do not know why. The shares in Figure 15 are in UU 1/2022, articles 111 to 119. Palm oil has a share of at least 4% of its export duties and levies (PP 38/2023). Aceh and Papua have extra shares in their own laws. The audited accounts do not divide central tax by province. Tax offices publish their own numbers, but by where a taxpayer is registered: the office for large taxpayers in Jakarta alone had Rp 571 trillion in 2024. Up to 2024, Rp 83.6 trillion of revenue sharing was not yet paid, and in other cases Rp 13.3 trillion was paid too much (PMK 120/2025). The budget law of 2026 sets revenue sharing at 50% of the revenue that is shared (UU 17/2025, explanation of article 10).",
+  c(lkpp, uu1, pmk120, uu17, "DJP, 2025" = djp), lkpp[[1]],
+  "Prices of 2025",
+  "I divide an amount by the consumer price index of its own year, and multiply it by that of 2025. The index measures the average price change of the goods and services that households buy, in selected cities and kabupaten.",
+  "Statistics Indonesia (BPS) starts its index again at 100 every few years. In the years on this page it used 2002, 2007, 2012, 2018, and 2022 as base years. I joined these parts with the change from month to month, and set 2025 to 100. The choice of the base year does not change the growth between two years. The index is national, not for each province.",
+  NULL, bps
+)
+methods_table(methods, methods$page)
+```
+
+```{=html}
+<h3>What I did with the numbers</h3>
+<dl class="words">
+<div><dt>Whole provinces and Indonesia</dt>
+<dd>Local governments also pay each other. Mostly it is a province that pays kabupaten and kota a percentage of its taxes. If I simply added all budgets up, this money would count twice. So I take these payments out of both revenue and spending, like the ministry does in its report about all governments together (PMK 188/2018, LKPK 2023). In 2024 this was Rp 71 trillion, about 5% of the simple sum. The website of the ministry shows the simple sum, so my totals are lower.</dd></div>
+<div><dt>How I take it out</dt>
+<dd>I use what the receiver wrote down. I take it out of the revenue shares that the province paid, and if that is not enough, out of its financial aid. Money for villages stays in, because villages are not in these files. In a few cases kabupaten wrote down more than the province gave. Then the money for villages comes out a little too low.</dd></div>
+<div><dt>Only local governments</dt>
+<dd>Ministries in Jakarta also spend money in every province, for example on national roads. That is not in these budgets. So this page does not show all public money that is spent in a place.</dd></div>
+<div><dt>Borders</dt>
+<dd>Every year uses the map of today. Kalimantan Utara has its own government in the files since 2014, and four new provinces in Papua since 2023. Before that, the page only adds up their kabupaten. The budget of the old province stays with the province that kept its name.</dd></div>
+<div><dt>Places that were split</dt>
+<dd>Some kabupaten became two, such as Muna, which was split into Muna and Muna Barat. Muna Barat has numbers since 2015. So a fall in the revenue of Muna around that year does not mean that people there got less.</dd></div>
+<div><dt>Colours</dt>
+<dd>For the ten most used numbers and three other rows I chose myself where each of the five blues begins. For the other rows I set the four limits so that about 40, 60, 80, and 93% of the values above zero lie below them, and rounded them. They are the same in every year, so you can compare two maps.</dd></div>
+</dl>
+<h3>Numbers I left out</h3>
+```
+
+```{r}
+#| label: left-out
+#| echo: false
+# Every entry of problems.csv: the numbers in the ministry's files that cannot be right
+what_is <- c(
+  all = "all numbers", income = "revenue", spending = "spending", left = "surplus carried over",
+  central = "kinds of central transfers"
+)
+list_of <- problems |>
+  arrange(year, place) |>
+  mutate(
+    place = str_remove(place, "^(Kab|Prov)\\. "),
+    text = paste0(place, " (", what_is[what], ": ", why, ")")
+  ) |>
+  summarise(text = paste(text, collapse = "; "), .by = year)
+tagList(
+  tags$p(
+    "I compared every large number with the years before and after it. I also checked whether the money at the",
+    "end of a year is what the next year starts with. In", nrow(problems), "cases the numbers look wrong to me, for",
+    "the reasons below. I left them out, so the map is grey there. In 109 other cases a file says that exactly",
+    "nothing was carried over, although the last year before it in the data ended with more than Rp 1 billion, or",
+    "with a shortfall of more than Rp 1 billion. I left those numbers out too, only for the surplus carried over."
+  ),
+  tags$p(
+    "In", sum(problems$what == "central"), "of these cases only the kinds of central transfers are mixed up. For example,",
+    "Banyuwangi wrote its DAU and DAK of 2020 in the row for DBH, so the file shows a DBH of Rp 1,947 billion, after",
+    "Rp 164 billion in 2019. As far as I can see, all central transfers together are right, so I show only that number for the",
+    "place, its province, and its island. The sums of DBH, DAU, and DAK for all of Indonesia still have these mistakes."
+  ),
+  tags$p(
+    "In", nrow(moved), "other cases a row jumped for one year, and another row fell by about the same amount. For",
+    "example, Musi Banyuasin wrote Rp 390 billion of 2018 as social assistance and nothing as financial aid. In 2017",
+    "and 2019 it was the other way around, because this is the money for villages. I counted such an amount in the row",
+    "where it stood before and after, and left the wrong row out. I only looked for this in emergency funds, social",
+    "assistance, and subsidies, and at the largest numbers of the other rows. So if a single row jumps for one year, it",
+    "can still be a mistake in the file. The sums, such as own revenue and central transfers, are safer to compare."
+  ),
+  tags$dl(class = "left-out", map2(list_of$year, list_of$text, \(year, text) {
+    tags$div(tags$dt(year), tags$dd(text))
+  }))
+)
+```
+
+```{=html}
+</details>
+```
+
+```{r}
+#| label: send
+#| echo: false
+# For each place, one amount per year in billion rupiah, or null when it is not known
+groups <- c(
+  "own", "central", "regions", "others", "staff", "goods", "capital", "passed", "help", "rest",
+  "left_before"
+)
+by_place <- function(data) {
+  data |>
+    complete(id, year = years) |>
+    arrange(id, year) |>
+    # Large amounts get one decimal, and small ones four digits
+    mutate(across(all_of(groups), \(x) {
+      if_else(abs(x) > 1e6, round(x / 1000, 1), signif(x / 1000, 4))
+    })) |>
+    summarise(across(all_of(c(groups, "education", "health")), list), .by = id)
+}
+island_list <- by_place(filter(together, id %in% islands$id)) |>
+  left_join(islands, by = "id")
+place_list <- by_place(filter(together, !id %in% islands$id)) |>
+  left_join(provinces, by = "id") |>
+  mutate(name = coalesce(name, "Indonesia")) |>
+  left_join(transmute(boxes, id, box = pmap(list(west, east, south, north), c)), by = "id")
+kabupaten_list <- by_place(kabupaten) |>
+  left_join(areas, by = "id")
+
+# Provinces that were part of another one
+borders <- tribble(
+  ~id, ~until, ~note,
+  "ID-91", 2022, "Until 2022 the provincial government of Papua also served what are now Papua Selatan, Papua Tengah, and Papua Pegunungan. Its budget is counted here, but the kabupaten there are not.",
+  "ID-92", 2022, "Until 2022 the provincial government of Papua Barat also served what is now Papua Barat Daya. Its budget is counted here, but the kabupaten there are not.",
+  "ID-64", 2013, "Until 2013 the provincial government of Kalimantan Timur also served what is now Kalimantan Utara. Its budget is counted here, but the kabupaten there are not.",
+  "ID-65", 2013, "Before 2014 Kalimantan Utara had no budget of its own in the files, so this is only its kabupaten and kota.",
+  "ID-93", 2022, "Before 2023 Papua Selatan had no budget of its own in the data, so this is only its kabupaten.",
+  "ID-94", 2022, "Before 2023 Papua Tengah had no budget of its own in the data, so this is only its kabupaten.",
+  "ID-95", 2022, "Before 2023 Papua Pegunungan had no budget of its own in the data, so this is only its kabupaten.",
+  "ID-96", 2022, "Before 2023 Papua Barat Daya had no budget of its own in the data, so this is only its kabupaten and kota."
+)
+
+government_list <- by_place(governments) |>
+  left_join(provinces, by = "id") |>
+  mutate(of = id, id = paste0(id, "-only"), name = paste("Provincial government of", name))
+
+number_list <- numbers |>
+  transmute(
+    key, part, group, of, name, official, about, within,
+    limits = pmap(list(limits_1, limits_2, limits_3, limits_4), c),
+    years = map(str_split(years, " "), as.integer)
+  )
+# Checks that the codes above belong to these provinces
+stopifnot(provinces$name[match(c("ID-93", "ID-94", "ID-95", "ID-96"), provinces$id)] ==
+  c("Papua Selatan", "Papua Tengah", "Papua Pegunungan", "Papua Barat Daya"))
+
+tags$script(HTML(
+  as_const("years", years),
+  as_const("places", place_list, digits = 4),
+  as_const("kabupaten", kabupaten_list, digits = 4),
+  as_const("governments", government_list, digits = 4),
+  as_const("islands", island_list, digits = 4),
+  as_const("jakartaIds", filter(areas, province == "ID-31")$id),
+  as_const("numbers", number_list),
+  as_const("gaps", gaps),
+  as_const("problems", select(problems, year, id, what, why)),
+  as_const("movedFrom", select(moved, year, id, from)),
+  as_const("borders", borders),
+  as_const("prices", prices$index),
+  as_const("blues", blues),
+  as_const("grey", jsonlite::unbox(grey))
+))
+```
+
+```{=html}
+<script src="fiscal-space.js" type="module"></script>
+
+<details class="section fold" id="code">
+<summary><h2>Make these figures yourself</h2></summary>
+<ol class="steps">
+<li><b>Install.</b> You need R and two packages: <code>install.packages(c("tidyverse", "jsonlite"))</code></li>
+<li><b>Copy the setup</b> and run it once. It reads the clean data and works out every number.</li>
+<li><b>Copy the code of a figure</b> and run it. It draws what you chose on this page. Change the lines that start with <code>my_</code> to see another place, year, or number.</li>
+</ol>
+<div class="row row--1-2">
+<div class="code-list">
+<h3>Data</h3>
+<button type="button" data-code="clean">Clean the raw data (not needed)</button>
+<button type="button" data-code="setup">Setup: run this first</button>
+<h3>Figures</h3>
+<button type="button" data-code="1">Figure 1. The map</button>
+<button type="button" data-code="2">Figure 2. The ranking</button>
+<button type="button" data-code="3">Figure 3. Of every Rp 100</button>
+<button type="button" data-code="4">Figure 4. Every row of the budget</button>
+<button type="button" data-code="5">Figure 5. One map for every year</button>
+<button type="button" data-code="6">Figure 6. Year by year</button>
+<button type="button" data-code="7">Figure 7. What changed</button>
+<button type="button" data-code="8">Figure 8. Capital spending</button>
+<button type="button" data-code="9">Figure 9. Surplus and loans</button>
+<button type="button" data-code="10">Figure 10. Two places in numbers</button>
+<button type="button" data-code="11">Figure 11. Two places over the years</button>
+<button type="button" data-code="12">Figure 12. Every kabupaten and kota</button>
+<button type="button" data-code="13">Figure 13. Every Rp 100 of tax</button>
+<button type="button" data-code="14">Figure 14. Kinds of taxes and transfers</button>
+<button type="button" data-code="15">Figure 15. The part for the regions, by law</button>
+<button type="button" data-code="16">Figure 16. Revenue sharing paid and not yet paid</button>
+<button type="button" data-code="17">Figure 17. Every Rp 100 of revenue</button>
+<h3>How this page works</h3>
+<button type="button" data-code="prepare">Prepare the charts</button>
+<button type="button" data-code="maps">The map and the small maps</button>
+<button type="button" data-code="charts">The charts</button>
+<button type="button" data-code="send">Send the numbers to the browser</button>
+<button type="button" data-code="javascript">Clicks and changes (JavaScript)</button>
+</div>
+<div class="code-column">
+<p class="label"><span id="code-title"></span> <button type="button" id="copy" class="text-button">Copy this code</button></p>
+<p id="code-note" class="quiet"></p>
+<div class="code-box" tabindex="0" aria-labelledby="code-title">
+<!-- Opened by JavaScript when someone opens this section -->
+<template>
+```
+
+::: {.code-part data-part="clean" data-title="Clean the raw data"}
+```{r}
+#| file: data/public/local-budgets/clean.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="setup" data-title="Setup: run this first"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/00-setup.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="1" data-title="Figure 1. The map"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/01-map.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="2" data-title="Figure 2. The ranking"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/02-ranking.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="3" data-title="Figure 3. Of every Rp 100"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/03-hundred.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="4" data-title="Figure 4. Every row of the budget"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/04-rows.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="5" data-title="Figure 5. One map for every year"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/05-small-maps.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="6" data-title="Figure 6. Year by year"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/06-yearly.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="7" data-title="Figure 7. What changed"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/07-change.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="8" data-title="Figure 8. Capital spending"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/08-built.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="9" data-title="Figure 9. Surplus and loans"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/09-left-over.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="10" data-title="Figure 10. Two places in numbers"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/10-compare-table.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="11" data-title="Figure 11. Two places over the years"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/11-compare-lines.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="12" data-title="Figure 12. Every kabupaten and kota"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/12-table.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="13" data-title="Figure 13. Every Rp 100 of tax"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/13-taxes.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="14" data-title="Figure 14. Kinds of taxes and transfers"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/14-tax-kinds.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="15" data-title="Figure 15. The part for the regions, by law"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/15-shares.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="16" data-title="Figure 16. Revenue sharing paid and not yet paid"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/16-paid.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="17" data-title="Figure 17. Every Rp 100 of revenue"}
+```{r}
+#| file: webpages/graphics/graphics/fiscal-space-figures/17-place.R
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="prepare" data-title="Prepare the charts"}
+```{r}
+#| file: src/dashboard.R
+#| eval: false
+#| echo: true
+```
+```{r}
+#| ref.label: prepare
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="maps" data-title="The map and the small maps"}
+```{r}
+#| ref.label: [map, tiny-maps]
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="charts" data-title="The charts"}
+```{r}
+#| ref.label: [yearly-chart, built-chart, left-chart, compare-chart]
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="send" data-title="Send the numbers to the browser"}
+```{r}
+#| ref.label: send
+#| eval: false
+#| echo: true
+```
+:::
+
+::: {.code-part data-part="javascript" data-title="Clicks and changes (JavaScript)"}
+```{.js}
+{{< include fiscal-space.js >}}
+```
+```{.js}
+{{< include /src/dashboard.js >}}
+```
+:::
+
+
+```{=html}
+</template>
+</div>
+</div>
+</div>
+</details>
+
+<details class="section fold" id="cite">
+<summary><h2>Cite this page, and references</h2></summary>
+```
+
+```{r}
+#| label: cite
+#| echo: false
+# The date comes from the top of this file, so it only has to be changed there
+published <- as.Date(rmarkdown::metadata$date)
+day       <- as.integer(format(published, "%d"))
+month     <- month.name[as.integer(format(published, "%m"))]
+year      <- format(published, "%Y")
+address   <- "https://farhanadityaramadhan.github.io/webpages/graphics/graphics/fiscal-space.html"
+
+apa <- HTML(paste0(
+  "Ramadhan, F. A. (", year, ", ", month, " ", day, "). ",
+  "<em>Local government budgets in Indonesia</em> [Interactive data visualization]. ", address
+))
+bibtex <- paste0(
+  "@misc{ramadhan", year, "budgets,\n",
+  "  author       = {Ramadhan, Farhan Aditya},\n",
+  "  title        = {Local Government Budgets in {Indonesia}},\n",
+  "  year         = {", year, "},\n",
+  "  month        = {", tolower(substr(month, 1, 3)), "},\n",
+  "  howpublished = {Interactive data visualization},\n",
+  "  url          = {", address, "}\n}"
+)
+tags$div(
+  class = "row row--halves",
+  cite_box("APA 7", tags$p(class = "citation", apa)),
+  cite_box("BibTeX", tags$pre(class = "citation", .noWS = "inside", bibtex))
+)
+```
+
+```{=html}
+<p class="quiet cite-note">If you use the numbers, please also cite the Ministry of Finance (Direktorat Jenderal Perimbangan Keuangan, 2026). Its website carries a copyright notice.</p>
+<h3>References</h3>
+```
+
+```{r}
+#| label: references
+#| echo: false
+# In alphabetical order
+tags$div(
+  class = "references",
+  reference(
+    "Badan Pusat Statistik. (n.d.).",
+    "Indeks harga konsumen dan inflasi bulanan Indonesia",
+    " [Consumer price index and monthly inflation of Indonesia] [Data set].", bps
+  ),
+  reference(
+    "Direktorat Jenderal Pajak. (2025).",
+    "Penerimaan Kanwil DJP Wajib Pajak Besar 2024 kembali lampaui target",
+    " [Tax revenue of the office for large taxpayers in 2024 above target again]. Kementerian Keuangan Republik Indonesia.", djp
+  ),
+  reference(
+    "Direktorat Jenderal Perbendaharaan. (2024).",
+    "Laporan keuangan pemerintah konsolidasian tahun 2023",
+    " [Consolidated government financial report 2023]. Kementerian Keuangan Republik Indonesia.",
+    lkpk[[1]]
+  ),
+  reference(
+    "Direktorat Jenderal Perimbangan Keuangan. (2026).",
+    "Realisasi anggaran pendapatan dan belanja daerah, 2008–2025",
+    " [Realised local government budgets, 2008–2025] [Data set]. Kementerian Keuangan Republik Indonesia.",
+    djpk
+  ),
+  reference(
+    "Kementerian Keuangan Republik Indonesia. (2025).",
+    "Financial report of the central government 2024 (audited)", ".", lkpp[[1]]
+  ),
+  reference(
+    "Peraturan Menteri Keuangan Nomor 120 Tahun 2025 tentang",
+    "Kurang bayar dan lebih bayar dana bagi hasil pada tahun 2025",
+    " [Revenue sharing that was not yet paid or paid too much, 2025] (Indonesia).", pmk120[[1]]
+  ),
+  reference(
+    "Undang-Undang Nomor 17 Tahun 2025 tentang", "Anggaran pendapatan dan belanja negara tahun anggaran 2026",
+    " [State budget 2026] (Indonesia).", uu17[[1]]
+  ),
+  reference(
+    "Undang-Undang Nomor 28 Tahun 2009 tentang", "Pajak daerah dan retribusi daerah",
+    " [Local taxes and fees] (Indonesia).",
+    "https://jdih.kemenkeu.go.id/api/download/fulltext/2009/28TAHUN2009UU.htm"
+  ),
+  reference(
+    "Undang-Undang Nomor 33 Tahun 2004 tentang",
+    "Perimbangan keuangan antara pemerintah pusat dan pemerintahan daerah",
+    " [Fiscal balance between the central and local governments] (Indonesia).",
+    "https://jdih.kemenkeu.go.id/api/download/fulltext/2004/33TAHUN2004UU.htm"
+  ),
+  reference(
+    "Peraturan Menteri Dalam Negeri Nomor 13 Tahun 2006 tentang",
+    "Pedoman pengelolaan keuangan daerah", " [Guidelines on the management of local government finance] (Indonesia).",
+    permen13[[1]]
+  ),
+  reference(
+    "Peraturan Menteri Dalam Negeri Nomor 24 Tahun 2020 tentang",
+    "Pengelolaan dana bantuan operasional sekolah pada pemerintah daerah",
+    " [Management of school operational aid by local governments] (Indonesia).", schools[[1]]
+  ),
+  reference(
+    "Peraturan Menteri Keuangan Nomor 188/PMK.05/2018 tentang",
+    "Sistem pelaporan keuangan pemerintah konsolidasian",
+    " [Consolidated government financial reporting] (Indonesia).", pmk188[[1]]
+  ),
+  reference(
+    "Peraturan Pemerintah Nomor 12 Tahun 2019 tentang",
+    "Pengelolaan keuangan daerah", " [Management of local government finance] (Indonesia).",
+    pp12[[1]]
+  ),
+  reference(
+    "Peraturan Pemerintah Nomor 35 Tahun 2023 tentang",
+    "Ketentuan umum pajak daerah dan retribusi daerah",
+    " [General rules on local taxes and fees] (Indonesia).", pp35[[1]]
+  ),
+  reference(
+    "Undang-Undang Nomor 1 Tahun 2022 tentang",
+    "Hubungan keuangan antara pemerintah pusat dan pemerintahan daerah",
+    " [Financial relations between the central and local governments] (Indonesia).", uu1[[1]]
+  )
+)
+```
+
+```{=html}
+</details>
+</main>
+```

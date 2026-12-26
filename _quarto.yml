@@ -8,7 +8,9 @@ project:
     - images/
     - src/home.js
     - src/site.js
+    - src/dashboard.js
     - data/public/forest-loss/*.geojson
+    - data/public/local-budgets/rows.json
   post-render:
     # Windows only. Installs src/quarto-listing-multiselect.js.
     - tools/fix-listing.bat

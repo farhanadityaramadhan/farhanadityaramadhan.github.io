@@ -1,0 +1,693 @@
+/* Only for the budget page. What the dashboards share is in /src/dashboard.css, which the page
+   loads first. In order: the bar, the two boxes with all choices, the map, every Rp 100, every
+   row, charts and tables, the taxes, notes, and then the smaller screens. */
+
+/* The bar at the top: what, where, and when */
+.follow-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+.follow-item > span { white-space: nowrap; }
+.opens-box {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-width: 0;
+  height: 2.1rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--color-border-mid);
+  background: var(--color-white);
+  font-size: 1rem;
+  color: var(--color-text);
+}
+.opens-box:hover { background: var(--color-accent-bg); }
+.opens-box > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.all-choices { flex: none; font-size: 0.85rem; color: var(--color-accent); }
+.all-choices::after { content: " \25BE"; }
+
+/* The year and the prices share the third part of the bar */
+.follow-when label { flex: 1; min-width: 0; white-space: nowrap; }
+.follow-when .price-switch { flex: none; grid-template-columns: auto auto; }
+.follow-when .price-switch button {
+  height: 2.1rem;
+  padding: 0 0.6rem;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+/* All choices in one box. It is as high in every search, so nothing moves. */
+.choices-box {
+  width: min(78rem, 100vw - 2rem);
+  max-width: none;
+  max-height: calc(100dvh - 1rem);
+  padding: 0.9rem 1.25rem;
+  border: 2px solid var(--color-primary);
+  background: var(--color-white);
+  color: var(--color-text);
+}
+.choices-box::backdrop { background: rgb(0 30 60 / 45%); }
+.choices-box[open] { display: flex; flex-direction: column; gap: 0.5rem; }
+.choices-top { display: flex; align-items: center; gap: 1.5rem; }
+.choices-top h2 { margin: 0; font-size: 1.25rem; color: var(--color-primary); }
+.choices-top label {
+  display: flex;
+  flex: 0 1 24rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+.choices-top input {
+  flex: 1;
+  min-width: 0;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--color-border-mid);
+  font-size: 1rem;
+}
+.choices-top .text-button { margin-left: auto; }
+.choices-lists {
+  --line: clamp(1.05rem, (100dvh - 13rem) / 26, 1.6rem);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 1.5rem;
+  min-height: calc(var(--line) * 26 + 2.8rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.choices-lists summary {
+  display: block;
+  margin-bottom: 0.2rem;
+  border-bottom: 1px solid var(--color-primary);
+  line-height: 1.3;
+  pointer-events: none;
+}
+.choices-lists h3 { margin: 0; font-size: 1.05rem; color: var(--color-primary); }
+.choices-lists small { font-size: 0.78rem; color: var(--color-text-muted); }
+.choices-lists h4 {
+  margin: 0;
+  font: 700 0.88rem / var(--line) var(--font-sans);
+  color: var(--color-text-muted);
+}
+.choices-lists button {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0 0.4rem;
+  border: none;
+  background: none;
+  font-size: 0.88rem;
+  line-height: var(--line);
+  text-align: left;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+.choices-lists button[hidden], .is-searched h4 { display: none; }
+.choices-lists button span { overflow: hidden; text-overflow: ellipsis; }
+.choices-lists button small { line-height: inherit; }
+.choices-lists .row-lead { padding-left: 0; font-weight: 700; color: var(--color-accent); }
+.choices-lists .row-part { padding-left: 1.2rem; }
+.choices-lists button:hover { background: var(--color-accent-bg); }
+.choices-lists button[aria-pressed="true"] {
+  padding-left: 0.4rem;
+  background: var(--color-primary);
+}
+.choices-lists button[aria-pressed="true"],
+.choices-lists button[aria-pressed="true"] :is(span, small) { color: var(--color-white); }
+.is-empty::after {
+  content: "Nothing here with these words";
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+.dashboard .choices-about {
+  min-height: 2.9em;
+  margin: 0;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--color-border-mid);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+/* All places: islands in columns, and the kabupaten of one province below them */
+.places-lists {
+  display: block;
+  columns: 4;
+  column-gap: 1.5rem;
+  min-height: 0;
+  --line: clamp(1.15rem, (100dvh - 22rem) / 17, 1.5rem);
+}
+.places-lists[hidden], .places-near[hidden], .places-found[hidden] { display: none; }
+.places-lists details { break-inside: avoid; margin-bottom: 0.5rem; }
+.places-lists summary { margin-bottom: 0; }
+.place-row { display: flex; }
+.place-row [data-near] { flex: none; width: auto; font-size: 0.78rem; color: var(--color-accent); }
+.places-lists [data-near][aria-pressed="true"] {
+  background: var(--color-accent-bg);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+.places-near {
+  flex: none;
+  min-height: 13.2rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-border-mid);
+}
+.places-near h3 { margin: 0 0 0.2rem; font-size: 1.05rem; color: var(--color-primary); }
+.places-near > div { columns: 5; column-gap: 1.25rem; }
+.places-near button {
+  display: block;
+  width: 100%;
+  padding: 0 0.3rem;
+  border: none;
+  background: none;
+  font-size: 0.86rem;
+  line-height: 1.32rem;
+  text-align: left;
+  color: var(--color-text);
+}
+.places-near .row-lead { font-weight: 700; color: var(--color-accent); }
+.places-near button:hover { background: var(--color-accent-bg); }
+.places-near button[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+.places-found {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  min-height: calc(100dvh - 12rem);
+  --line: 1.6rem;
+}
+
+/* The map: the ten highest places have a number in a circle, with a line when it had to move */
+.map-marks {
+  z-index: 1;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.map-marks circle { fill: var(--color-white); stroke: var(--color-primary); stroke-width: 1.5; }
+.map-marks line { stroke: var(--color-primary); }
+.map-marks text {
+  font: 700 11px var(--font-sans);
+  text-anchor: middle;
+  fill: var(--color-primary);
+}
+
+/* Percent or rupiah */
+.map .unit-choice { grid-template-columns: auto auto; }
+.map .unit-choice.is-off { display: none; }
+
+/* What one area is, and the buttons that change it, stand below the map */
+.level-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1.25rem;
+  margin-top: 0.4rem;
+}
+.area-buttons { flex: none; grid-template-columns: repeat(4, auto); }
+.area-buttons button { height: 1.9rem; padding: 0 0.7rem; font-size: 0.9rem; white-space: nowrap; }
+/* Without "grow" it has no width before its text is there, and dashboard.js cannot measure it */
+.dashboard .level-note { flex-grow: 1; line-height: 1.4; }
+.level-note b { color: var(--color-primary); }
+
+/* The ranking, the key of the colours, and the small maps */
+.ranking-group { display: flex; gap: 1rem; margin-bottom: 0.15rem; }
+.ranking-group button {
+  padding: 0;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  color: var(--color-accent);
+}
+.ranking-group button[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  font-weight: 700;
+  color: var(--color-primary);
+}
+.ranking-group [data-marks] { margin-left: auto; }
+.ranking-group.is-off { display: none; }
+.ranking h3 small {
+  align-self: flex-end;
+  font: 0.8rem var(--font-sans);
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+.key .key-none { width: auto; margin-left: 5.5rem; border-color: #e6e6e6; }
+.tiny-maps--nine { grid-template-columns: repeat(9, minmax(0, 1fr)); max-width: none; }
+
+/* Of every Rp 100: each piece is as wide as its part, with the name under it */
+#hundred-note { min-height: 1.5rem; }
+#hundred h3 { margin: 0.6rem 0 0.25rem; font-size: 1.05rem; color: var(--color-primary); }
+.pieces {
+  display: flex;
+  gap: 2px;
+  min-height: calc(clamp(24px, var(--room) * 0.08, 46px) + 3.1rem);
+}
+.pieces p { max-width: 60rem; }
+.piece {
+  display: flex;
+  flex-direction: column;
+  flex: var(--part) 1 0;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  text-align: left;
+  color: var(--color-text);
+}
+.piece i { flex: none; height: clamp(24px, var(--room) * 0.08, 46px); background: var(--colour); }
+.piece b { font-size: 1.15em; color: var(--color-primary); }
+.piece span { display: block; padding: 0.3rem 0.3rem 0 0; }
+button.piece:hover span { text-decoration: underline; }
+.piece[aria-pressed="true"] i {
+  box-shadow: inset 0 0 0 2px var(--color-primary), inset 0 0 0 4px var(--color-white);
+}
+.piece[aria-pressed="true"] span { font-weight: 700; color: var(--color-primary); }
+.piece--small span { display: none; }
+.dashboard .pieces-note { min-height: 1.35rem; line-height: 1.35; text-align: right; }
+
+/* Every row of the budget. On a low screen the rows are a little closer together. */
+.rows {
+  --row: clamp(1.03rem, (var(--room) - 11rem) / 22, 1.5rem);
+  display: grid;
+  grid-template-columns: 1.03fr 1.03fr 0.97fr 1.03fr;
+  gap: 0.75rem 1.25rem;
+  max-height: calc(var(--room) - 6.2rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.rows h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--color-primary);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--color-primary);
+}
+.rows h3 span:last-child { font: 700 0.8rem var(--font-sans); white-space: nowrap; }
+.rows h4 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding-right: calc(2.75rem + 0.3rem);
+  font: 700 0.8rem / var(--row) var(--font-sans);
+  color: var(--color-accent);
+}
+.rows button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 2.4rem;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0 0.3rem;
+  border: none;
+  background: none;
+  font-size: 0.82rem;
+  line-height: var(--row);
+  text-align: left;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+.rows > div > p {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-right: 0.3rem;
+  margin: 0 0 0.15rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+.rows .row-part span:first-child { padding-left: 0.8rem; }
+
+/* A row that is also the heading of its group */
+.rows .row-lead { padding-left: 0; }
+.rows .row-lead span { font-weight: 700; color: var(--color-accent); }
+.rows button span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.rows button span + span { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.rows button b { font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; }
+.rows button:hover { background: var(--color-accent-bg); }
+.rows .row-off span { color: var(--color-text-muted); }
+.rows button[aria-pressed="true"], .rows button[aria-pressed="true"] span {
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+
+/* The keys of these charts stand on their own line, under the title */
+.chart-key.key-below {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  min-height: 1.4rem;
+  margin-bottom: 0.4rem;
+}
+.chart-key.key-below span { margin: 0; }
+.chart-key.may-wrap span { display: inline-block; white-space: normal; }
+.row--level > :first-child .choices { margin-top: 0; }
+.compare.change :is(th, td):first-child { width: 43%; }
+.compare.change :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; }
+.compare.change .total > * {
+  border-top: 1px solid var(--color-primary);
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+/* The taxes: equal columns in every row */
+.tax-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+  margin-block: 0.5rem 0.75rem;
+}
+.tax-step { text-align: center; }
+.tax-step h3 { margin: 0 0 0.5rem; font-size: 1.05rem; color: var(--color-primary); }
+.squares {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 2px;
+  width: min(100%, clamp(150px, var(--room) - 19rem, 250px));
+  margin: 0 auto 0.5rem;
+}
+.squares i { aspect-ratio: 1; background: var(--colour); }
+
+/* What the colours of the squares mean, right under them */
+.squares-key {
+  display: inline-grid;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.squares-key li {
+  display: grid;
+  grid-template-columns: 0.9rem 1.5rem auto;
+  gap: 0.45rem;
+  align-items: center;
+}
+.squares-key i { width: 0.9rem; height: 0.9rem; background: var(--colour); }
+.squares-key b { text-align: right; color: var(--color-primary); }
+.squares[hidden], .squares-key[hidden] { display: none; }
+.tax-step p { margin: 0.35rem auto 0; font-weight: 700; color: var(--color-primary); }
+/* Two lines, so the three pictures start together */
+.tax-step .label { min-height: 2.9rem; text-align: left; }
+.dashboard .tax-step .quiet {
+  max-width: none;
+  margin-top: 0.4rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+.dashboard .tax-next { margin-top: 1.75rem; }
+.tax-what h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--color-primary);
+}
+.tax-what h3 i { width: 0.95rem; height: 0.95rem; background: var(--colour); }
+.dashboard .tax-what .quiet {
+  margin: 0 0 0.35rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--color-border-mid);
+}
+.tax-list .piece {
+  display: grid;
+  grid-template-columns: minmax(0, 10.6rem) minmax(0, 1fr) 1.6rem;
+  align-items: center;
+  gap: 0.6rem;
+  line-height: 1.75rem;
+}
+.tax-list .piece span { padding: 0; font-size: 0.92rem; text-align: left; }
+.tax-list .piece i { width: calc(var(--part) * 2.9%); height: 12px; background: var(--bar); }
+.tax-list .piece b { font-size: 1rem; text-align: right; }
+.tax-shares h4 {
+  margin: 0.5rem 0 0.1rem;
+  font: 700 0.88rem var(--font-sans);
+  text-align: left;
+  color: var(--color-text-muted);
+}
+.tax-shares h4:first-child { margin-top: 0; }
+.tax-shares .piece {
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 3rem;
+  line-height: 1.3;
+  min-height: 1.75rem;
+}
+.tax-shares .piece i {
+  width: 100%;
+  background: linear-gradient(to right, var(--color-accent) var(--part), #94c0e0 var(--part));
+}
+.tax-kinds .piece { grid-template-columns: minmax(0, 1fr) auto; }
+.tax-kinds small { font-size: 0.85rem; color: var(--color-text-muted); }
+
+/* Revenue sharing that is paid, and not yet paid */
+.tax-owed { display: grid; gap: 1rem; text-align: left; }
+.tax-owed p { margin: 0 0 0.25rem; font-weight: 400; color: inherit; }
+.tax-owed p b { margin-right: 0.45rem; font-size: 1.35rem; color: var(--color-primary); }
+.owed-bar { display: flex; gap: 2px; width: var(--part); min-height: 3.6rem; }
+.owed-bar span {
+  flex-basis: 0;
+  min-width: 0;
+  padding: 0.35rem 0;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  color: #fff;
+  background: var(--color-accent);
+}
+.owed-bar b { display: block; font-size: 1rem; }
+.owed-bar span:has(b) { padding-inline: 0.5rem; }
+.unpaid span { border: 2px dashed var(--color-accent); color: var(--color-text); background: none; }
+.dashboard :is(.tax-shares, .tax-owed) + .quiet { text-align: left; }
+.one-line { white-space: nowrap; }
+.tax-notes {
+  margin-top: 1.75rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-border-mid);
+}
+.tax-notes h3 { margin: 0 0 0.6rem; font-size: 1.15rem; color: var(--color-primary); }
+.tax-notes .words { row-gap: 1rem; font-size: 0.92rem; }
+
+/* The official names, and the numbers that were left out */
+.names > summary { cursor: pointer; margin-top: 1rem; color: var(--color-accent); }
+.names .note { margin-top: 0.5rem; }
+.official {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem var(--gap);
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+.official dt { color: var(--color-primary); }
+.official dd { margin: 0; color: var(--color-text-muted); }
+.left-out { margin: 0.75rem 0 0; font-size: 0.9rem; line-height: 1.45; }
+.left-out div {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  padding-block: 0.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.left-out dt { color: var(--color-primary); }
+.left-out dd { margin: 0; }
+
+@media (max-width: 1240px) {
+  .rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1100px) {
+  /* Two charts beside each other start at the same height, also when one key takes two lines */
+  .row--halves .key-below { min-height: 2.9rem; align-content: flex-start; }
+}
+
+@media (min-width: 1100px) and (max-width: 1279px) {
+  .choices-lists { gap: 0 1rem; }
+  .choices-lists button { gap: 0.3rem; padding-inline: 0.2rem; font-size: 0.82rem; }
+  .choices-lists button small { font-size: 0.7rem; }
+  .choices-lists .row-part { padding-left: 0.8rem; }
+  /* Here the tables are as narrow as on a phone, and many names take two lines */
+  .compare.tight { --letters: 0.78rem; line-height: 1.25; }
+  .compare.tight :is(th, td) { padding-block: 2px; }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  /* Beside a narrow map the note goes above the buttons, over the full width */
+  .level-row { flex-direction: column; align-items: flex-end; }
+  .level-row > p { align-self: stretch; }
+}
+
+@media (max-width: 1099px) {
+  /* On small screens the whole box scrolls, and its top stays in sight */
+  #places { overflow-y: auto; padding-top: 0; }
+  #places .choices-top {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-block: 0.8rem 0.4rem;
+    background: var(--color-white);
+  }
+  #places .places-lists { flex: none; overflow: visible; }
+  .places-lists { columns: 2; }
+  .places-near > div { columns: 3; }
+  .places-found { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tiny-maps--nine { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  .choices-box { height: calc(100dvh - 1rem); }
+  .choices-lists {
+    --line: 1.5rem;
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.5rem;
+  }
+}
+
+@media (min-width: 541px) and (max-width: 1099px) {
+  .follow { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 1rem; }
+  .follow #follow-year { width: 4.6rem; }
+}
+
+@media (min-width: 768px) and (max-width: 940px) {
+  /* The lists get the whole width. The three pictures of Figure 13 still fit side by side. */
+  .tax-steps:not(:has(.squares)), .tax-next { grid-template-columns: minmax(0, 1fr); }
+  .tax-step .label { min-height: 0; }
+}
+
+@media (min-width: 541px) and (max-width: 900px) {
+  /* On a small tablet the first choice has a line of its own */
+  .page-dashboard { --bars: 9.6rem; }
+  .dashboard .follow { grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 1.25rem; }
+  .follow-item:first-child { grid-column: 1 / -1; }
+  .follow label { display: flex; }
+  #follow-place .all-choices { font-size: 0; }
+  #follow-place .all-choices::after { font-size: 0.85rem; }
+}
+
+@media (max-width: 767px) {
+  .choices-box { width: calc(100vw - 1rem); height: calc(100dvh - 1rem); padding: 0.7rem 0.8rem; }
+  .choices-top { flex-wrap: wrap; gap: 0.4rem 1rem; }
+  .choices-top h2 { font-size: 1.1rem; }
+  .choices-top label { flex: 1 0 100%; order: 3; }
+  .choices-lists { --line: 2.1rem; display: block; flex: 1; min-height: 0; }
+  .choices-lists summary { padding-block: 0.5rem; cursor: pointer; pointer-events: auto; }
+  .choices-lists summary h3 { display: flex; justify-content: space-between; }
+  .choices-lists summary h3::after { content: "+"; }
+  .choices-lists details[open] summary h3::after { content: "\2212"; }
+  .choices-lists button { font-size: 0.95rem; }
+  .places-lists { columns: 1; --line: 2.1rem; }
+  .places-near .row-lead { column-span: all; }
+  .level-row .area-buttons button {
+    height: 2.1rem;
+    padding: 0 0.15rem;
+    font-size: 0.76rem;
+    line-height: 1.15;
+    white-space: normal;
+  }
+  .places-near { min-height: 0; }
+  .places-near > div { columns: 2; }
+  .places-near button { line-height: 1.9rem; font-size: 0.92rem; }
+  .places-found { grid-template-columns: minmax(0, 1fr); min-height: 0; --line: 2.1rem; }
+  .map .unit-choice { grid-template-columns: auto 1fr 1fr; }
+  .tiny-maps--nine { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .level-row { flex-direction: column-reverse; align-items: stretch; }
+  .area-buttons { grid-template-columns: 1fr 1fr; }
+  .area-buttons button:nth-child(n + 3) { border-top: none; }
+  .area-buttons button:nth-child(3) { border-left: 1px solid var(--color-primary); }
+  .rows, .official { grid-template-columns: minmax(0, 1fr); }
+  .rows { --row: 1.6rem; max-height: calc(var(--room) - 11.5rem); }
+  .section h2 .place-name.may-wrap { white-space: normal; }
+  .key .key-none { margin-left: 4.5rem; }
+  /* The pieces stand below each other, with the name beside them */
+  .pieces { flex-direction: column; min-height: 0; }
+  .piece {
+    display: grid;
+    grid-template-columns: calc(var(--part) * 0.45% + 4px) 1fr;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.92rem;
+  }
+  .piece i { height: 22px; }
+  .piece span { padding: 0; }
+  .piece--small span { display: block; }
+  .pieces-note { display: none; }
+  .tax-steps { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+  .tax-step {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    column-gap: 1rem;
+    text-align: left;
+  }
+  .tax-step h3 { grid-column: 1 / -1; margin-bottom: 0.3rem; }
+  .squares {
+    gap: 1px;
+    align-self: start;
+    align-content: start;
+    width: 96px;
+    margin: 0;
+  }
+  .tax-step p { margin: 0.3rem 0 0; font-size: 0.92rem; }
+  .tax-step .squares { grid-row: span 2; }
+  .squares-key { align-content: start; font-size: 0.88rem; line-height: 1.3; }
+  .tax-list .piece {
+    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 1.4rem;
+    gap: 0.5rem;
+    line-height: 1.35;
+    padding-block: 0.2rem;
+  }
+  .dashboard .tax-shares .piece {
+    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) 2.9rem;
+    line-height: 1.3;
+    padding-block: 0.15rem;
+  }
+  .tax-step .label { min-height: 0; }
+  .dashboard .tax-kinds .piece { grid-template-columns: minmax(0, 1fr) auto; }
+  .tax-step .label, .tax-step .tax-list, .tax-step .tax-owed, .tax-step .quiet {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 540px) {
+  .follow { grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.5rem; }
+  /* What and the prices in the first line, where and when in the second */
+  .dashboard .follow-when { display: contents; }
+  .follow-when .price-switch { grid-area: 1 / 2; }
+  .dashboard .follow .follow-when label { grid-area: 2 / 2; }
+  .follow-item:nth-child(2) { grid-area: 2 / 1; }
+  .opens-box { font-size: 0.92rem; width: auto; }
+  .follow .all-choices { font-size: 0; }
+  .follow .all-choices::after { font-size: 0.85rem; }
+  /* No room for the words before the menus */
+  .follow-item > span { display: none; }
+  .follow-when label { font-size: 0; }
+  .follow-item { gap: 0.4rem; }
+  .follow select { padding: 0 0.2rem; font-size: 0.92rem; }
+  .follow #follow-year { width: 100%; }
+  .follow-when .price-switch button { padding: 0 0.3rem; font-size: 0.76rem; }
+  .tiny-maps.tiny-maps--nine button span { display: inline; }
+}
+
+@media (max-height: 480px) {
+  .compare.tight { line-height: 1.25; }
+  .map .unit-choice { grid-template-columns: auto auto; }
+  .tiny-maps--nine { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+}

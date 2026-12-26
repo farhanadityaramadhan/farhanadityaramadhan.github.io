@@ -1,0 +1,18 @@
+year,part,name,trillion,what
+2024,tax,VAT and luxury goods tax,828.43,"PPN and PPnBM, also on imports"
+2024,tax,Income tax: companies,397.76,"PPh articles 25/29 of companies, and PPh of oil and gas"
+2024,tax,Income tax: other kinds,406.23,"PPh articles 4(2), 22, 23, and 26, and other"
+2024,tax,Income tax: individuals,257.96,"PPh article 21, and articles 25/29 of individuals"
+2024,tax,Excise (cukai),226.37,Cukai
+2024,tax,Import and export duties,73.86,Bea masuk and bea keluar
+2024,tax,Land tax and other taxes,41.230000000000004,"PBB of plantations, forestry, mining, oil, and gas; stamp duty; interest and fines"
+2024,transfer,General allocation (DAU),429.21,Dana Alokasi Umum
+2024,transfer,Special allocation (DAK),183.54,"Dana Alokasi Khusus, with grants to regions"
+2024,transfer,Revenue sharing (DBH),153.17,Dana Bagi Hasil
+2024,transfer,Village funds,70.93,Dana Desa
+2024,transfer,"Special autonomy, other",26.689999999999998,"Dana Otonomi Khusus, Yogyakarta, and incentives"
+2024,paid,natural resources,91.02,DBH Sumber Daya Alam
+2024,paid,taxes,59.33,DBH Pajak
+2024,paid,palm oil,2.82,DBH Sawit
+2024,unpaid,natural resources,40.29,Kurang bayar DBH Sumber Daya Alam
+2024,unpaid,taxes,43.3,Kurang bayar DBH Pajak
