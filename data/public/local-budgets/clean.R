@@ -1,5 +1,9 @@
 # Reads the raw budget files of the Ministry of Finance and writes the small files the budget
 # page uses. Run from the project folder: source("data/public/local-budgets/clean.R")
+#
+# The raw files are not on GitHub. Save them in data/private/local-budgets as apbd_2008.xls to
+# apbd_2025.xlsx, purpose/purpose_2010.xlsx to purpose_2024.xlsx, consumer-prices.xlsx,
+# inflation.xlsx, and the tables of the ministry's website as website/2024-ID-3319.xml and so on.
 
 library(tidyverse)
 library(readxl)
@@ -170,11 +174,20 @@ add_rows <- function(labels, name) {
     pivot_wider(names_from = {{ name }}, values_from = value)
 }
 budgets <- add_rows(select(labels, year, format, position, line), line) |>
-  filter(total_income > 0) |>
   left_join(
     add_rows(select(filter(labels, !is.na(detail)), year, format, position, detail), detail),
     by = c("year", "place", "format")
   )
+# In 2009, Ogan Ilir has its revenue in one sheet and its spending in the other
+in_two_sheets <- with(budgets, year == 2009 & str_detect(place, "Ogan Ilir"))
+stopifnot(sum(in_two_sheets) == 2)
+budgets <- budgets[in_two_sheets, ] |>
+  mutate(format = "both") |>
+  summarise(across(everything(), \(x) if (all(is.na(x))) NA else sum(x, na.rm = TRUE)), .by = c(year, place, format)) |>
+  # The sheet with its spending does not divide capital spending into kinds
+  mutate(across(c(land, machines, buildings, roads, other_fixed_assets, other_assets), \(x) NA)) |>
+  bind_rows(budgets[!in_two_sheets, ]) |>
+  filter(total_income > 0)
 
 # --- The code of every place, the same as in the map ---
 
@@ -214,6 +227,48 @@ code_of <- function(place) {
   unname(codes[coalesce(new_names[key], key)])
 }
 budgets <- mutate(budgets, id = code_of(place), .after = place)
+
+# --- Fourteen budgets from the website of the ministry ---
+
+# The Excel file of 2024 has no numbers for ten kabupaten, and an older version of the budget of
+# the provincial government of Papua: its audited accounts have Rp 3,059 billion of revenue, and the file
+# 2,693. The Excel file of 2025 has none for three governments. The website of the ministry has
+# them all: djpk.kemenkeu.go.id/portal/data/apbd, read on 26 December 2026. The name of each
+# file is the year and the code of the place. The website does not divide capital spending into
+# kinds, so those stay unknown.
+read_website <- function(file) {
+  code  <- str_match(basename(file), "^([0-9]{4})-(ID-[0-9]+)")
+  cells <- xml2::read_xml(file) |>
+    xml2::xml_ns_strip() |>
+    xml2::xml_find_all("//Row") |>
+    map(\(row) str_squish(xml2::xml_text(xml2::xml_find_all(row, "Cell"))))
+  tibble(label = str_to_lower(map_chr(cells, 1)), value = number(map_chr(cells, 3))) |>
+    mutate(part = case_when(
+      cumany(label == "pembiayaan daerah") ~ "financing", cumany(label == "belanja daerah") ~ "spending",
+      .default = "income"
+    )) |>
+    # Headings, and rows that stand there twice: as a heading and as its only row
+    filter(!label %in% c("akun", "pad", "tkdd", "pendapatan lainnya", "belanja lainnya", "pembiayaan daerah")) |>
+    distinct(part, label, .keep_all = TRUE) |>
+    mutate(line = name_of(label, first(part)), .by = part) |>
+    (\(rows) { stopifnot(!anyNA(rows$line)); rows })() |>
+    summarise(value = sum(value), .by = line) |>
+    mutate(year = as.numeric(code[2]), id = code[3], format = "website") |>
+    pivot_wider(names_from = line)
+}
+website <- map(list.files(paste0(raw, "website"), full.names = TRUE), read_website) |>
+  list_rbind()
+stopifnot(
+  nrow(website) == 14, !anyNA(website$total_income), !anyNA(website$total_spending),
+  !c("roads", "buildings", "land") %in% names(website)
+)
+budgets <- budgets |>
+  anti_join(website, by = c("year", "id")) |>
+  bind_rows(mutate(
+    website, place = paste("website", id),
+    # A row that is not on the website is 0, as long as the files of that year have it
+    across(where(is.numeric), \(x) coalesce(x, 0))
+  ))
 
 # --- Checks ---
 
@@ -263,27 +318,29 @@ stopifnot(
 
 # --- Numbers in the raw files that cannot be right ---
 
-# Found in two ways. I compared every large line with the years before and after it. And I
-# checked whether the money left at the end of a year is what the next year starts with. These
-# numbers stay empty on the page. Low numbers in the first year of a new kabupaten are normal,
-# and stay. `what` says which part is wrong: "left" is only the money left over, and "central" only how
-# the money from the central government is divided into DBH, DAU, DAK, and other funds.
+# Found in four ways. I compared every large line with the years before and after it. I checked
+# whether the money left at the end of a year is what the next year starts with. I compared DAU
+# with the regulation of the president that sets it for every place. And I compared the totals of
+# 2012 to 2014 with the books of BPS about local finances, and some with the regional regulation
+# on the accounts. These numbers stay empty on the page. Low numbers in the first year of a new
+# kabupaten are normal, and stay. `what` says which part is wrong: "left" is only the money left
+# over, "loans" only the loans received, and "central" only how the money from the central
+# government is divided into DBH, DAU, DAK, and other funds.
 problems <- tribble(
   ~year, ~place, ~what, ~why,
   2008, "Kab. Probolinggo", "all", "the same numbers as Kota Probolinggo",
   2009, "Kab. Aceh Singkil", "spending", "a large line is missing",
-  2009, "Kab. Aceh Tengah", "spending", "a large line is missing",
-  2009, "Kab. Mamuju Utara", "spending", "a large line is missing",
+  2009, "Kab. Aceh Tengah", "spending", "salaries stand in another row",
+  2009, "Kab. Mamuju Utara", "spending", "salaries stand in another row",
   2009, "Kab. Nduga", "spending", "no spending in the file",
-  2009, "Kab. Ogan Ilir", "spending", "no spending in the file",
   2010, "Kab. Mesuji", "all", "two large lines cannot be right",
   2010, "Kab. Tapanuli Tengah", "spending", "a large line is missing",
   2011, "Kab. Aceh Singkil", "spending", "a large line is missing",
-  2011, "Kab. Mamberamo Tengah", "spending", "a large line is missing",
+  2011, "Kab. Mamberamo Tengah", "spending", "some rows are empty",
   2011, "Kab. Sijunjung", "spending", "a large line is missing",
-  2011, "Kab. Situbondo", "spending", "a large line is missing",
-  2011, "Kota Bitung", "spending", "more than twice its income",
-  2011, "Kota Gunung Sitoli", "all", "far below the years around it",
+  2011, "Kab. Situbondo", "spending", "goods and services are 0",
+  2011, "Kota Bitung", "spending", "more than twice its revenue",
+  2011, "Kota Gunung Sitoli", "income", "DAU is 1,000 times too low",
   2011, "Kota Kupang", "all", "far below the years around it",
   2011, "Kota Padang Sidempuan", "spending", "a large line is missing",
   2012, "Kab. Sekadau", "spending", "no spending in the file",
@@ -291,10 +348,10 @@ problems <- tribble(
   2014, "Kab. Padang Pariaman", "all", "the same numbers as Kab. Pasaman",
   2014, "Kab. Sikka", "spending", "a large line is missing",
   2014, "Kota Bima", "income", "one line is about 30 times too high",
-  2014, "Kota Tangerang Selatan", "all", "almost three times the years around it",
+  2014, "Kota Tangerang Selatan", "all", "grants received and capital spending are far too high",
   2015, "Kab. Karawang", "spending", "a large line is missing",
   2015, "Kab. Ogan Komering Ulu", "spending", "a large line is missing",
-  2016, "Kab. Manggarai Barat", "spending", "a large line is missing",
+  2016, "Kab. Manggarai Barat", "spending", "goods and services are written as grants",
   2023, "Kab. Aceh Utara", "spending", "goods and services are far too high",
   2023, "Kab. Bangka", "spending", "goods and services are far too high",
   2023, "Kab. Bengkalis", "spending", "goods and services are far too high",
@@ -302,10 +359,10 @@ problems <- tribble(
   2023, "Kab. Paser", "spending", "goods and services are far too high",
   2023, "Kab. Rote Ndao", "spending", "goods and services are far too high",
   2023, "Kab. Tojo Una Una", "spending", "goods and services are far too high",
-  2025, "Kab. Minahasa Utara", "all", "one line of income is about 5 times too high, and a large part of the spending is missing",
-  2025, "Kota Samarinda", "all", "all amounts are twice as high as they should be",
+  2025, "Kab. Minahasa Utara", "all", "one row of revenue is about 5 times too high, and a large part of the spending is missing",
+  2025, "Kota Samarinda", "all", "revenue and spending are twice as high as in the city's own report (RLPPD 2025)",
   2011, "Prov. Kalimantan Tengah", "all", "the same numbers as in 2010",
-  2013, "Kab. Indragiri Hulu", "all", "the same numbers as in 2012",
+  2012, "Kab. Indragiri Hulu", "all", "almost all numbers are those of 2013",
   2015, "Kab. Indragiri Hulu", "all", "the same numbers as Kab. Rokan Hulu",
   2021, "Prov. Maluku", "all", "the same numbers as in 2020",
   2021, "Kab. Konawe", "all", "the same numbers as in 2020",
@@ -335,6 +392,61 @@ problems <- tribble(
   2018, "Kab. Intan Jaya", "left", "a minus sign that does not belong there",
   2018, "Kab. Yalimo", "left", "a minus sign that does not belong there",
   2024, "Kab. Halmahera Selatan", "left", "a minus sign that does not belong there",
+  # DAU is not the amount in the regulation of the president
+  2013, "Kota Sawahlunto", "income", "DAU is Rp 100 billion too high",
+  2013, "Kab. Ogan Komering Ulu Timur", "all", "DAU is that of 2014, and BPS has other totals",
+  # The regional regulation on the accounts, or BPS, has another total, which fits the next year
+  2013, "Prov. Gorontalo", "all", "the plan, and not what was received and spent",
+  2013, "Prov. Bengkulu", "spending", "about Rp 143 billion lower than in its accounts",
+  2013, "Prov. Jambi", "spending", "about Rp 258 billion higher than in the book of BPS",
+  2012, "Prov. Kepulauan Bangka Belitung", "income", "about Rp 99 billion higher than in the book of BPS",
+  2014, "Prov. Papua Barat", "spending", "about Rp 83 billion lower than in the book of BPS",
+  2012, "Kab. Tulang Bawang", "spending", "about Rp 181 billion higher than in the book of BPS",
+  2012, "Kab. Aceh Utara", "spending", "about Rp 40 billion higher than in the book of BPS",
+  2012, "Kab. Mamuju Utara", "income", "about Rp 11 billion lower than in the book of BPS",
+  2013, "Kab. Minahasa Utara", "income", "about Rp 52 billion higher than in the book of BPS",
+  2013, "Kab. Empat Lawang", "income", "about Rp 53 billion lower than in the book of BPS",
+  2013, "Kota Batu", "income", "about Rp 34 billion lower than in the book of BPS",
+  2013, "Kab. Hulu Sungai Selatan", "income", "about Rp 46 billion lower than in the book of BPS",
+  2013, "Kab. Toraja Utara", "income", "about Rp 16 billion lower than in the book of BPS",
+  2013, "Kab. Seruyan", "income", "about Rp 19 billion lower than in the book of BPS",
+  2014, "Kab. Malaka", "income", "about Rp 8 billion higher than in the book of BPS",
+  # One row is almost empty, and the next year does not fit by about the amount that is missing
+  2010, "Kab. Pesisir Selatan", "income", "DAK is almost 0",
+  2011, "Kab. Halmahera Timur", "income", "DAK is 0",
+  2012, "Kab. Purworejo", "income", "special autonomy and adjustment funds are almost 0",
+  2012, "Kab. Kendal", "income", "other revenue is 0",
+  2012, "Kab. Karimun", "income", "other revenue is 0",
+  2013, "Kab. Berau", "income", "other revenue is almost 0",
+  2014, "Kota Serang", "income", "local taxes are about 10 times too low",
+  2014, "Kab. Labuhanbatu", "income", "financial aid received is 0",
+  2015, "Kota Palopo", "income", "revenue shares received are 0",
+  2018, "Kab. Dharmasraya", "income", "revenue shares received are 0",
+  2015, "Kab. Badung", "spending", "financial aid given is 0",
+  2015, "Kab. Lampung Selatan", "spending", "financial aid given is 0",
+  2017, "Prov. Papua Barat", "spending", "about half of capital spending is missing",
+  # The start of the year fits neither the end of the year before nor the end of this year
+  2008, "Kab. Kotabaru", "left", "with this shortfall the year ends at exactly 0",
+  2009, "Kab. Dompu", "left", "it does not fit the years around it",
+  2009, "Kota Prabumulih", "left", "it does not fit the years around it",
+  2010, "Kab. Dogiyai", "left", "it does not fit the years around it",
+  2010, "Kab. Minahasa Tenggara", "left", "it does not fit the years around it",
+  2011, "Kab. Bekasi", "left", "it does not fit the years around it",
+  2011, "Kota Sabang", "left", "it does not fit the years around it",
+  2011, "Kab. Sukamara", "left", "it does not fit the years around it",
+  2011, "Kab. Ngada", "left", "it does not fit the years around it",
+  2012, "Kota Binjai", "left", "it does not fit the years around it",
+  2012, "Kota Sorong", "left", "it does not fit the years around it",
+  2013, "Kab. Bolaang Mongondow Utara", "left", "it does not fit the years around it",
+  2014, "Prov. Bali", "left", "it does not fit the years around it",
+  2014, "Kab. Bangli", "left", "it does not fit the years around it",
+  2015, "Kab. Maybrat", "left", "it does not fit the years around it",
+  2017, "Kota Makassar", "left", "it does not fit the years around it",
+  2018, "Kab. Lombok Timur", "left", "it does not fit the years around it",
+  2021, "Kab. Tapanuli Tengah", "left", "it does not fit the years around it",
+  2021, "Kota Tual", "left", "it does not fit the years around it",
+  2024, "Kab. Musi Banyuasin", "left", "it does not fit the years around it",
+  2023, "Kab. Manokwari Selatan", "loans", "without this loan the next year fits exactly",
   # "central": the money from the central government is right as a whole, but not its kinds
   2008, "Kab. Gunung Mas", "income", "the central transfers are written as money from other local governments",
   2008, "Kota Banda Aceh", "central", "DAU is written as DAK",
@@ -348,10 +460,9 @@ problems <- tribble(
   2010, "Kab. Jepara", "central", "DBH and DAK are 0",
   2010, "Kab. Sampang", "central", "DBH and DAK are 0",
   2011, "Kab. Aceh Tengah", "central", "DAU is written as DBH",
-  2013, "Kab. Gunung Kidul", "central", "DBH is six times the years around it",
+  2013, "Kab. Gunung Kidul", "income", "DBH is about Rp 222 billion too high",
   2013, "Kab. Asmat", "central", "most of DAU is written as DBH",
   2014, "Kab. Pasuruan", "central", "most of DAU is written as DBH",
-  2014, "Prov. Kalimantan Utara", "central", "DAU is written as DBH",
   2016, "Kab. Aceh Utara", "central", "DBH is 0",
   2016, "Prov. Jambi", "central", "DBH is 0",
   2016, "Kab. Lampung Timur", "central", "DAU and DAK are written as DBH",
@@ -380,18 +491,53 @@ without <- function(...) {
   chosen <- filter(problems, what %in% c("all", ...))
   paste(budgets$year, budgets$id) %in% paste(chosen$year, chosen$id)
 }
+# Goes through the years of one place. A year ends with an unknown amount when its own start is
+# unknown, so a 0 after it cannot be checked either.
+without_zeros <- function(left, year, end) {
+  for (i in seq_along(left)) {
+    is_known <- i > 1 && !is.na(left[i - 1]) && !is.na(end[i - 1])
+    is_first <- i == 1 && year[i] > 2008
+    fits     <- is_first || is_known && abs(end[i - 1]) <= 1e9
+    if (!is.na(left[i]) && near(left[i], 0) && !fits) left[i] <- NA
+  }
+  left
+}
+
+# In six budgets the surplus carried over stands in another row of financing. The amounts are what
+# was left at the end of the year before.
+surplus_elsewhere <- tribble(
+  ~year, ~place, ~from,
+  2012, "Kab. Manggarai", "reserve_used",
+  2013, "Kota Subulussalam", "reserve_used",
+  2015, "Kab. Buton Utara", "reserve_used",
+  2017, "Prov. Jambi", "reserve_used",
+  2016, "Kab. Lingga", "lending_returned",
+  2018, "Kab. Lampung Tengah", "lending_returned"
+) |>
+  mutate(id = code_of(place))
+for (k in seq_len(nrow(surplus_elsewhere))) {
+  this <- surplus_elsewhere[k, ]
+  row  <- which(budgets$year == this$year & budgets$id == this$id)
+  stopifnot(length(row) == 1, near(budgets$left_before[row], 0), budgets[[this$from]][row] > 1e9)
+  budgets$left_before[row] <- budgets[[this$from]][row]
+  budgets[[this$from]][row] <- 0
+}
+
 clean <- budgets |>
   mutate(
     across(any_of(c("total_income", income, details$shared_revenue)), \(x) if_else(without("income"), NA, x)),
     across(any_of(c("total_spending", spending, assets, details$staff)), \(x) if_else(without("spending"), NA, x)),
     across(any_of(c("total_in", "total_out", money_in, money_out, details$other_in, details$other_out)), \(x) if_else(without(), NA, x)),
-    left_before = if_else(without("left"), NA, left_before)
+    left_before = if_else(without("left"), NA, left_before),
+    loans = if_else(without("loans"), NA, loans)
   ) |>
-  # Some files say that exactly nothing was left over, although the year before ended with money
+  # Some files have nothing here, or 0, although the year before ended with money. I also do not
+  # use it when I cannot tell: in 2008, and when the end of the year before is not known.
   arrange(id, year) |>
   mutate(
-    ended_with = lag(total_income - total_spending + coalesce(total_in, 0) - coalesce(total_out, 0)),
-    left_before = if_else(left_before == 0 & abs(coalesce(ended_with, 0)) > 1e9, NA, left_before),
+    left_before = without_zeros(
+      left_before, year, total_income - total_spending + coalesce(total_in, 0) - coalesce(total_out, 0)
+    ),
     .by = id
   ) |>
   select(
@@ -399,6 +545,9 @@ clean <- budgets |>
     any_of(unlist(details, use.names = FALSE))
   ) |>
   mutate(across(-c(year, id), \(x) round(x / 1e6))) |> # million rupiah
+  # From 2011 to 2018 most honoraria stand under salaries: BPS has Rp 5.8 trillion of them for the
+  # provincial governments in 2018, and the file has 0. Only all personnel together is right.
+  mutate(across(c(staff_indirect, staff_direct), \(x) if_else(between(year, 2011, 2018), NA, x))) |>
   arrange(id, year)
 
 # --- Spending by purpose, 2010 to 2024 ---
@@ -433,14 +582,7 @@ read_purposes <- function(year) {
     summarise(value = sum(value, na.rm = TRUE), .by = c(year, id, purpose))
 }
 by_purpose <- map(2010:2024, read_purposes) |>
-  list_rbind() |>
-  # In the file of 2017 two names stand in the wrong place. "Environment" is 15 percent of all
-  # spending there and "housing" 3 percent, and in 2016 and 2018 it is the other way around.
-  mutate(purpose = case_when(
-    year == 2017 & purpose == "environment" ~ "housing",
-    year == 2017 & purpose == "housing" ~ "environment",
-    .default = purpose
-  ))
+  list_rbind()
 
 # A year of a place counts only if its purposes add up to its spending, within one percent
 purpose_fits <- by_purpose |>
@@ -449,6 +591,38 @@ purpose_fits <- by_purpose |>
   filter(spending > 0, abs(sum / spending - 1) < 0.01)
 stopifnot(!anyNA(by_purpose$id), nrow(purpose_fits) > 0.97 * n_distinct(by_purpose[c("year", "id")]))
 
+# In the file of 2017 "environment" and "housing" are swapped for most places: environment is 15
+# percent of all spending there and housing 2 percent, and in 2016 and 2018 it is the other way
+# around. For some places, such as DKI Jakarta, they stand in the right place. So I swap them
+# only when that brings a place closer to its own usual shares, in 2015, 2016, 2018, and 2019.
+two_purposes <- by_purpose |>
+  semi_join(purpose_fits, by = c("year", "id")) |>
+  mutate(share = value / sum(value), .by = c(year, id)) |>
+  filter(purpose %in% c("environment", "housing"), between(year, 2015, 2019)) |>
+  pivot_wider(id_cols = c(year, id), names_from = purpose, values_from = share)
+to_swap <- two_purposes |>
+  filter(year != 2017) |>
+  summarise(usual_e = median(environment), usual_h = median(housing), .by = id) |>
+  inner_join(filter(two_purposes, year == 2017), by = "id") |>
+  filter(
+    abs(environment - usual_h) + abs(housing - usual_e) <
+      abs(environment - usual_e) + abs(housing - usual_h)
+  )
+by_purpose <- by_purpose |>
+  mutate(purpose = case_when(
+    year == 2017 & id %in% to_swap$id & purpose == "environment" ~ "housing",
+    year == 2017 & id %in% to_swap$id & purpose == "housing" ~ "environment",
+    .default = purpose
+  ))
+# For these places the answer depends on which years I compare. Their two purposes stay empty.
+cannot_tell <- code_of(c(
+  "Kab. Pesisir Selatan", "Kab. Batanghari", "Kab. Subang", "Kab. Banyuwangi", "Kab. Situbondo",
+  "Kota Surabaya", "Kab. Pandeglang", "Kab. Sambas", "Kab. Maros", "Kab. Soppeng", "Kab. Enrekang",
+  "Kota Parepare", "Kab. Kolaka Timur", "Kab. Biak Numfor", "Kab. Nabire", "Prov. Jambi",
+  "Prov. Kepulauan Riau"
+))
+stopifnot(!anyNA(cannot_tell), length(cannot_tell) == 17)
+
 purposes_clean <- by_purpose |>
   semi_join(purpose_fits, by = c("year", "id")) |>
   anti_join(filter(problems, what %in% c("all", "spending")), by = c("year", "id")) |>
@@ -456,8 +630,9 @@ purposes_clean <- by_purpose |>
   pivot_wider(names_from = purpose, values_from = value, values_fill = 0) |>
   arrange(id, year)
 
-# A kabupaten or kota does not stop paying for its schools for one year. So a year is left out
-# when its share for education or health is less than a third of what it usually is around then.
+# A kabupaten or kota does not stop paying for its schools for one year, and no government stops
+# paying for its administration. So a year is left out when its share for education, health, or
+# general public services is less than a third of what it usually is around then.
 too_low <- function(share, year) {
   usual <- map_dbl(seq_along(share), \(i) {
     around <- order(abs(year - year[i]))[2:5] # the four nearest years
@@ -469,15 +644,25 @@ purposes_clean <- purposes_clean |>
   mutate(all = add_up(purposes_clean, unname(purposes))) |>
   filter(
     !(id %in% areas$id & (too_low(education / all, year) | too_low(health / all, year))),
+    !too_low(government / all, year),
     .by = id
   ) |>
   select(-all)
+# The sums of provinces and of Indonesia use my best guess for the 17 places. For the places alone,
+# the two purposes are only known together: `unsure` is what they add up to.
+unsure <- purposes_clean$year == 2017 & purposes_clean$id %in% cannot_tell
+purposes_alone <- purposes_clean |>
+  mutate(
+    unsure = if_else(.env$unsure, environment + housing, 0),
+    across(c(environment, housing), \(x) if_else(.env$unsure, NA, x))
+  )
 
 # --- Consumer prices ---
 
 # The index of Badan Pusat Statistik starts again at 100 every few years. Inside one part, the
 # index gives the change of each month. Where a new part starts, a table with the monthly
-# changes of all Indonesia fills in that one month.
+# changes of all Indonesia fills in that one month. That table begins in 2010. For June 2008,
+# BPS has 2.46 percent: https://www.bps.go.id/id/statistics-table/1/OTEzIzE=/
 index <- read_sheet(paste0(raw, "consumer-prices.xlsx")) |>
   set_names(paste0("x", 1:16)) |>
   transmute(
@@ -485,11 +670,7 @@ index <- read_sheet(paste0(raw, "consumer-prices.xlsx")) |>
     month = match(str_squish(x4), month.name), value = number(x5)
   ) |>
   fill(year) |>
-  filter(!is.na(month), !is.na(value), between(year, 2007, 2025)) |>
-  # Until May 2008 the index had 2002 = 100. Put it on 2007 = 100, like the months after it.
-  mutate(value = if_else(
-    year == 2007 | year == 2008 & month < 6, 100 * value / mean(value[year == 2007]), value
-  ))
+  filter(!is.na(month), !is.na(value), between(year, 2007, 2025))
 changes <- read_sheet(paste0(raw, "inflation.xlsx"), "Inflasi KabKota")
 january <- function(year) {
   column <- which(words(changes[1, ]) == year & words(changes[2, ]) == "Januari")
@@ -498,6 +679,7 @@ january <- function(year) {
 new_part <- index$month == 1 & index$year %in% c(2014, 2020, 2024)
 growth   <- index$value / lag(index$value)
 growth[new_part] <- 1 + map_dbl(index$year[new_part], january) / 100
+growth[index$year == 2008 & index$month == 6] <- 1.0246
 prices <- index |>
   mutate(index = cumprod(coalesce(growth, 1))) |>
   filter(year >= 2008) |>
@@ -526,23 +708,25 @@ combine <- function(data) {
       # Before a province had its own government, the money came from the province it was part of
       has_province = any(is_province),
       moved     = if (has_province[1]) add_up(pick(everything()), received) |> sum() else 0,
+      # Only when the spending of the giver is known, there is something to take out of spending
+      payable   = if (has_province[1]) sum(got[giver_is_known]) else 0,
       p_share   = sum(share_passed_on[is_province], na.rm = TRUE),
-      p_aid     = sum(aid_passed_on[is_province], na.rm = TRUE),
       across(all_of(lines), add),
       .groups = "drop"
     ) |>
     mutate(
-      cut_share = pmin(moved, p_share),
-      cut_aid   = pmin(moved - cut_share, aid_passed_on),
-      not_found = moved - cut_share - cut_aid,
+      cut_share = pmin(payable, p_share),
+      cut_aid   = pmin(payable - cut_share, coalesce(aid_passed_on, 0)),
+      not_found = payable - cut_share - cut_aid,
       across(all_of(received), \(x) if_else(has_province & !is.na(x), 0, x)),
       share_passed_on = share_passed_on - cut_share,
       aid_passed_on   = aid_passed_on - cut_aid
     )
 }
 # In some files a row jumps for one year, and another row falls by about the same amount. For example,
-# Musi Banyuasin wrote its money for villages of 2018 as social assistance. I put such an amount back
-# in the row where it stood in the years around it, and leave the wrong row empty.
+# the money for villages of Musi Banyuasin stands under social assistance in 2018. I put such an amount back
+# in the row where it stood in the years around it, and leave the wrong row empty. A fall is used
+# only once, for the jump that fits it best.
 wrong_row <- function(from, others) {
   around <- clean |>
     filter(!is.na(taxes), !is.na(staff)) |>
@@ -560,17 +744,36 @@ wrong_row <- function(from, others) {
     mutate(jump = amount - high, fall = low_to - amount_to) |>
     filter(fall > 0.5 * jump) |>
     slice_min(abs(fall - jump), by = c(year, id), with_ties = FALSE) |>
-    transmute(year, id, from = row, to = row_to, amount)
+    transmute(year, id, from = row, to = row_to, amount, misfit = abs(fall - jump))
 }
+# Here the jump and the fall do not fit well. I cannot see where the amount belongs, so it stays
+# where it stands in the file.
+too_weak <- tribble(
+  ~year, ~place,
+  2013, "Kota Bandar Lampung",
+  2014, "Kab. Ogan Komering Ulu Selatan",
+  2014, "Kab. Ciamis",
+  2016, "Kab. Mukomuko",
+  2021, "Kab. Gowa",
+  2024, "Kab. Rejang Lebong"
+) |>
+  mutate(id = code_of(place))
 moved <- bind_rows(
   wrong_row("emergency_aid", setdiff(income, c("taxes", "fees", "companies", "centre", "from_regions"))),
   wrong_row("social", setdiff(spending, "staff")),
   wrong_row("subsidies", setdiff(spending, "staff")),
+  # Aceh Utara: the code above cannot see this one, because its spending of 2012 is left out. The aid
+  # is Rp 48 billion in 2012 and 56 in 2014, and 0 in 2013, when social assistance jumps to 53.
+  tibble(year = 2013, id = "ID-1108", from = "social", to = "aid_passed_on"),
   # Money from the central government that stands under money from other local governments
   tibble(year = 2012, id = c("ID-11", "ID-13", "ID-19"), from = "region_share", to = "autonomy"),
   tibble(year = 2024, id = "ID-9404", from = "fees", to = "companies") # Mimika: income from mining
 ) |>
-  mutate(amount = coalesce(amount, map_dbl(seq_along(id), \(k) clean[[from[k]]][clean$year == year[k] & clean$id == id[k]])))
+  mutate(amount = coalesce(amount, map_dbl(seq_along(id), \(k) clean[[from[k]]][clean$year == year[k] & clean$id == id[k]]))) |>
+  anti_join(too_weak, by = c("year", "id")) |>
+  filter(!is.na(amount)) |>
+  slice_min(coalesce(misfit, 0), by = c(year, id, to), with_ties = FALSE) |>
+  select(-misfit)
 for (k in seq_len(nrow(moved))) {
   place <- which(clean$year == moved$year[k] & clean$id == moved$id[k])
   clean[[moved$to[k]]][place] <- coalesce(clean[[moved$to[k]]][place], 0) + clean[[moved$from[k]]][place]
@@ -579,8 +782,45 @@ for (k in seq_len(nrow(moved))) {
 
 governments <- clean |>
   left_join(select(areas, id, province), by = "id") |>
-  mutate(is_province = is.na(province), province = coalesce(province, id))
+  mutate(is_province = is.na(province), province = coalesce(province, id)) |>
+  # The provincial government that gives money to a place. Before 2023 (and 2014), some of today's
+  # provinces were part of another one.
+  mutate(giver = case_when(
+    province == "ID-65" ~ "ID-64", province %in% c("ID-93", "ID-94", "ID-95") ~ "ID-91",
+    province == "ID-96" ~ "ID-92", .default = province
+  )) |>
+  mutate(
+    giver = if (any(is_province)) province else giver, .by = c(year, province)
+  ) |>
+  mutate(giver_is_known = paste(year, giver) %in% paste(year, id)[is_province & !is.na(staff)])
+# What a place got from other governments. When only its revenue is left out, the amount in its file
+# still says how much of the spending of its province must not count twice.
+in_file <- budgets |>
+  transmute(
+    year, id,
+    # In Minahasa Utara in 2013, the autonomy and adjustment funds also stand in the revenue shares
+    got_in_file = round((add_up(budgets, received) - if_else(id == "ID-7106" & year == 2013, autonomy, 0)) / 1e6)
+  ) |>
+  semi_join(filter(problems, what == "income"), by = c("year", "id")) |>
+  # A provincial government gets nothing from itself. And for Gunung Mas in 2008, central money
+  # stands in these rows.
+  filter(id %in% areas$id, !(id == "ID-6210" & year == 2008))
+governments <- governments |>
+  mutate(got = add_up(governments, received)) |>
+  left_join(in_file, by = c("year", "id")) |>
+  mutate(got = if_else(is.na(taxes), coalesce(got_in_file, got), got))
 by_province <- governments |> group_by(id = province, year) |> combine()
+# A provincial government is a large part of its province. When its revenue or its spending is left out,
+# the sum of the others would be far too low, so then there is no sum for the whole province.
+no_sum <- filter(governments, is_province, is.na(taxes) | is.na(staff)) |>
+  transmute(year, id, no_income = is.na(taxes), no_spending = is.na(staff))
+by_province <- by_province |>
+  left_join(no_sum, by = c("year", "id")) |>
+  mutate(
+    across(any_of(c(income, details$shared_revenue, money_in, money_out, details$other_in, details$other_out)),
+           \(x) if_else(no_income %in% TRUE, NA, x)),
+    across(any_of(c(spending, assets, details$staff)), \(x) if_else(no_spending %in% TRUE, NA, x))
+  )
 all_of_them <- governments |> group_by(id = "ID", year) |> combine()
 # An island group is all its provinces, such as "island-jawa"
 island_of   <- function(province) {
@@ -605,7 +845,7 @@ stopifnot(
   sum(together$not_found) < 0.0025 * sum(together$moved),
   near(sum(add_up(all_of_them, income)) + sum(all_of_them$moved), sum(add_up(clean, income)), 1),
   near(sum(add_up(by_island, income)) + sum(by_island$moved), sum(add_up(clean, income)), 1),
-  near(sum(add_up(all_of_them, spending)) + sum(all_of_them$moved) - sum(all_of_them$not_found),
+  near(sum(add_up(all_of_them, spending)) + sum(all_of_them$payable) - sum(all_of_them$not_found),
        sum(add_up(clean, spending)), 1)
 )
 
@@ -622,16 +862,11 @@ combine_purposes <- function(data) {
     filter(known > 0.75 * all_spending)
 }
 purposes_wide <- governments |>
-  mutate(all_spending = add_up(governments, spending), got = add_up(governments, received)) |>
+  mutate(all_spending = add_up(governments, spending)) |>
   left_join(purposes_clean, by = c("year", "id")) |>
   mutate(known_spending = if_else(is.na(education), 0, all_spending)) |>
   # Take out what the kabupaten got, but only when the numbers of the province that gave it are
-  # there. Before 2023 (and 2014), some of today's provinces were part of another one.
-  mutate(giver = case_when(
-    province == "ID-65" ~ "ID-64", province %in% c("ID-93", "ID-94", "ID-95") ~ "ID-91",
-    province == "ID-96" ~ "ID-92", .default = province
-  )) |>
-  mutate(giver = if (any(is_province)) province else giver, .by = c(year, province)) |>
+  # there
   mutate(
     gives = paste(year, giver) %in% paste(year, id)[is_province & !is.na(education)],
     moved = if_else(gives, got, 0)
@@ -641,7 +876,8 @@ purposes_together <- bind_rows(
   purposes_wide |> group_by(id = island_of(province), year) |> combine_purposes(),
   purposes_wide |>
     mutate(moved = if_else(giver == province, moved, 0)) |>
-    group_by(id = province, year) |> combine_purposes()
+    group_by(id = province, year) |> combine_purposes() |>
+    anti_join(filter(no_sum, no_spending), by = c("year", "id"))
 )
 combined <- together |>
   select(year, id, all_of(lines)) |>
@@ -700,7 +936,7 @@ numbers <- tribble(
   "region_aid", "income", "From other local governments", "income", "Financial aid received", "Bantuan Keuangan dari Provinsi atau Pemda Lain",
   "grants_received", "income", "Grants and other revenue", "income", "Grants received", "Pendapatan Hibah",
   "emergency_aid", "income", "Grants and other revenue", "income", "Emergency fund from centre", "Dana Darurat",
-  "other_income", "income", "Grants and other revenue", "income", "Other lawful revenue", "Lain-lain Pendapatan Sesuai Ketentuan",
+  "other_income", "income", "Grants and other revenue", "income", "Other revenue", "Lain-lain Pendapatan Sesuai Ketentuan",
   "staff", "spending", "Operating spending", "spending", "Personnel", "Belanja Pegawai",
   "staff_indirect", "spending", "Operating spending", "spending", "Salaries (indirect)", "Belanja Pegawai Tidak Langsung",
   "staff_direct", "spending", "Operating spending", "spending", "Honoraria (direct)", "Belanja Pegawai Langsung",
@@ -724,17 +960,17 @@ numbers <- tribble(
   "reserve_used", "financing", "Financing receipts", "income", "Reserve fund withdrawals", "Pencairan Dana Cadangan",
   "companies_sold", "financing", "Financing receipts", "income", "Sales of equity holdings", "Hasil Penjualan Kekayaan Daerah yang Dipisahkan",
   "loans", "financing", "Financing receipts", "income", "Loans received", "Penerimaan Pinjaman Daerah",
-  "lending_returned", "financing", "Financing receipts", "income", "Repayments of loans given", "Penerimaan Kembali Pemberian Pinjaman Daerah",
+  "lending_returned", "financing", "Financing receipts", "income", "Loans given, paid back", "Penerimaan Kembali Pemberian Pinjaman Daerah",
   "other_in", "financing", "Financing receipts", "income", "Other financing receipts", "(my sum of three rows)",
   "receivables", "financing", "Financing receipts", "income", "Receivables collected", "Penerimaan Piutang Daerah",
   "revolving", "financing", "Financing receipts", "income", "Revolving funds returned", "Penerimaan Kembali Investasi Dana Bergulir",
   "other_receipts", "financing", "Financing receipts", "income", "Receipts not specified", "Penerimaan Pembiayaan Lainnya",
   "reserve_filled", "financing", "Financing payments", "income", "Reserve fund deposits", "Pembentukan Dana Cadangan",
   "invested", "financing", "Financing payments", "income", "Equity investment", "Penyertaan Modal Daerah",
-  "debt_repaid", "financing", "Financing payments", "income", "Debt principal repaid", "Pembayaran Cicilan Pokok Utang",
+  "debt_repaid", "financing", "Financing payments", "income", "Loans repaid", "Pembayaran Cicilan Pokok Utang",
   "lending", "financing", "Financing payments", "income", "Loans given", "Pemberian Pinjaman Daerah",
   "other_out", "financing", "Financing payments", "income", "Other financing payments", "(my sum of three rows)",
-  "carried_work", "financing", "Financing payments", "income", "Carried-over activities", "Pembayaran Kegiatan Lanjutan",
+  "carried_work", "financing", "Financing payments", "income", "Unfinished work of last year", "Pembayaran Kegiatan Lanjutan",
   "third_party", "financing", "Financing payments", "income", "Third-party funds paid over", "Pengeluaran Perhitungan Pihak Ketiga",
   "other_payments", "financing", "Financing payments", "income", "Payments not specified", "Pengeluaran Pembiayaan Lainnya",
   "education", "purpose", "Function", "purposes", "Education", "Pendidikan",
@@ -745,7 +981,7 @@ numbers <- tribble(
   "environment", "purpose", "Function", "purposes", "Environmental protection", "Lingkungan Hidup",
   "social_care", "purpose", "Function", "purposes", "Social protection", "Perlindungan Sosial",
   "safety", "purpose", "Function", "purposes", "Public order, security", "Ketertiban dan Keamanan",
-  "tourism", "purpose", "Function", "purposes", "Tourism and culture", "Pariwisata dan Budaya",
+  "tourism", "purpose", "Function", "purposes", "Tourism, and culture to 2020", "Pariwisata dan Budaya",
   "other", "purpose", "Function", "purposes", "No function given", "Lainnya"
 )
 
@@ -753,78 +989,78 @@ numbers <- tribble(
 # that ended in 2020, and UU 1/2022
 about <- tribble(
   ~key, ~about,
-  "income", "All money a local government received in the year and does not have to pay back. Loans and the surplus carried over from the year before are not in it.",
-  "own", "Revenue that the local government raises itself: local taxes, fees, dividends from companies, and other own revenue such as interest and fines.",
-  "central", "Money that the central government transferred to local governments, such as DBH, DAU, DAK, and village funds. What ministries spend in the region themselves is not in it.",
-  "regions", "Shares of revenue and financial aid from another local government, mostly from the province.",
-  "others", "My sum of three rows: grants received, the emergency fund, and other lawful revenue.",
-  "spending", "All payments of the year that do not come back. Repaying loans and investing in companies are not in it.",
-  "passed", "Payments to other local governments and to villages: shares of taxes and fees, and financial aid.",
-  "help", "My sum of three rows. Grants go to governments, companies, and organisations, and until 2016 also to groups of people. Subsidies go to companies. Social assistance goes to people, families, and groups.",
-  "rest", "My sum of three rows: interest on debt, unforeseen spending, and other spending.",
-  "taxes", "Taxes of the local governments. Those of provinces are, for example, on vehicles, vehicle fuel, and, since 2014, cigarettes, which the central government collects for them. Those of kabupaten and kota are, for example, on hotels, restaurants, electricity, and, since 2011 to 2014, property transfers and land and buildings in towns and villages.",
-  "fees", "Payments for a service or a permit. Since 2024 also for services of local public service agencies (BLUD), such as public hospitals.",
-  "companies", "The share of the local government in the profit of companies it has invested in: local, state, or private.",
-  "other_own", "Own revenue that is not a tax, fee, or dividend, such as bank interest, sales of assets, and fines. Until 2023 also the income of local public service agencies (BLUD), such as many public hospitals.",
-  "centre", "All transfers from the central government in one number. The files have this row since 2021.",
-  "shared_revenue", "A percentage, set by law, of certain revenues of the central government.",
-  "shared_taxes", "The part of DBH that comes from income tax of individuals, land tax, tax on property transfers, and tobacco excise.",
-  "shared_resources", "The part of DBH that comes from forestry, minerals and coal, oil, gas, geothermal energy, and fisheries.",
-  "general_grant", "Central money to even out the financial capacity of regions. In these years it depended on two things: the salaries of civil servants, and the needs of a region compared with its potential revenue.",
-  "special_grant", "Central money for activities that the central government sets, such as school buildings. Since 2016 also teacher allowances and the running costs of schools.",
-  "autonomy", "Several kinds of central money in one row. They include special autonomy funds, only for Aceh and Papua, and adjustment funds. By the amounts, village funds since 2015 and the funds for Yogyakarta are also here. The files do not say how much each was.",
-  "from_regions", "Revenue shares and financial aid from other local governments in one number. The files have this row since 2021.",
-  "region_share", "A percentage of the revenue of another local government, mostly provincial taxes on vehicles and fuel.",
-  "region_aid", "Money from another local government for cooperation, to even out finances, or for a set purpose.",
-  "grants_received", "Money, goods, or services from others that do not have to be paid back. From 2018 to 2020 mostly school money (BOS) in kabupaten and kota.",
-  "emergency_aid", "Money from the central budget after a disaster that a local government cannot pay for itself.",
-  "other_income", "Revenue that the rules allow and that fits no other row. The files do not say what it is.",
-  "staff", "Pay and allowances of civil servants (ASN), the head of the region and the deputy, and council members. PP 12/2019 names no other workers here. Until 2020 also honoraria for programs.",
-  "staff_indirect", "Salaries, allowances, and other pay that is budgeted apart from programs and activities. Until 2020.",
-  "staff_direct", "Honoraria and wages for carrying out programs and activities. Until 2020.",
-  "goods", "Goods and services that are used within 12 months, such as supplies, rent, maintenance, and travel. Also goods that are bought to be given or sold to people.",
-  "interest", "Interest on loans. The loan itself is repaid under financing.",
-  "subsidies", "Money to companies, so that the price of a basic product or service stays affordable.",
-  "grants", "Money, goods, or services given to the central government, other local governments, companies, or organisations for a set purpose.",
-  "social", "Money or goods for people, families, or groups. Since the rule of 2011 it is meant to protect them from social risk.",
-  "capital", "Spending on assets that the government itself uses for more than 12 months: land, equipment, buildings, roads, irrigation, and networks.",
-  "land", "Buying land and making it ready for use.",
-  "machines", "Machines, motor vehicles, electronics, and office equipment.",
-  "buildings", "Buildings such as offices, schools, and hospitals, until they are ready for use.",
-  "roads", "Roads, bridges, irrigation, and networks such as those for water and electricity.",
-  "other_fixed_assets", "Fixed assets that fit none of the four kinds above, such as books and art.",
-  "other_assets", "Assets that are not used for the work of the government, or that are not fixed assets by definition.",
-  "unexpected", "Emergencies such as disasters, urgent needs that could not be planned, and refunds of too much money received in earlier years. Highest in 2020.",
-  "share_passed_on", "The percentage of its taxes and fees that a province pays to kabupaten and kota, or a kabupaten to villages.",
-  "aid_passed_on", "Money for villages and other local governments, with the village funds of the central government (Dana Desa). Under the rules from 2011 to 2020 also for political parties. Before, that money was under social assistance.",
-  "other_spending", "Only in the file of 2020, which does not say what it is.",
-  "left_before", "All receipts of the year before minus all its payments, including loans and earlier surpluses.",
-  "reserve_used", "Money taken from the reserve fund, which is set aside for projects that are too large for one year.",
-  "companies_sold", "Money from selling a company of the local government, or its shares in one.",
-  "loans", "Money borrowed that came in during the year, also from bonds.",
-  "lending_returned", "Money that the local government had lent to others and got back.",
-  "other_in", "My sum of the three rows below.",
-  "receivables", "Money that others still owed to the local government and paid in this year.",
-  "revolving", "Money back from funds that are lent in turn to community groups and small firms.",
-  "other_receipts", "Other receipts of financing. The files do not say what they are.",
-  "reserve_filled", "Money put into the reserve fund, which is set aside for projects that are too large for one year.",
-  "invested", "Money put into the capital of local or state companies.",
-  "debt_repaid", "Repayment of the amount borrowed. The interest is under spending.",
-  "lending", "Money lent to other governments, companies, cooperatives, or people.",
-  "other_out", "My sum of the three rows below.",
-  "carried_work", "Payments for activities that were not finished in the year before.",
-  "third_party", "Money that was held for others, such as contributions withheld from salaries, and then paid to them.",
-  "other_payments", "Other payments of financing. The files do not say what they are.",
-  "education", "All spending for the function education, whatever was paid for: personnel, goods, or buildings.",
-  "health", "All spending for the function health, whatever was paid for: personnel, goods, or buildings.",
-  "government", "Councils, administration, and finance. Most money that is passed on to villages and other governments also stands here.",
-  "housing", "Spending for the function housing and public facilities. Until 2020 it was much larger, and economic affairs smaller. So compare it only before or only after 2021.",
-  "economy", "Spending for the function economic affairs. Since 2021 it is much larger, and housing smaller. So compare it only before or only after 2021.",
-  "environment", "Spending for the function environmental protection, whatever was paid for.",
-  "social_care", "Spending for the function social protection, whatever was paid for.",
-  "safety", "Spending for the function public order and security, whatever was paid for.",
-  "tourism", "Spending for the function tourism and culture, whatever was paid for.",
-  "other", "Only in some files. The regulation has nine functions, and this is not one of them."
+  "income", "All money that local governments received in the year and do not have to pay back. Loans, and the surplus carried over from the year before, are not in it.",
+  "own", "Money that local governments raise themselves: local taxes, fees, dividends from companies, and others such as bank interest and fines.",
+  "central", "Money that local governments received from the central government, such as DBH, DAU, DAK, and village funds. What ministries spend in the region themselves is not in it.",
+  "regions", "Money that a local government received from another local government. Mostly a province pays it to its kabupaten and kota: a part of its taxes, and financial aid.",
+  "others", "Money that local governments received in other ways. It is my sum of three rows: grants received, the emergency fund, and other revenue.",
+  "spending", "What local governments paid for their work in the year, such as pay, goods, and roads. Paying back loans, lending money, and investing in companies are not in it. They stand under financing.",
+  "passed", "Money that local governments paid to villages and to other local governments: a part of their taxes and fees, and financial aid. In 2008 and 2009 most files had no row for financial aid, so this page shows it from 2010.",
+  "help", "Money that local governments gave away. It is my sum of three rows. Grants go to governments, companies, and organisations, also to recognised groups of people. Subsidies go to companies. Social assistance goes to people, families, and groups. In 2008 and 2009 most of the financial aid to villages and other governments also stood here, so this page shows it from 2010.",
+  "rest", "Three small kinds of spending that I added up: interest on debt, unforeseen spending such as after disasters, and other spending.",
+  "taxes", "Taxes that people and companies pay to local governments. Provinces tax, for example, vehicles, vehicle fuel, and, since 2014, cigarettes. The central government collects the cigarette tax for them. Kabupaten and kota tax, for example, hotels, restaurants, electricity, property transfers (since 2011), and land and buildings in towns and villages (since 2014 at the latest). DKI Jakarta has both kinds.",
+  "fees", "Money that people and companies pay to local governments for a service or a permit. Since 2024 this includes services of local public service agencies (BLUD), such as public hospitals.",
+  "companies", "The part of the profit that companies pay to a local government, because it has invested in them. These can be local, state, or private companies.",
+  "other_own", "Own revenue that is not a tax, fee, or dividend, such as bank interest, sales of assets, and fines. Until 2023 also most income of local public service agencies (BLUD), such as many public hospitals. In 2017 also school money (BOS) in many kabupaten and kota.",
+  "centre", "All money that local governments received from the central government, in one number. The files have this row since 2021. Since then it is the same as Central transfers.",
+  "shared_revenue", "Money that local governments received from the central government. The central government collects certain revenues, such as income tax and money from oil, gas, and mining, and by law it passes a percentage on to them. This is not what a region paid to the central government.",
+  "shared_taxes", "The part of DBH that comes from taxes. The central government collects income tax of individuals, land tax, tax on property transfers, and tobacco excise, and passes a percentage on to local governments.",
+  "shared_resources", "The part of DBH that comes from natural resources. The central government receives money from forestry, minerals and coal, oil, gas, geothermal energy, and fisheries, and passes a percentage on to local governments.",
+  "general_grant", "Money that local governments received from the central government to make the financial differences between regions smaller. Until 2020, the last year of this row, a region got more when it had more salaries of civil servants to pay, and when its needs were larger than the revenue it could raise.",
+  "special_grant", "Money that local governments received from the central government for activities that the central government chooses, such as school buildings. Since 2016 also for teacher allowances and the running costs of schools.",
+  "autonomy", "Several kinds of money that local governments received from the central government, in one row. The files do not say how much each was. They are: special autonomy funds, only for Aceh and Papua; adjustment funds, from 2011 to 2015 mostly for teacher allowances and schools (BOS); and in most places village funds since 2015, and the funds for Yogyakarta. In Papua, the provinces passed a part on to kabupaten and kota, which also wrote it here. So for the island group a part counts twice.",
+  "from_regions", "All money that a local government received from other local governments, in one number. The files have this row since 2021. Since then it is the same as From other local governments.",
+  "region_share", "Money that a local government received from another one: a percentage of its taxes. Mostly a province pays kabupaten and kota a part of the taxes on vehicles and fuel.",
+  "region_aid", "Money that a local government received from another one: to even out their finances, for cooperation, or for a set purpose.",
+  "grants_received", "Money, goods, or services that local governments received from others and do not have to pay back. From 2018 to 2020, by the amounts, mostly school money (BOS) in kabupaten and kota.",
+  "emergency_aid", "Money that local governments received from the central government after a disaster, when they cannot pay for it themselves.",
+  "other_income", "Money that local governments received and that fits no other row. From 2016 to 2018 the village funds of some kabupaten, such as Brebes and Klaten, stand here. In 2021 the rule put school money (BOS) of kabupaten and kota here.",
+  "staff", "Pay and allowances that local governments give to civil servants (ASN), the head of the region and the deputy, and council members. The rule (PP 12/2019) names no other workers here. Until 2020 also extra pay for work on programs. A law of 2022 limits personnel to 30% of all spending, with five years to reach it. The law does not count the teacher allowances from central transfers (UU 1/2022, article 146). This row does count them. So a place with more than 30% here can still be within the limit.",
+  "staff_indirect", "Salaries and allowances that local governments pay their staff, whatever they work on. In the budget this is called indirect, because it does not belong to one program. The files have it until 2020. From 2011 to 2018 the files put most honoraria under salaries, so this page leaves those years out.",
+  "staff_direct", "Extra pay and wages that local governments give for work on one program or activity. In the budget this is called direct. The files have it until 2020. From 2011 to 2018 the files put most honoraria under salaries, so this page leaves those years out.",
+  "goods", "What local governments pay for goods and services that they use within 12 months, such as supplies, rent, maintenance, and travel. Also goods that they buy to give or sell to people.",
+  "interest", "Interest that local governments pay on the money they borrowed. Paying back the loan itself stands under financing.",
+  "subsidies", "Money that local governments pay to companies, so that a basic product or service stays affordable for people.",
+  "grants", "Money, goods, or services that local governments give for a set purpose to the central government, other local governments, companies, organisations, or recognised groups of people. Since 2021 also to political parties.",
+  "social", "Money or goods that local governments give to people, families, or groups. Since a rule of 2011 it is meant for people who would otherwise fall into serious hardship, for example because of a crisis or a natural disaster. In 2008 and 2009 most of the financial aid to villages and other governments also stood here, so this page shows it from 2010.",
+  "capital", "What local governments pay for things that they use themselves for more than 12 months: land, equipment, buildings, roads, irrigation, and networks.",
+  "land", "What local governments pay to buy land and make it ready for use.",
+  "machines", "What local governments pay for machines, motor vehicles, electronics, and office equipment.",
+  "buildings", "What local governments pay to buy or build offices, schools, hospitals, and other buildings, until they are ready for use.",
+  "roads", "What local governments pay for roads, bridges, irrigation, and networks such as those for water and electricity.",
+  "other_fixed_assets", "What local governments pay for lasting things that are not land, machines, buildings, or roads, such as books and art.",
+  "other_assets", "What local governments pay for other lasting things, such as those that are not used for the work of the government.",
+  "unexpected", "What local governments pay for emergencies such as disasters, for urgent needs that could not be planned, and to give back money when they had received too much in earlier years. Since 2020 also some social assistance. For all of Indonesia it was highest in 2020.",
+  "share_passed_on", "Money that a province pays to its kabupaten and kota: a percentage of its taxes. Or money that a kabupaten pays to its villages: a percentage of its taxes and fees.",
+  "aid_passed_on", "Money that local governments give to villages and other local governments. Since 2015 the village funds (Dana Desa) of the central government are also here. They stand in the budget of the kabupaten, also since 2020, when they began to go straight to the villages. From 2011 to 2020 also money for political parties. In 2008 and 2009 most files had no row for financial aid, so this page shows it from 2010.",
+  "other_spending", "A row that only stands in the file of 2020. The file does not say what the money was for.",
+  "left_before", "Money that was left at the end of the year before, so local governments could still use it in this year. It is everything that came in during that year, also loans and older surpluses, minus everything that was paid. Below 0 means that more was paid than came in. A part of it may only be used for a set purpose. The files do not say how much.",
+  "reserve_used", "Money that local governments took out of their own savings (the reserve fund). They save it over several years for projects that are too large for one year.",
+  "companies_sold", "Money that local governments received because they sold a company, or a part of one.",
+  "loans", "Money that local governments borrowed and received in the year. They have to pay it back later.",
+  "lending_returned", "Money that local governments had lent to others, and that was paid back to them.",
+  "other_in", "My sum of three rows: old bills that others paid to local governments, money that came back from small loan funds, and receipts that the files do not explain.",
+  "receivables", "Money that others still owed to local governments, and paid to them in this year.",
+  "revolving", "Money that came back to local governments from funds for small loans to community groups and small firms.",
+  "other_receipts", "Other money that came in under financing. The files do not say what it is.",
+  "reserve_filled", "Money that local governments put into their own savings (the reserve fund), for projects that are too large for one year.",
+  "invested", "Money that local governments invested in companies, such as those of the local government or the state.",
+  "debt_repaid", "Money that local governments paid back on what they had borrowed. The interest stands under spending.",
+  "lending", "Money that local governments lent to other governments, companies, cooperatives, or people. They get it back later.",
+  "other_out", "My sum of three rows: work that was not finished in the year before, money that was held for others, and payments that the files do not explain.",
+  "carried_work", "What local governments paid for activities that were not finished in the year before.",
+  "third_party", "Money that local governments had held for others, such as contributions taken from salaries, and now paid to them.",
+  "other_payments", "Other money that went out under financing. The files do not say what it is.",
+  "education", "What local governments spent on education: pay, goods, and buildings together. It also includes youth, sports, and libraries, and since 2021 culture. By law, at least 20% of spending is for education. The ministry checks this in its own way, so its share can be different from the one here. Do not compare 2024 with earlier years, because the file of 2024 counts education differently.",
+  "health", "What local governments spent on health: pay, goods, and buildings together. Do not compare 2024 with earlier years, because the file of 2024 counts health differently.",
+  "government", "What local governments spent on running the government: the council, the offices, and the finance department. Most of the money that they pass on to villages and other governments also stands here.",
+  "housing", "What local governments spent on housing and public facilities. Until 2020 all public works stood here. Since 2021 roads, irrigation, and government buildings stand under economic affairs. Do not compare 2020 and earlier years with 2021 and later years.",
+  "economy", "What local governments spent on the economy, such as farming, trade, and transport. Since 2021 also roads, irrigation, and government buildings, which stood under housing before. Do not compare 2020 and earlier years with 2021 and later years.",
+  "environment", "What local governments spent on protecting the environment: pay, goods, and buildings together.",
+  "social_care", "What local governments spent on social protection, such as social services and the protection of women and children: pay, goods, and buildings together. This is a task of the government. The row Social assistance is something else: money or goods that people receive.",
+  "safety", "What local governments spent on public order and security: pay, goods, and buildings together.",
+  "tourism", "What local governments spent on tourism: pay, goods, and buildings together. Until 2020 also on culture, which stands under education since 2021. Do not compare 2020 and earlier years with 2021 and later years.",
+  "other", "Spending that the file does not put under any of the nine functions. Only some files have this row."
 )
 numbers <- left_join(numbers, about, by = "key")
 
@@ -837,7 +1073,7 @@ groups <- list(
   passed   = c("share_passed_on", "aid_passed_on"),
   help     = c("grants", "subsidies", "social"),
   rest     = c("interest", "unexpected", "other_spending"),
-  income   = income, spending = spending, purposes = unname(purposes)
+  income   = income, spending = spending, purposes = c(unname(purposes), "unsure")
 )
 stopifnot(setequal(numbers$key, c(lines, purposes, setdiff(names(groups), "purposes"))))
 
@@ -851,14 +1087,14 @@ add_groups <- function(data) {
   bind_cols(data, as_tibble(sums))
 }
 each_alone <- clean |>
-  left_join(purposes_clean, by = c("year", "id")) |>
+  left_join(purposes_alone, by = c("year", "id")) |>
   add_groups()
 kabupaten_all <- filter(each_alone, id %in% areas$id)
 combined_all <- add_groups(combined)
 share_of <- function(data, key) 100 * data[[key]] / data[[numbers$of[numbers$key == key]]]
 
 # Where each of the five blues begins. For the numbers in the short menu I chose the limits. For
-# all others: about 40, 60, 80, and 93 percent of all kabupaten and years lie below them.
+# all others: about 40, 60, 80, and 93 percent of all amounts above zero lie below them.
 round_nice <- function(x) {
   size <- 10^floor(log10(x))
   signif(pmax(1, round(2 * x / size) / 2) * size, 2)
@@ -874,7 +1110,8 @@ my_limits <- list(
   goods = c(15, 20, 25, 30), capital = c(10, 15, 20, 30), passed = c(5, 10, 15, 20),
   education = c(20, 25, 30, 35), health = c(10, 15, 20, 25), left_before = c(2, 5, 10, 20),
   government = c(25, 30, 35, 45), aid_passed_on = c(5, 10, 15, 20),
-  # In trillion rupiah for a kabupaten. For a province, see `province_limits` on the page.
+  staff_indirect = c(40, 45, 55, 60), staff_direct = c(2.5, 4.5, 6.5, 9),
+  # In trillion rupiah for a kabupaten. For a province, see `forAmounts` in fiscal-space.js.
   income = c(0.5, 1, 2, 4), spending = c(0.5, 1, 2, 4)
 )
 numbers <- numbers |>
@@ -885,6 +1122,10 @@ numbers <- numbers |>
     years = map_chr(key, \(key) {
       data <- bind_rows(kabupaten_all, combined_all)
       if (key == "centre") data <- filter(data, year >= 2021) # before, only for the mixed-up ones
+      # In 2008 and 2009 most places used a format (SAP) without a row for financial aid. Most of
+      # it stands under social assistance there. The amounts stay in the files, because all
+      # spending is right only with them, but the page shows these numbers from 2010.
+      if (key %in% c("aid_passed_on", "social", "passed", "help")) data <- filter(data, year >= 2010)
       paste(sort(unique(data$year[!data[[key]] %in% c(0, NA)])), collapse = " ")
     })
   ) |>
@@ -945,13 +1186,14 @@ write_csv(shares, paste0(output, "shares.csv"))
 write_csv(mutate(taxes_2024, year = 2024, .before = 1), paste0(output, "taxes.csv"))
 write_csv(numbers, paste0(output, "numbers.csv"), na = "")
 
-# The amounts of every row for the page, in billion rupiah with four digits
+# The amounts of every row for the page, in billion rupiah. The page rounds them to three
+# digits. They are not rounded here, or some would be rounded twice and end one too high.
 # "ID-11" is Aceh with all its governments, and "ID-11-only" is its provincial government alone.
 already_there <- c("staff", "goods", "capital", "left_before") # the page itself has these
 rows <- each_alone |>
   mutate(id = if_else(id %in% areas$id, id, paste0(id, "-only"))) |>
   bind_rows(combined_all) |>
-  select(id, year, all_of(setdiff(c(lines, unname(purposes)), already_there))) |>
+  select(id, year, all_of(setdiff(c(lines, unname(purposes), "unsure"), already_there))) |>
   complete(id, year = 2008:2025) |>
   arrange(id, year)
 # A row that is always 0 is left out, to save room. A row that is not known in one of the years in
@@ -961,7 +1203,7 @@ split(select(rows, -id, -year), rows$id) |>
   map(\(place) {
     imap(as.list(place), \(x, key) {
       is_unknown <- is.na(x) & 2008:2025 %in% row_years[[key]] & !is.na(place$taxes)
-      if (all(x %in% c(0, NA)) && !any(is_unknown)) NULL else signif(x / 1000, 4)
+      if (all(x %in% c(0, NA)) && !any(is_unknown)) NULL else x / 1000
     }) |>
       compact()
   }) |>
@@ -969,6 +1211,6 @@ split(select(rows, -id, -year), rows$id) |>
 write_csv(combined, paste0(output, "combined.csv"), na = "")
 write_csv(clean, paste0(output, "budgets.csv"), na = "")
 write_csv(moved, paste0(output, "moved.csv"))
-write_csv(purposes_clean, paste0(output, "purposes.csv"))
+write_csv(purposes_alone, paste0(output, "purposes.csv"), na = "")
 write_csv(prices, paste0(output, "prices.csv"))
 write_csv(select(problems, year, id, place, what, why), paste0(output, "problems.csv"))

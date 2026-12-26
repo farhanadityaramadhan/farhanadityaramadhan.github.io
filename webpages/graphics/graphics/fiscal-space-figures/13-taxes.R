@@ -8,7 +8,8 @@ sent <- round(100 * sum(taxes$trillion[taxes$part == "transfer"]) / all_tax)
 rest <- 100 - own - sent
 print(c(central_taxes = 100 - own, local_taxes = own, transferred = sent, not_transferred = rest))
 
-# Light blue is central tax, blue is the part that is transferred, and navy is local tax
+# Light blue is central tax, blue is the amount of the transfers, and navy is local tax. The
+# transfers are paid from the whole central budget, so this compares amounts.
 steps <- tribble(
   ~step,                                   ~own,      ~sent,     ~rest,
   "1. Central tax and local tax",          blues[5],  blues[2],  blues[2],

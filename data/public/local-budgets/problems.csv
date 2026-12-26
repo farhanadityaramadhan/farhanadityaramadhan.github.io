@@ -1,18 +1,17 @@
 year,id,place,what,why
 2008,ID-3513,Kab. Probolinggo,all,the same numbers as Kota Probolinggo
 2009,ID-1110,Kab. Aceh Singkil,spending,a large line is missing
-2009,ID-1104,Kab. Aceh Tengah,spending,a large line is missing
-2009,ID-7601,Kab. Mamuju Utara,spending,a large line is missing
+2009,ID-1104,Kab. Aceh Tengah,spending,salaries stand in another row
+2009,ID-7601,Kab. Mamuju Utara,spending,salaries stand in another row
 2009,ID-9508,Kab. Nduga,spending,no spending in the file
-2009,ID-1610,Kab. Ogan Ilir,spending,no spending in the file
 2010,ID-1811,Kab. Mesuji,all,two large lines cannot be right
 2010,ID-1201,Kab. Tapanuli Tengah,spending,a large line is missing
 2011,ID-1110,Kab. Aceh Singkil,spending,a large line is missing
-2011,ID-9505,Kab. Mamberamo Tengah,spending,a large line is missing
+2011,ID-9505,Kab. Mamberamo Tengah,spending,some rows are empty
 2011,ID-1303,Kab. Sijunjung,spending,a large line is missing
-2011,ID-3512,Kab. Situbondo,spending,a large line is missing
-2011,ID-7172,Kota Bitung,spending,more than twice its income
-2011,ID-1278,Kota Gunung Sitoli,all,far below the years around it
+2011,ID-3512,Kab. Situbondo,spending,goods and services are 0
+2011,ID-7172,Kota Bitung,spending,more than twice its revenue
+2011,ID-1278,Kota Gunung Sitoli,income,"DAU is 1,000 times too low"
 2011,ID-5371,Kota Kupang,all,far below the years around it
 2011,ID-1277,Kota Padang Sidempuan,spending,a large line is missing
 2012,ID-6109,Kab. Sekadau,spending,no spending in the file
@@ -20,10 +19,10 @@ year,id,place,what,why
 2014,ID-1305,Kab. Padang Pariaman,all,the same numbers as Kab. Pasaman
 2014,ID-5307,Kab. Sikka,spending,a large line is missing
 2014,ID-5272,Kota Bima,income,one line is about 30 times too high
-2014,ID-3674,Kota Tangerang Selatan,all,almost three times the years around it
+2014,ID-3674,Kota Tangerang Selatan,all,grants received and capital spending are far too high
 2015,ID-3215,Kab. Karawang,spending,a large line is missing
 2015,ID-1601,Kab. Ogan Komering Ulu,spending,a large line is missing
-2016,ID-5315,Kab. Manggarai Barat,spending,a large line is missing
+2016,ID-5315,Kab. Manggarai Barat,spending,goods and services are written as grants
 2023,ID-1108,Kab. Aceh Utara,spending,goods and services are far too high
 2023,ID-1901,Kab. Bangka,spending,goods and services are far too high
 2023,ID-1403,Kab. Bengkalis,spending,goods and services are far too high
@@ -31,10 +30,10 @@ year,id,place,what,why
 2023,ID-6401,Kab. Paser,spending,goods and services are far too high
 2023,ID-5314,Kab. Rote Ndao,spending,goods and services are far too high
 2023,ID-7209,Kab. Tojo Una Una,spending,goods and services are far too high
-2025,ID-7106,Kab. Minahasa Utara,all,"one line of income is about 5 times too high, and a large part of the spending is missing"
-2025,ID-6472,Kota Samarinda,all,all amounts are twice as high as they should be
+2025,ID-7106,Kab. Minahasa Utara,all,"one row of revenue is about 5 times too high, and a large part of the spending is missing"
+2025,ID-6472,Kota Samarinda,all,revenue and spending are twice as high as in the city's own report (RLPPD 2025)
 2011,ID-62,Prov. Kalimantan Tengah,all,the same numbers as in 2010
-2013,ID-1402,Kab. Indragiri Hulu,all,the same numbers as in 2012
+2012,ID-1402,Kab. Indragiri Hulu,all,almost all numbers are those of 2013
 2015,ID-1402,Kab. Indragiri Hulu,all,the same numbers as Kab. Rokan Hulu
 2021,ID-81,Prov. Maluku,all,the same numbers as in 2020
 2021,ID-7402,Kab. Konawe,all,the same numbers as in 2020
@@ -64,6 +63,57 @@ year,id,place,what,why
 2018,ID-9407,Kab. Intan Jaya,left,a minus sign that does not belong there
 2018,ID-9506,Kab. Yalimo,left,a minus sign that does not belong there
 2024,ID-8204,Kab. Halmahera Selatan,left,a minus sign that does not belong there
+2013,ID-1373,Kota Sawahlunto,income,DAU is Rp 100 billion too high
+2013,ID-1608,Kab. Ogan Komering Ulu Timur,all,"DAU is that of 2014, and BPS has other totals"
+2013,ID-75,Prov. Gorontalo,all,"the plan, and not what was received and spent"
+2013,ID-17,Prov. Bengkulu,spending,about Rp 143 billion lower than in its accounts
+2013,ID-15,Prov. Jambi,spending,about Rp 258 billion higher than in the book of BPS
+2012,ID-19,Prov. Kepulauan Bangka Belitung,income,about Rp 99 billion higher than in the book of BPS
+2014,ID-92,Prov. Papua Barat,spending,about Rp 83 billion lower than in the book of BPS
+2012,ID-1805,Kab. Tulang Bawang,spending,about Rp 181 billion higher than in the book of BPS
+2012,ID-1108,Kab. Aceh Utara,spending,about Rp 40 billion higher than in the book of BPS
+2012,ID-7601,Kab. Mamuju Utara,income,about Rp 11 billion lower than in the book of BPS
+2013,ID-7106,Kab. Minahasa Utara,income,about Rp 52 billion higher than in the book of BPS
+2013,ID-1611,Kab. Empat Lawang,income,about Rp 53 billion lower than in the book of BPS
+2013,ID-3579,Kota Batu,income,about Rp 34 billion lower than in the book of BPS
+2013,ID-6306,Kab. Hulu Sungai Selatan,income,about Rp 46 billion lower than in the book of BPS
+2013,ID-7326,Kab. Toraja Utara,income,about Rp 16 billion lower than in the book of BPS
+2013,ID-6207,Kab. Seruyan,income,about Rp 19 billion lower than in the book of BPS
+2014,ID-5321,Kab. Malaka,income,about Rp 8 billion higher than in the book of BPS
+2010,ID-1301,Kab. Pesisir Selatan,income,DAK is almost 0
+2011,ID-8206,Kab. Halmahera Timur,income,DAK is 0
+2012,ID-3306,Kab. Purworejo,income,special autonomy and adjustment funds are almost 0
+2012,ID-3324,Kab. Kendal,income,other revenue is 0
+2012,ID-2102,Kab. Karimun,income,other revenue is 0
+2013,ID-6403,Kab. Berau,income,other revenue is almost 0
+2014,ID-3673,Kota Serang,income,local taxes are about 10 times too low
+2014,ID-1210,Kab. Labuhanbatu,income,financial aid received is 0
+2015,ID-7373,Kota Palopo,income,revenue shares received are 0
+2018,ID-1310,Kab. Dharmasraya,income,revenue shares received are 0
+2015,ID-5103,Kab. Badung,spending,financial aid given is 0
+2015,ID-1801,Kab. Lampung Selatan,spending,financial aid given is 0
+2017,ID-92,Prov. Papua Barat,spending,about half of capital spending is missing
+2008,ID-6302,Kab. Kotabaru,left,with this shortfall the year ends at exactly 0
+2009,ID-5205,Kab. Dompu,left,it does not fit the years around it
+2009,ID-1674,Kota Prabumulih,left,it does not fit the years around it
+2010,ID-9406,Kab. Dogiyai,left,it does not fit the years around it
+2010,ID-7107,Kab. Minahasa Tenggara,left,it does not fit the years around it
+2011,ID-3216,Kab. Bekasi,left,it does not fit the years around it
+2011,ID-1172,Kota Sabang,left,it does not fit the years around it
+2011,ID-6208,Kab. Sukamara,left,it does not fit the years around it
+2011,ID-5309,Kab. Ngada,left,it does not fit the years around it
+2012,ID-1275,Kota Binjai,left,it does not fit the years around it
+2012,ID-9671,Kota Sorong,left,it does not fit the years around it
+2013,ID-7108,Kab. Bolaang Mongondow Utara,left,it does not fit the years around it
+2014,ID-51,Prov. Bali,left,it does not fit the years around it
+2014,ID-5106,Kab. Bangli,left,it does not fit the years around it
+2015,ID-9605,Kab. Maybrat,left,it does not fit the years around it
+2017,ID-7371,Kota Makassar,left,it does not fit the years around it
+2018,ID-5203,Kab. Lombok Timur,left,it does not fit the years around it
+2021,ID-1201,Kab. Tapanuli Tengah,left,it does not fit the years around it
+2021,ID-8172,Kota Tual,left,it does not fit the years around it
+2024,ID-1606,Kab. Musi Banyuasin,left,it does not fit the years around it
+2023,ID-9211,Kab. Manokwari Selatan,loans,without this loan the next year fits exactly
 2008,ID-6210,Kab. Gunung Mas,income,the central transfers are written as money from other local governments
 2008,ID-1171,Kota Banda Aceh,central,DAU is written as DAK
 2008,ID-3206,Kab. Tasikmalaya,central,DAU is written as DBH
@@ -76,10 +126,9 @@ year,id,place,what,why
 2010,ID-3320,Kab. Jepara,central,DBH and DAK are 0
 2010,ID-3527,Kab. Sampang,central,DBH and DAK are 0
 2011,ID-1104,Kab. Aceh Tengah,central,DAU is written as DBH
-2013,ID-3403,Kab. Gunung Kidul,central,DBH is six times the years around it
+2013,ID-3403,Kab. Gunung Kidul,income,DBH is about Rp 222 billion too high
 2013,ID-9304,Kab. Asmat,central,most of DAU is written as DBH
 2014,ID-3514,Kab. Pasuruan,central,most of DAU is written as DBH
-2014,ID-65,Prov. Kalimantan Utara,central,DAU is written as DBH
 2016,ID-1108,Kab. Aceh Utara,central,DBH is 0
 2016,ID-15,Prov. Jambi,central,DBH is 0
 2016,ID-1807,Kab. Lampung Timur,central,DAU and DAK are written as DBH

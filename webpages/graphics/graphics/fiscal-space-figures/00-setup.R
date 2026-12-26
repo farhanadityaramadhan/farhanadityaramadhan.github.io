@@ -13,9 +13,10 @@ read_clean <- function(name, folder = "local-budgets") {
 }
 
 # --- One table with every place and year ---
-# Indonesia, 7 islands and island groups, 38 whole provinces, their 38 provincial governments only, and 508 kabupaten and
-# kota. A whole province adds up the provincial government and all its kabupaten and kota, and
-# money they pay each other counts once. All amounts are in million rupiah.
+# Indonesia, 7 islands and island groups, 38 whole provinces, their 38 provincial governments only,
+# and 508 kabupaten and kota. A whole province adds up the provincial government and all its
+# kabupaten and kota, and money they pay each other counts once, as far as the files show it. All
+# amounts are in million rupiah.
 
 numbers <- read_clean("numbers") # the name of every row, and where its colours begin
 prices  <- read_clean("prices")  # consumer prices, 2025 = 100
@@ -71,14 +72,27 @@ budgets <- budgets |>
     spending = staff + goods + capital + passed + help + rest,
     across(c(own, central, regions, others, income), \(x) if_else(is.na(taxes), NA, x)),
     across(c(passed, help, rest, spending), \(x) if_else(is.na(staff), NA, x)),
-    purposes = na_if(add_up(budgets, purposes), 0)
+    # `unsure` is housing and environment together, where the file of 2017 may have swapped them
+    purposes = na_if(add_up(budgets, c(purposes, "unsure")), 0),
+    # The files of 2008 and 2009 mix up financial aid and social assistance. All spending is right,
+    # but these rows and groups are only known from 2010.
+    across(c(aid_passed_on, social, passed, help), \(x) if_else(year < 2010, NA, x))
   ) |>
+  # A row for every year, also when a place has no numbers
+  complete(nesting(id, name, level, province_id), year) |>
+  # Papua is a province and an island group, and Gorontalo a province and a kabupaten
+  mutate(name = case_when(
+    level == "island" & name %in% provinces$name ~ paste(name, "(island group)"),
+    level == "province" & name %in% c(kabupaten$name, provinces$island) ~ paste(name, "(province)"),
+    .default = name
+  )) |>
   arrange(id, year)
 
 # --- What the figures can show ---
 # To see every number: select(numbers, key, name, official, about)
 # To find the code of a place: distinct(budgets, id, name, level)
 
+side_of <- function(key) if_else(key == "spending" | whole_of(key) %in% c("spending", "purposes"), "spending", "income")
 name_of <- function(key) numbers$name[match(key, numbers$key)]
 whole_of <- function(key) numbers$of[match(key, numbers$key)] # income (= revenue), spending, or purposes
 
@@ -107,9 +121,11 @@ shown_of <- function(data, key, level, unit, my_prices) {
   in_prices_of(data[[key]], data$year, 2025, my_prices) / scale
 }
 shown_title <- function(key, level, unit, my_prices) {
-  if (unit == "percent" || is.na(whole_of(key))) return(title_of(key))
+  prices <- if (my_prices == "real") " (prices of 2025)"
+  if (is.na(whole_of(key))) return(paste0(title_of(key), prices))
+  if (unit == "percent") return(title_of(key))
   is_large <- amount_limits(key, level, my_prices)[3] >= 1000
-  paste0(name_of(key), if (is_large) ", trillion rupiah" else ", billion rupiah")
+  paste0(name_of(key), if (is_large) ", trillion rupiah" else ", billion rupiah", prices)
 }
 title_of <- function(key) {
   whole <- c(purposes = "spending", spending = "spending", income = "revenue")[whole_of(key)]
@@ -167,12 +183,12 @@ border_change <- c(
   "ID-91" = 2022, "ID-92" = 2022, "ID-93" = 2022, "ID-94" = 2022, "ID-95" = 2022, "ID-96" = 2022,
   "ID-64" = 2013, "ID-65" = 2013
 )
-not_compared <- function(place, from, year) {
+not_compared <- function(place, from, year, side = "income") { # or "spending"
   until    <- border_change[str_remove(place, "-only")]
   is_split <- !is.na(until) & from <= until & year > until
   is_whole <- str_detect(place, "^ID-[0-9]{2}$") & place != "ID-31"
   has <- function(year) {
-    !is.na(budgets$income[match(paste(paste0(place, "-only"), year), paste(budgets$id, budgets$year))])
+    !is.na(budgets[[side]][match(paste(paste0(place, "-only"), year), paste(budgets$id, budgets$year))])
   }
   unname(is_split | (is_whole & has(from) != has(year)))
 }

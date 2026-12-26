@@ -121,10 +121,11 @@ cite_box <- function(title, text) {
 }
 # One reference in APA 7. `title` is what stands in italics: the journal, or the data set.
 # Written as one line of HTML, because tags$p() would put a space inside "11(1)".
-reference <- function(before, title, after, link) {
+reference <- function(before, title, after, link = NULL) {
   before <- htmlEscape(before) # the & between names
   HTML(paste0(
-    "<p>", before, " <em>", title, "</em>", after, " <a href=\"", link, "\">", link, "</a></p>"
+    "<p>", before, " <em>", title, "</em>", after,
+    if (!is.null(link)) paste0(" <a href=\"", link, "\">", link, "</a>"), "</p>"
   ))
 }
 

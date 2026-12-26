@@ -1,4 +1,4 @@
-# Figure 9: surplus carried over, loans received, and debt repaid each year
+# Figure 9: surplus carried over, loans received, and loans repaid each year
 my_place <- "ID"          # Indonesia
 my_prices <- "nominal"    # "nominal": as in the data, or "real": in prices of 2025
 
@@ -15,6 +15,6 @@ budgets |>
   scale_fill_manual(values = blues[c(2, 5, 4)], name = NULL) +
   scale_y_continuous(labels = scales::label_comma()) +
   labs(
-    title = paste("Surplus and loans in", budgets$name[match(my_place, budgets$id)]),
+    title = paste("Surplus carried over and loans in", budgets$name[match(my_place, budgets$id)]),
     x = NULL, y = paste("Billion rupiah,", if (my_prices == "real") "prices of 2025" else "nominal")
   )

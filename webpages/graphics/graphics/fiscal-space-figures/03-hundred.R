@@ -1,4 +1,5 @@
-# Figure 3: where every Rp 100 comes from, and where it goes
+# Figure 3: where every Rp 100 comes from, and where it goes. For 2008 and 2009, transfers to
+# villages and grants are NA here. On the page they are one part, because the files mix them up.
 my_place <- "ID"          # Indonesia
 my_year  <- 2025
 

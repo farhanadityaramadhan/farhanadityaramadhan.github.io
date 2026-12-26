@@ -58,7 +58,7 @@ add_groups <- function(data) {
       across(c(own, central, regions, others), \(x) if_else(is.na(taxes), NA, x)),
       across(c(passed, help, rest), \(x) if_else(is.na(staff), NA, x)),
       # These two are a share of all spending by purpose
-      across(c(education, health), \(x) 100 * x / sum_of(data, all_of(purpose)))
+      across(c(education, health), \(x) 100 * x / sum_of(data, all_of(purpose), any_of("unsure")))
     )
 }
 kabupaten <- budgets |>
@@ -132,15 +132,16 @@ in_2025 <- function(amount, year) amount / prices$index[match(year, prices$year)
 # fiscal-space.js writes the same sentence again (`sentences.own`), so change both together.
 latest  <- filter(indonesia, year == max(years))
 revenue <- sum(select(latest, own, central, regions, others))
-missing <- nrow(filter(gaps, side == "income", year == max(years)))
+missing <- filter(gaps, side == "income", year == max(years))$name
+who     <- if (length(missing) > 3) paste(length(missing), "local governments that have") else
+  paste0(str_replace(paste(missing, collapse = ", "), ", ([^,]*)$", " and \\1"), ", which have")
 cat(sep = "",
   '<p id="reading" class="reading" aria-live="polite">In <b>', max(years), "</b>, <b>all local ",
   "governments in Indonesia together</b> had revenue of <b>Rp ",
   format(round(revenue / 1e6), big.mark = ","), " trillion</b>. Of every Rp 100, <b>Rp ",
   round(100 * latest$own / revenue), "</b> was own revenue (PAD), such as local taxes and fees, ",
   "and <b>Rp ", round(100 * latest$central / revenue), "</b> was transferred by the central ",
-  "government. This is without ", missing, " local governments that have no usable numbers for ",
-  max(years), ".</p>"
+  "government. This is without ", who, " no usable numbers for ", max(years), ".</p>"
 )
 ```
 
@@ -163,7 +164,7 @@ cat(sep = "",
 <button type="button" data-question="schools">How much goes to education?</button>
 <button type="button" data-question="villages">How much is transferred to villages?</button>
 <button type="button" data-question="built">What is capital spending used for?</button>
-<button type="button" data-question="left">How large is the surplus (SiLPA)?</button>
+<button type="button" data-question="left">How much surplus is carried over (SiLPA)?</button>
 <button type="button" data-question="borrow">Do local governments borrow?</button>
 </div>
 </section>
@@ -175,8 +176,8 @@ cat(sep = "",
 <button type="button" id="follow-place" class="opens-box" aria-haspopup="dialog"><span id="follow-place-name"></span> <span class="all-choices">All places</span></button></div>
 <div class="follow-item follow-when"><label>3. When <select id="follow-year"></select></label>
 <div class="levels price-switch" role="group" aria-label="Amounts">
-<button type="button" data-prices="real" title="Constant prices: old amounts are raised with the consumer price index of BPS, so that years can be compared">2025 prices</button>
-<button type="button" data-prices="nominal" title="The amounts as they stand in the data of the ministry">Nominal</button>
+<button type="button" data-prices="real" title="Older amounts are raised with the consumer price index of BPS, so that years can be compared. The amounts of 2025 stay the same.">2025 prices</button>
+<button type="button" data-prices="nominal" title="The amounts of each year, as they stand in the data of the ministry">Nominal</button>
 </div></div>
 </div>
 
@@ -265,6 +266,7 @@ tags$div(
 
 ```{=html}
 <p id="explain" class="explain"></p>
+<p class="quiet source-note">Data: Ministry of Finance (DJPK). The amounts are what local governments reported as received and paid, not the plan. Nominal amounts are those of each year. With 2025 prices, older amounts are raised, because prices were lower then. For 2025 both are the same.</p>
 </div>
 <div class="beside">
 <div class="fill">
@@ -295,6 +297,7 @@ tags$div(
 <h2>Every row of the budget</h2>
 <p class="label"><button type="button" class="text-button code-link" data-code="4">R code</button> <span class="figure">Figure 4.</span> <span id="rows-title"></span> <span class="quiet"><span id="rows-hint"></span> <button type="button" id="to-map" class="text-button" hidden>Go to the map ↑</button></span></p>
 <p id="rows-reading" class="quiet note"></p>
+<p id="rows-notes" class="quiet note"></p>
 <div id="rows" class="rows" tabindex="0" aria-label="Rows of the budget">Loading the rows</div>
 </section>
 
@@ -348,7 +351,7 @@ indonesia |>
 </section>
 
 <section class="section">
-<h2>Capital spending, surplus, and loans <span class="place-name may-wrap"></span></h2>
+<h2>Capital spending, surplus carried over, and loans <span class="place-name may-wrap"></span></h2>
 <div class="row row--halves">
 <div>
 <p class="label"><button type="button" class="text-button code-link" data-code="8">R code</button> <span class="figure">Figure 8.</span> Capital spending each year, by kind of asset <span id="built-unit" class="quiet"></span></p>
@@ -383,7 +386,7 @@ bars_for(asset_colours, barmode = "stack", bargap = 0.25)
 <p id="built-explain" class="explain"></p>
 </div>
 <div>
-<p class="label"><button type="button" class="text-button code-link" data-code="9">R code</button> <span class="figure">Figure 9.</span> Surplus carried over, loans received, and debt repaid each year <span id="left-unit" class="quiet"></span></p>
+<p class="label"><button type="button" class="text-button code-link" data-code="9">R code</button> <span class="figure">Figure 9.</span> Surplus carried over, loans received, and loans repaid each year <span id="left-unit" class="quiet"></span></p>
 <p id="left-key" class="chart-key key-below"></p>
 <div id="left-chart" class="chart">
 ```
@@ -393,7 +396,7 @@ bars_for(asset_colours, barmode = "stack", bargap = 0.25)
 #| echo: false
 saved_colours <- c(
   "Surplus carried over (SiLPA)" = blues[2], "Loans received" = blues[5],
-  "Debt principal repaid" = blues[4]
+  "Loans repaid" = blues[4]
 )
 bars_for(saved_colours, barmode = "group", bargap = 0.2)
 ```
@@ -413,7 +416,7 @@ bars_for(saved_colours, barmode = "group", bargap = 0.2)
 <label>Compare <select id="compare-place"></select></label>
 <label>with <select id="other"></select></label>
 </div>
-<p class="label"><button type="button" class="text-button code-link" data-code="10">R code</button> <span class="figure">Figure 10.</span> Both places in numbers</p>
+<p class="label"><button type="button" class="text-button code-link" data-code="10">R code</button> <span class="figure">Figure 10.</span> Revenue and spending of both places</p>
 <table id="compare" class="compare tight"></table>
 </div>
 <div class="beside">
@@ -526,7 +529,7 @@ label <- function(figure, ..., class = "label") {
 }
 
 # A hundred squares, filled from the bottom. A colour means the same in every step: light blue is
-# central tax, blue is the part that is transferred, and navy is local tax.
+# central tax, blue is the amount of the transfers, and navy is local tax.
 colour <- c(central = blues[2], sent = blues[4], local = blues[5], none = "#f1f2f4")
 squares <- function(counts, names) {
   tags$div(
@@ -546,7 +549,7 @@ step <- function(title, picture, ..., words) {
 tagList(
   label(
     13, "Every Rp 100 of tax that people and companies pay in Indonesia, 2024",
-    tags$span(class = "quiet", "One square is Rp 1.")
+    tags$span(class = "quiet", "One square is Rp 1. The figure compares amounts: transfers are not only paid from tax.")
   ),
   tags$div(
     class = "tax-steps",
@@ -558,13 +561,13 @@ tagList(
     ),
     step(
       "2. Transfers to the regions", squares(c(rest, sent, local), c("central", "sent", "none")),
-      key_row(rest, "Rest of central tax", "central"),
+      key_row(rest, "Central tax minus transfers", "central"),
       key_row(sent, "Transfers", "sent"),
       words = paste0("Transfers equal Rp ", sent, " of every Rp 100.")
     ),
     step(
       "3. Both together", squares(c(rest, sent, local), c("central", "sent", "local")),
-      key_row(rest, "Rest of central tax", "central"),
+      key_row(rest, "Central tax minus transfers", "central"),
       key_row(sent, "Transfers", "sent"),
       key_row(local, "Local tax", "local"),
       words = tagList(
@@ -628,10 +631,7 @@ what <- function(title, name, words, ...) {
 tagList(
   label(
     14, class = "label tax-next",
-    paste0(
-      "What makes up the Rp ", 100 - local, ", the Rp ", local, ", and the Rp ", sent,
-      ", Indonesia, 2024"
-    ),
+    "Kinds of central tax, local tax, and transfers to the regions, Indonesia, 2024",
     tags$span(class = "quiet", "In rupiah, for every Rp 100 of tax.")
   ),
   tags$div(
@@ -647,7 +647,7 @@ tagList(
       }))
     ),
     what(
-      paste("Transferred:", sent), "sent", "Transfer ke daerah. From the central government.",
+      paste("Transferred:", sent), "sent", "Transfer ke daerah. From the central government to the regions.",
       amounts("transfer", "sent")
     )
   )
@@ -697,24 +697,25 @@ tags$div(
     ),
     tags$p(
       class = "quiet",
-      "For example, of every Rp 100 of income tax that individuals pay, Rp 20 is for the regions",
-      "(UU 1/2022)."
+      "For example, of every Rp 100 of income tax on salaries, Rp 20 is for the regions",
+      "(UU 1/2022). DAU, DAK, and village funds come on top."
     )
   ),
   tags$div(
     class = "tax-step",
     label(
-      16, "Revenue sharing (DBH) paid and not yet paid, all of Indonesia, in trillion rupiah"
+      16, "What the central government paid and had not yet paid to the regions as DBH, in trillion rupiah"
     ),
     tags$div(
       class = "tax-owed",
-      bar_of("paid", "Paid in 2024"), bar_of("unpaid", "Not yet paid, 2024 and before")
+      bar_of("paid", "Paid to the regions in 2024"), bar_of("unpaid", "Not yet paid to them, for 2024 and before")
     ),
     tags$p(
       class = "quiet",
       "Of the Rp 91.0 trillion from natural resources, Rp 71.1 trillion came from mining royalties",
-      "and fees. Palm oil gave Rp 2.8 trillion. On 31 December 2025, Rp 83.6 trillion was not yet",
-      "paid for 2024 and the years before (PMK 120/2025)."
+      "and fees. Palm oil gave another Rp 2.8 trillion, the narrow piece. By a rule of 31 December 2025, the central government",
+      "still had to pay the regions Rp 83.6 trillion for 2024 and before (PMK 120/2025). In August",
+      "2026 the ministry ordered the payment of Rp 10.1 trillion of it (KMK 198/2026)."
     )
   ),
   tags$div(
@@ -731,7 +732,7 @@ tags$div(
 <h3>Notes</h3>
 <dl class="words">
 <div><dt>Central tax (pajak pusat)</dt>
-<dd>People and companies pay these taxes, such as income tax and VAT, to the central government. This money does not go through the budgets (APBD) of local governments.</dd></div>
+<dd>People and companies pay these taxes, such as income tax and VAT, to the central government. Local governments do not collect this money, and it is not their revenue. A part of the central budget comes to them as transfers.</dd></div>
 <div><dt>Local tax (pajak daerah)</dt>
 <dd>These taxes, such as those on vehicles and buildings, are for the provinces, kabupaten, and kota, which I call the regions here. They are a part of own revenue (PAD). The land tax of plantations, forests, and mines is a central tax.</dd></div>
 <div><dt>Excise (cukai)</dt>
@@ -739,9 +740,15 @@ tags$div(
 <div><dt>Transfers (transfer ke daerah)</dt>
 <dd>Money that the central government gives to local governments and villages. DAU is meant to make the financial differences between regions smaller, DAK is for activities that the central government sets, and DBH is a share of certain central revenues, such as income tax and mining royalties.</dd></div>
 <div><dt>Revenue sharing (DBH)</dt>
-<dd>The regions get the percentages in Figure 15. Mining royalties are what companies pay the government for the coal and minerals that they take. They are not a tax, so they are not in the Rp 89. VAT has 0% because the law does not list it, but it helps to pay for DAU and DAK. Besides the Rp 83.6 trillion not yet paid, Rp 13.3 trillion was paid too much in other cases. For 2026, the budget law sets DBH at 50% of the revenue that is shared (UU 17/2025). I read this as half of the percentages in Figure 15.</dd></div>
+<dd>The central government collects these revenues, and passes the percentages in Figure 15 on to the regions. VAT has 0% because the law does not list it, but it helps to pay for DAU and DAK.</dd></div>
+<div><dt>Mining royalties</dt>
+<dd>What companies pay the government for the coal and minerals that they take. They are not a tax, so they are not in the Rp 89. Of every Rp 100, Rp 32 goes to the kabupaten or kota where the mine is, Rp 16 to the province, and Rp 32 to other kabupaten and kota (UU 1/2022, article 116).</dd></div>
 <div><dt>What is not in these figures</dt>
 <dd>Fees and other own revenue of the regions are not in the Rp 45. What ministries spend in the regions is not in it either. I found no complete table of central tax by province, so I cannot compare what each region paid with what it received.</dd></div>
+<div><dt>DBH in 2026 and 2027</dt>
+<dd>The regions get less than Figure 15 shows. The explanations of the budget laws set DBH at 50% of the revenue that is shared (UU 17/2025 and UU 26/2026, article 10). I read this as about half of the percentages in Figure 15, or less. The plan for 2026 is Rp 58.5 trillion. In 2024, Rp 153.2 trillion was paid.</dd></div>
+<div><dt>DBH not yet paid</dt>
+<dd>The central government owed this money to local governments, and not the other way around. The Rp 83.6 trillion is for 2024 and the years before. In other cases the central government paid local governments Rp 13.3 trillion too much (PMK 120/2025). I did not take that off.</dd></div>
 </dl>
 </div>
 </section>
@@ -750,39 +757,39 @@ tags$div(
 <summary><h2>Key terms</h2></summary>
 <dl class="words">
 <div><dt>Local government budget (APBD)</dt>
-<dd>Anggaran Pendapatan dan Belanja Daerah: the yearly financial plan of a local government, set by a local regulation. It has three parts: revenue (pendapatan), spending (belanja), and financing (pembiayaan). This page shows the realised amounts (realisasi): what the governments reported as received and paid, not the plan.</dd></div>
+<dd>Anggaran Pendapatan dan Belanja Daerah: the yearly budget of a local government, set by a local regulation. Local governments are those of the provinces, kabupaten, and kota. I also call them the regions. A budget has three parts: revenue (pendapatan), spending (belanja), and financing (pembiayaan). This page shows realised amounts (realisasi): what local governments reported as received and paid, not the plan.</dd></div>
 <div><dt>Kabupaten and kota</dt>
 <dd>The districts and cities below a province. Indonesia has 38 provinces with 514 kabupaten and kota. Of these, 508 have their own budget. The other six are parts of DKI Jakarta, which has one budget for all of them, so the map gives them the same colour.</dd></div>
 <div><dt>Whole province</dt>
-<dd>The budget of the provincial government plus the budgets of all its kabupaten and kota. I count money they pay each other only once. For example, in 2025 the provincial government of Kalimantan Barat had revenue of Rp 6.11 trillion, and its 14 kabupaten and kota Rp 21.51 trillion. But Rp 1.03 trillion of this went from the province to the kabupaten and kota, so it stands in both budgets. Counted once, the whole province had Rp 26.59 trillion.</dd></div>
+<dd>The budget of the provincial government plus the budgets of all its kabupaten and kota. I count money they pay each other only once, as far as the files show it. For example, in 2025 the provincial government of Kalimantan Barat had revenue of Rp 6.11 trillion, and its 14 kabupaten and kota Rp 21.51 trillion. But Rp 1.03 trillion of this went from the province to the kabupaten and kota, so it stands in both budgets. Counted once, the whole province had Rp 26.59 trillion.</dd></div>
 <div><dt>Island</dt>
-<dd>All whole provinces on an island or in an island group. The seven groups are Sumatera, Jawa, Kalimantan, Bali and Nusa Tenggara, Sulawesi, Maluku, and Papua. Money that these governments pay each other counts once.</dd></div>
+<dd>All whole provinces on an island or in an island group. The seven groups are Sumatera, Jawa, Kalimantan, Bali and Nusa Tenggara, Sulawesi, Maluku, and Papua. Money that these governments pay each other counts once, as far as the files show it.</dd></div>
 <div><dt>Provincial government only</dt>
-<dd>One budget: that of the governor and the provincial agencies, such as for provincial roads and, since 2017, upper secondary schools. In the example, this is the Rp 6.11 trillion. The budgets of the kabupaten and kota are not in it.</dd></div>
+<dd>One budget: that of the governor and the provincial agencies, such as for provincial roads and, in most provinces since 2017, upper secondary schools. In the example, this is the Rp 6.11 trillion. The budgets of the kabupaten and kota are not in it.</dd></div>
 <div><dt>Own revenue (Pendapatan Asli Daerah, PAD)</dt>
-<dd>Officially own-source revenue: what a local government raises itself. It has four parts: local taxes, fees for services and permits, dividends from companies it has invested in, and others such as bank interest and fines. Provinces tax, for example, vehicles and vehicle fuel. Kabupaten and kota tax, for example, hotels and restaurants, property transfers since 2011, and land and buildings in towns and villages since 2014 at the latest. Income tax, VAT, and the land tax of plantations and mines are central taxes, so they are not in it. Since 2025 kabupaten and kota get a part of the vehicle taxes directly, as their own tax. Before, the province collected it and paid them a share. So own revenue of 2025 is hard to compare with that of earlier years for one local government.</dd></div>
+<dd>Officially own-source revenue: what a local government raises itself. It has four parts: local taxes, fees for services and permits, dividends from companies it has invested in, and others such as bank interest and fines. Provinces tax, for example, vehicles and vehicle fuel. Kabupaten and kota tax, for example, hotels and restaurants, property transfers since 2011, and land and buildings in towns and villages since 2014 at the latest. Income tax, VAT, and the land tax of plantations and mines are central taxes, so they are not in it. DKI Jakarta has the taxes of a province and those of a kota. Since 2025 kabupaten and kota get a part of the vehicle taxes directly, as their own tax. Before, the province collected it and paid them a share. So own revenue of 2025 is hard to compare with that of earlier years for one local government.</dd></div>
 <div><dt>Central transfers (Transfer ke Daerah, TKD)</dt>
-<dd>Money from the central budget for local governments: DBH, DAU, DAK, special autonomy funds, funds for Yogyakarta, incentives, and village funds. What ministries spend in a region themselves is not a transfer, and not on this page.</dd></div>
+<dd>Money that local governments receive from the central government: DBH, DAU, DAK, special autonomy funds, funds for Yogyakarta, incentives, and village funds. What ministries spend in a region themselves is not a transfer, and not on this page.</dd></div>
 <div><dt>Revenue sharing (Dana Bagi Hasil, DBH)</dt>
-<dd>A percentage, set by law, of certain revenues of the central government. Under UU 1/2022 regions get 20% of the income tax of individuals, 80% of the fees and royalties from minerals and coal, and, after tax and other levies, 15.5% of oil and 30.5% of gas revenue. This is divided among the province, the kabupaten or kota where the revenue was generated, and others, mostly in the same province. For the income tax of employees, that is where the employer pays it.</dd></div>
+<dd>Money that local governments receive from the central government. The central government collects certain revenues, and by law it passes a percentage on to them (UU 1/2022): 20% of the income tax of individuals, 80% of the fees and royalties from minerals and coal, and, after tax and other levies, 15.5% of oil and 30.5% of gas revenue. The province, the kabupaten or kota where the revenue was generated, and others, mostly in the same province, share this money. For the income tax of employees, that is where the employer pays it.</dd></div>
 <div><dt>General allocation (Dana Alokasi Umum, DAU)</dt>
-<dd>Central money to even out the financial capacity of regions. The part of a region depends on its fiscal gap: its estimated spending needs minus its potential revenue. Before 2023 a separate part was based on the salaries of civil servants. Now salaries are a part of the needs.</dd></div>
+<dd>Money that local governments receive from the central government to make the financial differences between regions smaller. A region gets more when its estimated needs are larger than the revenue it could raise. Before 2023 a separate part was based on the salaries of civil servants. Now salaries are a part of the needs. Since 2023 the law sets the purpose of a part of it.</dd></div>
 <div><dt>Special allocation (Dana Alokasi Khusus, DAK)</dt>
-<dd>Central money for activities that the central government sets. Physical DAK pays for facilities, such as roads and school buildings. Non-physical DAK pays for running services. In 2024 the second was larger, mostly for teacher allowances and the running costs of schools (BOS).</dd></div>
+<dd>Money that local governments receive from the central government for activities that the central government chooses. Physical DAK pays for facilities, such as roads and school buildings. Non-physical DAK pays for running services. In 2024 the second was larger, mostly for teacher allowances and the running costs of schools (BOS).</dd></div>
 <div><dt>Spending by type and by function</dt>
-<dd>The ministry divides the same spending in two ways. By type: what was paid for, such as personnel or goods. By function: which task of the government it served, such as education or health. Each list adds up to all spending, so never add the two lists up.</dd></div>
+<dd>The same spending is divided in two ways. By type: what was paid for, such as personnel or goods. By function: which task of the government it served, such as education or health. Each list adds up to all spending, so never add the two lists up.</dd></div>
 <div><dt>Capital spending (Belanja Modal)</dt>
 <dd>Spending on assets that the government itself uses for more than 12 months: land, equipment and vehicles, buildings, roads, irrigation, and networks. Things that are bought to be given to people are under goods and services.</dd></div>
 <div><dt>Transfers to villages and others (Belanja Transfer)</dt>
-<dd>Payments to villages and to other local governments: percentages of taxes and fees, and financial aid. For a whole province or Indonesia I leave out what these governments paid each other. What is left is mostly for villages since the village funds began in 2015. That is my conclusion, because the data has no row for villages alone.</dd></div>
+<dd>Money that local governments pay to villages and to other local governments: percentages of taxes and fees, and financial aid. For a whole province or Indonesia I leave out what these governments paid each other. What is left is mostly for villages since the village funds began in 2015. That is my conclusion, because the data has no row for villages alone.</dd></div>
 <div><dt>Surplus carried over (SiLPA)</dt>
-<dd>Sisa Lebih Perhitungan Anggaran: the amount by which all receipts of a year were higher than all payments, including loans and earlier surpluses. It arises when revenue is higher or spending lower than planned, and also when bills are not paid yet. In the next year it is financing, not revenue, so that the same money does not count as revenue twice.</dd></div>
+<dd>Sisa Lebih Perhitungan Anggaran: money that was left at the end of a year. It is everything that came in, also loans and older surpluses, minus everything that was paid. Money is left when revenue is higher or spending lower than planned, and also when bills are not paid yet. In the next year it is financing, not revenue, because it is money of an earlier year. A part of it may only be used for a set purpose. This is not the surplus or deficit of the year, which is revenue minus spending. A government can spend more than its revenue and still carry money over.</dd></div>
 <div><dt>Prices of 2025, and nominal</dt>
-<dd>Prices rise, so the same amount buys less each year. The page starts with nominal amounts: as they stand in the data, like the reports of the ministry. This is usual for the budget of one year. To compare years, choose "2025 prices" (constant prices). I raise old amounts with the consumer price index of Statistics Indonesia (BPS), with 2025 = 100. By this index, what cost Rp 100 in 2025 cost about Rp 51 in 2008, on average. It follows what households buy, not what governments buy.</dd></div>
+<dd>Prices rise, so the same amount buys less each year. The page starts with nominal amounts: as they stand in the data, like the reports of the ministry. To compare years, choose "2025 prices". Then older amounts are raised, because prices were lower then. The amounts of 2025 itself are the same in both. I use the consumer price index of Statistics Indonesia (BPS), with 2025 = 100. By this index, what cost Rp 100 in 2025 cost about Rp 51 in 2008, on average. It follows what households buy, not what governments buy.</dd></div>
 </dl>
 <details class="names">
 <summary>The official name and the meaning of every row</summary>
-<p class="quiet note">The names in Indonesian are from the files of the ministry. The English names follow Statistics Indonesia (BPS) and the English accounts of the Ministry of Finance where they have a word, and are otherwise my own. The meanings follow PP 12/2019, and Permendagri 13/2006 for rows that ended in 2020.</p>
+<p class="quiet note">The names in Indonesian are from the files of the ministry. The English names follow Statistics Indonesia (BPS) and the English accounts of the Ministry of Finance where they have a word, and are otherwise my own. The meanings follow PP 12/2019, and Permendagri 13/2006 for rows that ended in 2020. Where I know that an older rule was different, I say so.</p>
 ```
 
 ```{r}
@@ -819,40 +826,55 @@ uu17    <- c("UU 17/2025" = "https://peraturan.go.id/files/uu-no-17-tahun-2025.p
 djp     <- "https://www.pajak.go.id/id/siaran-pers/penerimaan-kanwil-djp-wajib-pajak-besar-2024-kembali-lampaui-target"
 lkpp    <- c("LKPP 2024" = "https://djpb.kemenkeu.go.id/direktorat/apk/images/2025/07/5_LKPP_2024_Bahasa_Inggris.pdf")
 schools <- c("Permendagri 24/2020" = "https://peraturan.go.id/files/bn476-2020.pdf")
-lkpk    <- c("LKPK 2023" = "https://djpb.kemenkeu.go.id/portal/publikasi/data/gfs/LKPK/LKPK_2023.pdf")
-djpk    <- "https://djpk.kemenkeu.go.id/?page_id=316"
-bps     <- "https://www.bps.go.id/id/statistics-table/1/OTA3IzE=/indeks-harga-konsumen--umum-.html"
+lkpk    <- c("LKPK 2024" = "https://djpb.kemenkeu.go.id/portal/publikasi/data/gfs/LKPK/LKPK_2024.pdf")
+uu26    <- c("UU 26/2026" = "https://jdih.kemenkeu.go.id/dok/uu-26-tahun-2026")
+pp38    <- c("PP 38/2023" = "https://peraturan.go.id/files/pp-no-38-tahun-2023.pdf")
+djpk    <- "https://djpk.kemenkeu.go.id/?p=5412"
+website <- "https://djpk.kemenkeu.go.id/portal/data/apbd"
+bps     <- "https://www.bps.go.id/id/statistics-table/1/OTEzIzE=/tingkat-inflasi-harga-konsumen-nasional-bulanan--m-to-m-.html"
 
 methods <- tribble(
   ~number, ~how, ~keep_in_mind, ~sources, ~page,
   "Revenue, spending, and financing",
-  "The files are from the Ministry of Finance (DJPK), which collects the realised budgets of all local governments. Until 2020 the rows follow Permendagri 13/2006, and since 2021 PP 12/2019 (articles 27 to 82). In 2008 to 2010 some governments used a third format.",
-  "The ministry marks its files of 2008, 2010, and 2021 as provisional. The file of 2024 has no numbers for 10 kabupaten, and that of 2025 has none for 3. I start in 2008, because 44 governments have no money from the central government in the file of 2007.",
-  c(permen13, pp12), djpk,
+  "The files are from the Ministry of Finance (DJPK), which collects the realised budgets of all local governments. Until 2020 the rows follow Permendagri 13/2006, and since 2021 PP 12/2019 (articles 27 to 82). From 2008 to 2010 most governments used another format (SAP).",
+  "The ministry marks its files of 2008, 2010, and 2021 as provisional. The files of 2013 to 2021 say for each government if its numbers are audited or set by a local regulation: all but at most three a year are. The other files do not say it. The Excel file of 2024 has no numbers for 10 kabupaten, and an older version of the budget of the provincial government of Papua. That of 2025 has none for 3 governments. I took these 14 budgets from the website of the ministry on 26 December 2026. They do not have the kinds of capital spending. The ministry was still checking the 3 budgets of 2025 in October 2026. I start in 2008, because 45 governments have no money from the central government in the file of 2007.",
+  c(permen13, pp12, "Website" = website), djpk,
   "Central transfers",
   "Until 2020 the files have separate rows, such as DAU. Since 2021 they have one row for everything together.",
-  "So the map of DAU stops in 2020. In 2024, 18% of all transfers was DBH, which gives regions a percentage of certain central revenues. DAU follows need, and DAK is for set activities (UU 1/2022, articles 106 and 111 to 135).",
+  "So the map of DAU stops in 2020. In 2024, 18% of all transfers was DBH, which gives regions a percentage of certain central revenues. DAU follows need, and DAK is for set activities (UU 1/2022, articles 106 and 111 to 135). Since 2022 most kabupaten and kota write their school money (BOS) as central transfers themselves. So the central transfers of provincial governments are lower since 2022, and those of kabupaten and kota higher.",
   uu1, djpk,
+  "Village funds",
+  "The rows of the ministry, without changes. Village funds belong to the central transfers.",
+  "In the files, the village funds of at least 23 kabupaten and kota in 2018 and 17 in 2016 stand under other revenue. The amounts there are exactly the official ones (PMK 226/2017 and Perpres 137/2015). There are probably more. I did not move them. So the central transfers of these places are too low. In the typical case, about Rp 8 of every Rp 100 of revenue is missing there. An example is Brebes in 2018.",
+  c("PMK 226/2017" = "https://djpk.kemenkeu.go.id/wp-content/uploads/2018/08/226_PMK.07_2017Per.pdf"), djpk,
+  "Financial aid and social assistance in 2008 and 2009",
+  "This page shows these two rows, and the groups they are in, only from 2010.",
+  "In 2008 and 2009 most governments used a format without a row for financial aid. Most of this aid stands under social assistance there. For example, in 2009 Kalimantan Timur has Rp 1,840 billion of social assistance in one format. In the other it has Rp 190 billion, and Rp 1,651 billion of financial aid. This does not change all spending.",
+  permen13, djpk,
   "Fees and other own revenue",
   "The rows of the ministry, without changes.",
-  "Since 2024 at the latest, charges of local public service agencies (BLUD), such as public hospitals, and charges for using local government property are recorded as fees (PP 35/2023, articles 27, 34, and 137). Before, the charges of these agencies were in other own revenue. In 2024 fees went up from Rp 9.6 to 55 trillion, and other own revenue went down from Rp 76 to 45 trillion. Not every government changed at once. Own revenue as a whole does not change by this.",
+  "Since 2024 at the latest, charges of local public service agencies (BLUD), such as public hospitals, and charges for using local government property are recorded as fees (PP 35/2023, articles 27, 34, and 137). Before, the charges of these agencies were in other own revenue. In 2024 fees went up from Rp 9.6 to 54 trillion, and other own revenue went down from Rp 76 to 46 trillion. Not every government changed at once. Own revenue as a whole does not change by this.",
   pp35, djpk,
-  "Own revenue of kabupaten and kota in 2025",
+  "Own revenue in 2025",
   "The rows of the ministry, without changes.",
-  "Until 2024 provinces collected the vehicle taxes and paid a percentage to kabupaten and kota. Since 5 January 2025 kabupaten and kota levy their own surcharge (opsen) of 66% of the provincial tax (UU 1/2022, articles 83 and 191). It counts as their own local tax, so a part of the rise in 2025 is this new rule.",
+  "Until 2024 provinces collected the vehicle taxes and paid a percentage to kabupaten and kota. Since 5 January 2025, for every Rp 100 of vehicle tax for the province, the owner pays another Rp 66 to the kabupaten or kota. This extra tax is called opsen (UU 1/2022, articles 83 and 191). The same law lowered the highest rate for the province, from 2% to 1.2% for the first vehicle, so this does not mean that owners pay 66% more. It counts as their own local tax. So a part of the rise in kabupaten and kota in 2025, and of the fall in provincial governments, is this new rule. For all local governments together, local taxes hardly changed: Rp 273 trillion in 2024 and Rp 272 trillion in 2025.",
   uu1, djpk,
   "School money (BOS)",
   "The rows of the ministry, without changes.",
-  "From 2018 to 2021 the school money for public primary and lower secondary schools stands in two budgets. The province wrote it as central money received and as a grant given, and the kabupaten or kota wrote it as revenue again. So for a whole province or Indonesia it counts twice. I estimate Rp 15 to 34 trillion a year, or 1 to 3% of all revenue. The files do not show the exact amount, so I did not take it out. The rule I read is for 2020 (Permendagri 24/2020, articles 4 and 19). For the other years I infer it from the amounts.",
+  "From 2017 to 2021 the school money for public primary and lower secondary schools stands in two budgets. The province wrote it as central money received and as a grant given, and the kabupaten or kota wrote it as revenue again. So for a whole province or Indonesia it counts twice. In 2017 kabupaten and kota had to write it as own revenue (circular 910/106/SJ), so own revenue of 2017 is too high, by my estimate about Rp 15 to 16 trillion. Without it, own revenue of all local governments would be about 25.5% of all revenue in 2017, not 26.7%. From 2018 to 2020 the rules put it under grants (such as Permendagri 24/2020, articles 4 and 19), and in 2021 under other revenue (Permendagri 64/2020). For 2018 to 2021 I estimate Rp 15 to 34 trillion a year, or 1 to 3% of all revenue. The files do not show the exact amount, so I did not take it out.",
   schools, djpk,
   "Spending by function",
   "The ministry also has files of spending by function, which I use for 2010 to 2024. The regulation has nine functions (PP 12/2019, article 52). Some files add a column for other spending.",
-  "The ministry calls its files of 2010 to 2015 the result of imputation: missing amounts were estimated, and the files do not say which. I use a place only when its functions add up to its spending within 1%. I leave a year out when its share for education or health is less than a third of the middle value of the four nearest years. In the file of 2017 housing and environment seem to be swapped (environment 13% of all spending and housing 4%, the other way around in 2016 and 2018), so I swapped them back. Since 2021 housing is much smaller and economic affairs larger, probably because of a new classification.",
+  "In its files of 2010 to 2015 the ministry estimated missing amounts, and the files do not say which. I use a place only when its functions add up to its spending within 1%. In 928 budgets of 2010 to 2015 the shares are the same as in another of these years, so they are probably such estimates. In 2021 the ministry divided 116 budgets by proportion, and it calls its file of 2022 provisional. I leave a year out when its share for education, health, or general public services is less than a third of the middle value of the four nearest years. In the file of 2017 housing and environment are swapped for most places, but not for all: DKI Jakarta, for example, is right there. I swapped them only where this brings a place closer to its other years. For 17 places I cannot tell, so I left the two out. Since 2021 housing is much smaller and economic affairs larger. In the new list of functions, roads, irrigation, and government buildings stand under economic affairs (Kepmendagri 050-3708/2020). In the file of 2024 most of education and health stands under the heading Tagging, which the ministry uses for spending that it marks for the test of required spending. I added both headings together. In at least 17 kabupaten, such as Subang, a part of the money for villages also stands under education there.",
   pp12, djpk,
-  "Taxes and transfers of 2024 (Figures 13 to 16)",
+  "Taxes and transfers of 2024 (Figures 13 and 14)",
   "The central taxes and the transfers come from the audited accounts of the central government. The local taxes come from the files on this page. I grouped the taxes by kind.",
-  "Some income tax is withheld by others for a company or a person, for example on imports, services, and rent (articles 4(2), 22, 23, and 26). It is in the group for other kinds of income tax, because the accounts do not say who finally pays it. The tax that employers withhold from salaries (article 21) is in the group for individuals. The group for companies includes the income tax on oil and gas (Rp 65 trillion). For 2025 I only found audited totals, not every kind of tax. Ten kabupaten are missing in the local taxes. The transfers are paid from the whole central budget, which also has non-tax revenue (Rp 584 trillion, such as from oil, gas, and mining) and loans. So I compare the amounts. I cannot say which rupiah of tax was sent to which region. In their own files, local governments wrote down Rp 885 trillion of central transfers for 2024, Rp 21 trillion more. I do not know why. The shares in Figure 15 are in UU 1/2022, articles 111 to 119. Palm oil has a share of at least 4% of its export duties and levies (PP 38/2023). Aceh and Papua have extra shares in their own laws. The audited accounts do not divide central tax by province. Tax offices publish their own numbers, but by where a taxpayer is registered: the office for large taxpayers in Jakarta alone had Rp 571 trillion in 2024. Up to 2024, Rp 83.6 trillion of revenue sharing was not yet paid, and in other cases Rp 13.3 trillion was paid too much (PMK 120/2025). The budget law of 2026 sets revenue sharing at 50% of the revenue that is shared (UU 17/2025, explanation of article 10).",
-  c(lkpp, uu1, pmk120, uu17, "DJP, 2025" = djp), lkpp[[1]],
+  "Some income tax is withheld by others for a company or a person, for example on imports, services, and rent (articles 4(2), 22, 23, and 26). It is in the group for other kinds of income tax, because the accounts do not say who finally pays it. The tax that employers withhold from salaries (article 21) is in the group for individuals. The group for companies includes the income tax on oil and gas (Rp 65 trillion). For 2025 I only found audited totals, not every kind of tax. The transfers are paid from the whole central budget, which also has non-tax revenue (Rp 584 trillion, such as from oil, gas, and mining) and loans. So I compare the amounts. I cannot say which rupiah of tax was sent to which region. In their own budgets, local governments wrote down Rp 902 trillion of central transfers for 2024, Rp 38 trillion more. A likely reason is timing: money that the central government had set aside for them at Bank Indonesia becomes their revenue only when they draw it. In 2024 they drew Rp 55 trillion (LKPP 2024). The audited accounts do not divide central tax by province. Tax offices publish their own numbers, but by where a taxpayer is registered: the office for large taxpayers in Jakarta alone had Rp 571 trillion in 2024. The amounts of tax include Rp 9 trillion that the government paid for taxpayers.",
+  c(lkpp, uu1, "DJP, 2025" = djp), lkpp[[1]],
+  "Revenue sharing, DBH (Figures 15 and 16)",
+  "The percentages are those of the law. The amounts paid in 2024 come from the audited accounts, and the amount not yet paid from a rule of the Minister of Finance.",
+  "The shares in Figure 15 are in UU 1/2022, articles 111 to 119. Palm oil has a share of at least 4% of its export duties and levies (PP 38/2023). Aceh and Papua have extra shares in their own laws. By a rule of 31 December 2025, Rp 83.6 trillion of revenue sharing up to 2024 was not yet paid, and in other cases Rp 13.3 trillion was paid too much (PMK 120/2025). In August 2026 the ministry ordered two payments of this, Rp 5.06 and 5.00 trillion (KMK 198/2026). An earlier decision of 2026 also paid a part in three provinces, so I do not say how much is left. The budget laws of 2026 and 2027 set revenue sharing at 50% of the revenue that is shared (UU 17/2025 and UU 26/2026, explanation of article 10).",
+  c(uu1, pp38, pmk120, uu17, uu26), lkpp[[1]],
   "Prices of 2025",
   "I divide an amount by the consumer price index of its own year, and multiply it by that of 2025. The index measures the average price change of the goods and services that households buy, in selected cities and kabupaten.",
   "Statistics Indonesia (BPS) starts its index again at 100 every few years. In the years on this page it used 2002, 2007, 2012, 2018, and 2022 as base years. I joined these parts with the change from month to month, and set 2025 to 100. The choice of the base year does not change the growth between two years. The index is national, not for each province.",
@@ -865,17 +887,19 @@ methods_table(methods, methods$page)
 <h3>What I did with the numbers</h3>
 <dl class="words">
 <div><dt>Whole provinces and Indonesia</dt>
-<dd>Local governments also pay each other. Mostly it is a province that pays kabupaten and kota a percentage of its taxes. If I simply added all budgets up, this money would count twice. So I take these payments out of both revenue and spending, like the ministry does in its report about all governments together (PMK 188/2018, LKPK 2023). In 2024 this was Rp 71 trillion, about 5% of the simple sum. The website of the ministry shows the simple sum, so my totals are lower.</dd></div>
+<dd>Local governments also pay each other. Mostly it is a province that pays kabupaten and kota a percentage of its taxes. If I simply added all budgets up, this money would count twice. So I take these payments out of both revenue and spending, like the ministry does in its report about all governments together (PMK 188/2018, LKPK 2024). In 2024 this was Rp 72 trillion, about 5% of the simple sum. The website of the ministry shows the simple sum, so my totals are lower. Local taxes of 2024 are Rp 273.1 trillion on this page, and also in that report.</dd></div>
 <div><dt>How I take it out</dt>
-<dd>I use what the receiver wrote down. I take it out of the revenue shares that the province paid, and if that is not enough, out of its financial aid. Money for villages stays in, because villages are not in these files. In a few cases kabupaten wrote down more than the province gave. Then the money for villages comes out a little too low.</dd></div>
+<dd>Both sides write down the same payment. I use the amount of the receiver, and subtract it from what the province paid: first from the shares of its taxes, and if that is not enough, from its financial aid. Money for villages stays in, because villages are not in these files. In some cases kabupaten and kota wrote down more than the province gave. Then my number for villages is too low. More often, and mostly before 2018, they wrote down less. Then my number for villages is too high. When the revenue or spending of a provincial government is left out, there is no sum for its whole province, because it would be far too low. When a kabupaten or kota has no usable numbers, what its province paid to it stays in. In Kalimantan Timur in 2025 this is about Rp 1.2 of the Rp 5.0 trillion, because Kota Samarinda is missing.</dd></div>
+<div><dt>What still counts twice</dt>
+<dd>Some money stands in another row of the receiver, so I could not take it out: school money (BOS) from 2017 to 2021, special autonomy funds that Papua and Papua Barat passed on until 2021, and a part of the financial aid of provinces until about 2017. In 2015 the special autonomy funds in Papua were about Rp 3 trillion, or 5% of all revenue of the island group. For the financial aid I estimate about 1% of all revenue of Indonesia a year. The files do not show the exact amounts.</dd></div>
 <div><dt>Only local governments</dt>
 <dd>Ministries in Jakarta also spend money in every province, for example on national roads. That is not in these budgets. So this page does not show all public money that is spent in a place.</dd></div>
 <div><dt>Borders</dt>
 <dd>Every year uses the map of today. Kalimantan Utara has its own government in the files since 2014, and four new provinces in Papua since 2023. Before that, the page only adds up their kabupaten. The budget of the old province stays with the province that kept its name.</dd></div>
 <div><dt>Places that were split</dt>
-<dd>Some kabupaten became two, such as Muna, which was split into Muna and Muna Barat. Muna Barat has numbers since 2015. So a fall in the revenue of Muna around that year does not mean that people there got less.</dd></div>
+<dd>Some kabupaten became two, such as Muna, which was split into Muna and Muna Barat. Muna Barat has numbers since 2015. So the revenue of Muna before and after that year is not about the same area.</dd></div>
 <div><dt>Colours</dt>
-<dd>For the ten most used numbers and three other rows I chose myself where each of the five blues begins. For the other rows I set the four limits so that about 40, 60, 80, and 93% of the values above zero lie below them, and rounded them. They are the same in every year, so you can compare two maps.</dd></div>
+<dd>For the ten most used numbers and five other rows I chose myself where each of the five blues begins. For the other rows I set the four limits so that about 40, 60, 80, and 93% of the values above zero lie below them, and rounded them. They are the same in every year, so you can compare two maps. When a share is shown in rupiah, its limits are always set in this second way. The limits for shares fit the kabupaten and kota best, so on the map of provincial governments many areas can have the same colour. A large area is not always a large budget: Kalimantan and Papua fill half of the map, and have about a fifth of the revenue of kabupaten and kota.</dd></div>
 </dl>
 <h3>Numbers I left out</h3>
 ```
@@ -886,7 +910,7 @@ methods_table(methods, methods$page)
 # Every entry of problems.csv: the numbers in the ministry's files that cannot be right
 what_is <- c(
   all = "all numbers", income = "revenue", spending = "spending", left = "surplus carried over",
-  central = "kinds of central transfers"
+  loans = "loans received", central = "kinds of central transfers"
 )
 list_of <- problems |>
   arrange(year, place) |>
@@ -897,25 +921,34 @@ list_of <- problems |>
   summarise(text = paste(text, collapse = "; "), .by = year)
 tagList(
   tags$p(
-    "I compared every large number with the years before and after it. I also checked whether the money at the",
-    "end of a year is what the next year starts with. In", nrow(problems), "cases the numbers look wrong to me, for",
-    "the reasons below. I left them out, so the map is grey there. In 109 other cases a file says that exactly",
-    "nothing was carried over, although the last year before it in the data ended with more than Rp 1 billion, or",
-    "with a shortfall of more than Rp 1 billion. I left those numbers out too, only for the surplus carried over."
+    "I compared every large number with the years before and after it, and the money at the end of a year with",
+    "the start of the next one. I also used other sources: the regulations of the president that set the DAU of",
+    "every place, the books of Statistics Indonesia (BPS) about local finances of 2012 to 2014, and some local",
+    "regulations on the accounts. In", nrow(problems), "cases the numbers look wrong to me, for the reasons below.",
+    "I left them out, so the map is grey there. In 127 other cases a file has nothing or 0 as the surplus carried",
+    "over, and this does not fit the year before, or I cannot check it. I left those out too."
   ),
   tags$p(
     "In", sum(problems$what == "central"), "of these cases only the kinds of central transfers are mixed up. For example,",
-    "Banyuwangi wrote its DAU and DAK of 2020 in the row for DBH, so the file shows a DBH of Rp 1,947 billion, after",
-    "Rp 164 billion in 2019. As far as I can see, all central transfers together are right, so I show only that number for the",
-    "place, its province, and its island. The sums of DBH, DAU, and DAK for all of Indonesia still have these mistakes."
+    "in the file of 2020 the DAU and DAK of Banyuwangi stand in the row for DBH, so it shows a DBH of Rp 1,947",
+    "billion, after Rp 164 billion in 2019. As far as I can see, all central transfers together are right, so I show",
+    "only that number for the place, its province, and its island. The sums of DBH, DAU, and DAK for all of Indonesia",
+    "still have these mistakes."
   ),
   tags$p(
-    "In", nrow(moved), "other cases a row jumped for one year, and another row fell by about the same amount. For",
-    "example, Musi Banyuasin wrote Rp 390 billion of 2018 as social assistance and nothing as financial aid. In 2017",
-    "and 2019 it was the other way around, because this is the money for villages. I counted such an amount in the row",
-    "where it stood before and after, and left the wrong row out. I only looked for this in emergency funds, social",
-    "assistance, and subsidies, and at the largest numbers of the other rows. So if a single row jumps for one year, it",
-    "can still be a mistake in the file. The sums, such as own revenue and central transfers, are safer to compare."
+    "In", nrow(moved), "other cases a row jumps for one year, and another row falls by about the same amount. For",
+    "example, in the file of 2018 Musi Banyuasin has Rp 390 billion of social assistance and no financial aid. In 2017",
+    "and 2019 it is the other way around, because this is the money for villages. I counted such an amount in the row",
+    "where it stood before and after, and left the wrong row out. In seven more cases I could not see where the amount",
+    "belongs, so the page shows what the file has: emergency funds in Kota Bandar Lampung (2013), Ogan Komering Ulu",
+    "Selatan and Ciamis (2014), Mukomuko (2016), and Rejang Lebong (2024), and subsidies in Aceh Utara (2013) and Gowa (2021). In six budgets the surplus carried over stood in another row of",
+    "financing, and I put it back. I only looked for this in some rows. So if a single row jumps for one year, it can",
+    "still be a mistake in the file. The sums, such as own revenue and central transfers, are safer to compare."
+  ),
+  tags$p(
+    "In 114 other pairs of years, the money at the end of a year and the start of the next one differ by more than 5% of",
+    "revenue, mostly before 2018. I could not see which row is wrong, so I kept them. I cannot know who made a",
+    "mistake: the local government, or someone who put the files together."
   ),
   tags$dl(class = "left-out", map2(list_of$year, list_of$text, \(year, text) {
     tags$div(tags$dt(year), tags$dd(text))
@@ -939,10 +972,8 @@ by_place <- function(data) {
   data |>
     complete(id, year = years) |>
     arrange(id, year) |>
-    # Large amounts get one decimal, and small ones four digits
-    mutate(across(all_of(groups), \(x) {
-      if_else(abs(x) > 1e6, round(x / 1000, 1), signif(x / 1000, 4))
-    })) |>
+    # Not rounded here, because the page rounds them
+    mutate(across(all_of(groups), \(x) x / 1000)) |>
     summarise(across(all_of(c(groups, "education", "health")), list), .by = id)
 }
 island_list <- by_place(filter(together, id %in% islands$id)) |>
@@ -956,7 +987,7 @@ kabupaten_list <- by_place(kabupaten) |>
 
 # Provinces that were part of another one
 borders <- tribble(
-  ~id, ~until, ~note,
+  ~id, ~until, ~note, # until this year, the provincial government served another area
   "ID-91", 2022, "Until 2022 the provincial government of Papua also served what are now Papua Selatan, Papua Tengah, and Papua Pegunungan. Its budget is counted here, but the kabupaten there are not.",
   "ID-92", 2022, "Until 2022 the provincial government of Papua Barat also served what is now Papua Barat Daya. Its budget is counted here, but the kabupaten there are not.",
   "ID-64", 2013, "Until 2013 the provincial government of Kalimantan Timur also served what is now Kalimantan Utara. Its budget is counted here, but the kabupaten there are not.",
@@ -965,7 +996,8 @@ borders <- tribble(
   "ID-94", 2022, "Before 2023 Papua Tengah had no budget of its own in the data, so this is only its kabupaten.",
   "ID-95", 2022, "Before 2023 Papua Pegunungan had no budget of its own in the data, so this is only its kabupaten.",
   "ID-96", 2022, "Before 2023 Papua Barat Daya had no budget of its own in the data, so this is only its kabupaten and kota."
-)
+) |>
+  mutate(isNew = id %in% c("ID-65", "ID-93", "ID-94", "ID-95", "ID-96"))
 
 government_list <- by_place(governments) |>
   left_join(provinces, by = "id") |>
@@ -1023,7 +1055,7 @@ tags$script(HTML(
 <button type="button" data-code="6">Figure 6. Year by year</button>
 <button type="button" data-code="7">Figure 7. What changed</button>
 <button type="button" data-code="8">Figure 8. Capital spending</button>
-<button type="button" data-code="9">Figure 9. Surplus and loans</button>
+<button type="button" data-code="9">Figure 9. Surplus carried over and loans</button>
 <button type="button" data-code="10">Figure 10. Two places in numbers</button>
 <button type="button" data-code="11">Figure 11. Two places over the years</button>
 <button type="button" data-code="12">Figure 12. Every kabupaten and kota</button>
@@ -1127,7 +1159,7 @@ tags$script(HTML(
 ```
 :::
 
-::: {.code-part data-part="9" data-title="Figure 9. Surplus and loans"}
+::: {.code-part data-part="9" data-title="Figure 9. Surplus carried over and loans"}
 ```{r}
 #| file: webpages/graphics/graphics/fiscal-space-figures/09-left-over.R
 #| eval: false
@@ -1300,8 +1332,8 @@ tags$div(
   class = "references",
   reference(
     "Badan Pusat Statistik. (n.d.).",
-    "Indeks harga konsumen dan inflasi bulanan Indonesia",
-    " [Consumer price index and monthly inflation of Indonesia] [Data set].", bps
+    "Tingkat inflasi harga konsumen nasional bulanan",
+    " [Monthly inflation of consumer prices in Indonesia] [Data set].", bps
   ),
   reference(
     "Direktorat Jenderal Pajak. (2025).",
@@ -1309,9 +1341,9 @@ tags$div(
     " [Tax revenue of the office for large taxpayers in 2024 above target again]. Kementerian Keuangan Republik Indonesia.", djp
   ),
   reference(
-    "Direktorat Jenderal Perbendaharaan. (2024).",
-    "Laporan keuangan pemerintah konsolidasian tahun 2023",
-    " [Consolidated government financial report 2023]. Kementerian Keuangan Republik Indonesia.",
+    "Direktorat Jenderal Perbendaharaan. (2025).",
+    "Laporan keuangan pemerintah konsolidasian tahun 2024",
+    " [Consolidated government financial report 2024]. Kementerian Keuangan Republik Indonesia.",
     lkpk[[1]]
   ),
   reference(
@@ -1325,6 +1357,15 @@ tags$div(
     "Financial report of the central government 2024 (audited)", ".", lkpp[[1]]
   ),
   reference(
+    "Keputusan Menteri Keuangan Nomor 198 Tahun 2026 tentang",
+    paste(
+      "Penyesuaian rincian alokasi dan penyaluran dana alokasi umum tahun anggaran 2026, penyaluran",
+      "kurang bayar dana bagi hasil sampai dengan tahun anggaran 2024, dan penyaluran dana treasury",
+      "deposit facility pada tahun anggaran 2026"
+    ),
+    " [General allocation 2026, and payment of revenue sharing up to 2024] (Indonesia)."
+  ),
+  reference(
     "Peraturan Menteri Keuangan Nomor 120 Tahun 2025 tentang",
     "Kurang bayar dan lebih bayar dana bagi hasil pada tahun 2025",
     " [Revenue sharing that was not yet paid or paid too much, 2025] (Indonesia).", pmk120[[1]]
@@ -1332,6 +1373,10 @@ tags$div(
   reference(
     "Undang-Undang Nomor 17 Tahun 2025 tentang", "Anggaran pendapatan dan belanja negara tahun anggaran 2026",
     " [State budget 2026] (Indonesia).", uu17[[1]]
+  ),
+  reference(
+    "Undang-Undang Nomor 26 Tahun 2026 tentang", "Anggaran pendapatan dan belanja negara tahun anggaran 2027",
+    " [State budget 2027] (Indonesia).", uu26[[1]]
   ),
   reference(
     "Undang-Undang Nomor 28 Tahun 2009 tentang", "Pajak daerah dan retribusi daerah",
@@ -1368,6 +1413,11 @@ tags$div(
     "Peraturan Pemerintah Nomor 35 Tahun 2023 tentang",
     "Ketentuan umum pajak daerah dan retribusi daerah",
     " [General rules on local taxes and fees] (Indonesia).", pp35[[1]]
+  ),
+  reference(
+    "Peraturan Pemerintah Nomor 38 Tahun 2023 tentang",
+    "Dana bagi hasil perkebunan sawit", " [Revenue sharing of palm oil plantations] (Indonesia).",
+    pp38[[1]]
   ),
   reference(
     "Undang-Undang Nomor 1 Tahun 2022 tentang",

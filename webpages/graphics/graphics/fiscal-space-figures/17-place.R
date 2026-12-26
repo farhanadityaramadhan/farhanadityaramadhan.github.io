@@ -1,4 +1,5 @@
-# Figure 17: every Rp 100 of revenue of one place, in a hundred squares
+# Figure 17: every Rp 100 of revenue of one place, in a hundred squares. The page rounds the parts
+# in another order, so a part can have one square more or less there.
 my_place <- "ID"          # Indonesia
 my_year  <- 2025
 
@@ -12,6 +13,7 @@ revenue <- budgets |>
   ) |>
   pivot_longer(everything(), names_to = "part", values_to = "share")
 print(revenue)
+if (anyNA(revenue$share)) stop("There is no usable number for this place in this year.")
 
 # Whole squares that always add up to 100, from the bottom
 ends <- round(cumsum(revenue$share))

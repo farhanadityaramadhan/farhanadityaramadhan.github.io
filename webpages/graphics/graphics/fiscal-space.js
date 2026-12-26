@@ -98,11 +98,17 @@ window.addEventListener("load", () => {
   const totalOf = (place, side, i) =>
     addUp(place, side === "spending" ? spendingParts : incomeParts, i);
 
+  // The files of 2008 and 2009 mix up these rows, so the page shows them from 2010
+  const isMixedUp = (key, i) =>
+    years[i] < 2010 && ["passed", "help", "social", "aid_passed_on"].includes(key);
+
   // null means that the number is not known, which is something else than 0
   function amountOf(place, key, i) {
     if (key === "income" || key === "spending") return totalOf(place, key, i);
+    // All spending needs the amounts of `passed` and `help`, but the page does not show them all
+    if (!numberOf.get(key).years.includes(years[i])) return null;
     if (place[key] && !isPurpose(key)) return place[key][i];
-    if (!rows || !numberOf.get(key).years.includes(years[i])) return null;
+    if (!rows) return null;
     const row = rows[(place.standsFor ?? place).id]?.[key];
     if (row) return row[i];
     // A row that is always 0 is not in the file
@@ -115,8 +121,11 @@ window.addEventListener("load", () => {
     if (isPurpose(key)) {
       if (place[key]) return place[key][i]; // education and health come as a share
       const amount = amountOf(place, key, i);
-      return amount === null
-        ? null : outOf(amount, sum(purposes.map((purpose) => amountOf(place, purpose, i) ?? 0)));
+      if (amount === null) return null;
+      // `unsure` is housing and environment together, where it is not clear which is which
+      const unsure = rows[(place.standsFor ?? place).id]?.unsure?.[i] ?? 0;
+      return outOf(
+        amount, unsure + sum(purposes.map((purpose) => amountOf(place, purpose, i) ?? 0)));
     }
     const amount = amountOf(place, key, i);
     const total = totalOf(place, sideOf(key), i);
@@ -164,57 +173,71 @@ window.addEventListener("load", () => {
     income: {
       title: "All revenue: the size of the budget",
       short: "All revenue",
-      explain: "All money that the local government received in one year and does not have to " +
-        "pay back (Pendapatan Daerah). Loans and the surplus carried over from the year before " +
-        "are not in it.",
+      explain: "All money that local governments received in the year and do not have to pay " +
+        "back (Pendapatan Daerah). Loans, and the surplus carried over from the year before, are " +
+        "not in it.",
     },
     left_before: {
       isLevel: true,
-      explain: "The surplus carried over from the year before (SiLPA): all receipts of that year " +
-        "minus all its payments, including loans and earlier surpluses. It is not a part of " +
-        "this year's revenue.",
+      explain: "Money that was left at the end of the year before (SiLPA), so local governments " +
+        "could still use it in this year. It is everything that came in during that year, also " +
+        "loans and older surpluses, minus everything that was paid. It is not a part of this " +
+        "year's revenue.",
     },
     own: {
       long: "Own revenue (PAD: local taxes, fees, others)",
-      explain: "Pendapatan Asli Daerah (PAD): the revenue that a local government raises itself. " +
-        "It has four parts: local taxes, fees, dividends from companies, and others such as " +
-        "interest. Income tax and VAT are not in it, because they are central taxes.",
+      explain: "Pendapatan Asli Daerah (PAD): money that local governments raise themselves. It " +
+        "has four parts: local taxes, fees, dividends from companies, and others such as " +
+        "interest. Income tax and VAT are not in it. People and companies pay those to the " +
+        "central government.",
     },
     central: {
       long: "Central transfers (DBH, DAU, DAK, others)",
-      explain: "The part of all revenue that the central government transferred: DBH, DAU, DAK, " +
-        "special autonomy, incentives, and village funds. What ministries spend in the region " +
-        "themselves is not in it.",
+      explain: "Money that local governments received from the central government: DBH, DAU, " +
+        "DAK, special autonomy, incentives, and village funds. What ministries spend in the " +
+        "region themselves is not in it.",
     },
     staff: {
-      explain: "The part of all spending for personnel: pay and allowances of civil servants " +
-        "(ASN), the head of the region, and council members.",
+      explain: "What local governments paid for personnel: pay and allowances of civil servants " +
+        "(ASN), the head of the region, and council members. A law of 2022 limits it to 30% of " +
+        "spending, with five years to reach that. The law does not count the teacher allowances " +
+        "from central transfers (UU 1/2022, article 146). This number does count them. So a " +
+        "place with more than 30% here can still be within the limit.",
     },
     goods: {
-      explain: "The part of all spending for goods and services that are used within 12 months, " +
-        "such as supplies, rent, maintenance, and travel. Goods bought to be given to people are " +
-        "also here.",
+      explain: "What local governments paid for goods and services that they use within 12 " +
+        "months, such as supplies, rent, maintenance, and travel. Goods bought to be given to " +
+        "people are also here.",
     },
     capital: {
       long: "Capital spending (roads, buildings, others)",
-      explain: "The part of all spending for assets that the government itself uses for more " +
-        "than 12 months: land, equipment, buildings, roads, irrigation, and networks (Belanja " +
-        "Modal).",
+      explain: "What local governments paid for things that they use themselves for more than 12 " +
+        "months: land, equipment, buildings, roads, irrigation, and networks (Belanja Modal).",
     },
     passed: {
       long: "Transfers to villages and other governments",
-      explain: "The part of all spending that was paid to villages and to other local " +
-        "governments (Belanja Transfer). A province mostly pays kabupaten and kota a percentage " +
-        "of its taxes. A kabupaten mostly pays its villages.",
+      explain: "Money that local governments paid to villages and to other local governments " +
+        "(Belanja Transfer). A province mostly pays its kabupaten and kota a percentage of its " +
+        "taxes. A kabupaten mostly pays its villages. This page shows it from 2010, because in " +
+        "2008 and 2009 most files had no row for financial aid.",
     },
     education: {
-      explain: "The part of all spending for the function education, whatever was paid for: " +
-        "personnel, goods, or buildings. This page has the years 2010 to 2024.",
+      explain: "What local governments spent on education: pay, goods, and buildings together. " +
+        "This page has the years 2010 to 2024. Do not compare 2024 with earlier years, because " +
+        "the file of 2024 counts it differently. By law, at least 20% of spending is for " +
+        "education. The ministry checks this in its own way, so its share can be different.",
     },
     health: {
-      explain: "The part of all spending for the function health, whatever was paid for: " +
-        "personnel, goods, or buildings. This page has the years 2010 to 2024.",
+      explain: "What local governments spent on health: pay, goods, and buildings together. This " +
+        "page has the years 2010 to 2024. Do not compare 2024 with earlier years, because the " +
+        "file of 2024 counts it differently.",
     },
+    // Only a longer name, which says who paid this money
+    shared_revenue: { long: "Revenue sharing (DBH) from the central government" },
+    general_grant: { long: "General allocation (DAU) from the central government" },
+    special_grant: { long: "Special allocation (DAK) from the central government" },
+    region_share: { long: "Revenue shares received from other local governments" },
+    region_aid: { long: "Financial aid received from other local governments" },
   };
   const wholeOf = { income: "revenue", spending: "spending", purposes: "spending" };
 
@@ -245,12 +268,12 @@ window.addEventListener("load", () => {
       short: name,
       title: !isShare ? name
         : isPart ? `${mainNumbers[key]?.long ?? name}, as a share of all ${whole}`
-          : `${name}, against all revenue`,
+          : `${name}, compared with all revenue`,
       explain: `${part === "sum" ? "" : `${official}. `}${about} ` +
         (!isShare || isPart ? "" : "It is not a part of revenue. ") + yearsInWords(known),
-      mapNote: !isShare || mainNumbers[key] ? ""
-        : isPart ? `The map shows it as a share of all ${whole}.`
-          : "The map shows how large it was for every Rp 100 of revenue.",
+      mapNote: !isShare ? ""
+        : isPart ? `The map shows for each place how much of all its ${whole} this was.`
+          : "The map shows for each place how large this was, compared with its revenue.",
       isLevel: isPurpose(key),
       ...mainNumbers[key],
       known: years.map((year) => known.includes(year)),
@@ -266,7 +289,7 @@ window.addEventListener("load", () => {
       unit: isShare ? "" : ", in trillion rupiah",
     };
   }
-  // Such as "The files have this row from 2021 to 2025."
+  // Such as "This page has it from 2021 to 2025."
   function yearsInWords(known) {
     if (known.length === years.length) return "";
     const runs = [];
@@ -275,16 +298,33 @@ window.addEventListener("load", () => {
       else runs.push([year, year]);
     }
     const parts = runs.map(([from, to]) => from === to ? `in ${from}` : `from ${from} to ${to}`);
-    return `The data has it ${nameList(parts)}.`;
+    return `This page has it ${nameList(parts)}.`;
   }
 
   // What the number is, with the number of the chosen place as the example
   function explanationOf(view, place, i) {
     const value = view.of(place, i);
     const about = [view.explain.trim(), inRupiah() ? "" : view.mapNote].filter(Boolean).join(" ");
-    if (!view.isShare || value === null || Math.abs(value) < 0.05) return about;
-    return `${about} ${percent(value)} means Rp ${percent(value).replace("%", "")} ` +
-      `${view.isPart ? "of" : "for"} every Rp 100 of ${view.whole}.`;
+    const light = lightestNote(i);
+    // For many governments together, money that they pay each other is not in it
+    const inside = !isAlone(place) && view.key === "passed"
+      ? " Here I leave out what these governments paid each other." : "";
+    if (!view.isShare || inRupiah() || value === null || Math.abs(value) < 0.05) {
+      return about + inside + light;
+    }
+    return `${about}${inside} ${percent(value)} means Rp ${percent(value).replace("%", "")} ` +
+      `${view.isPart ? "of" : "for"} every Rp 100 of ${view.whole}.${light}`;
+  }
+  // The lightest blue looks like a small amount, but it can also be nothing, or a shortfall
+  function lightestNote(i) {
+    const values = membersAt(chosen.level).map((place) => amountOf(place, chosen.view, i))
+      .filter((amount) => amount !== null);
+    const isMostlyZero = values.filter((amount) => amount === 0).length > values.length / 2;
+    const hasMinus = values.some((amount) => amount < 0);
+    if (!isMostlyZero && !hasMinus) return "";
+    const what = isMostlyZero && hasMinus ? "exactly 0 or an amount below 0"
+      : isMostlyZero ? "exactly 0" : "an amount below 0";
+    return ` On the map, the lightest blue also includes places with ${what}.`;
   }
 
   // --- The same number in rupiah ---
@@ -446,29 +486,35 @@ window.addEventListener("load", () => {
   // --- Can two years be compared? ---
 
   // Why not, in one sentence. Empty when they can.
-  function whyNotCompared(place, from, i) {
+  function whyNotCompared(place, from, i, side = "income") {
     const home = place.of ?? place.id;
-    if (borders.some(({ id, until }) => id === home && years[from] <= until && years[i] > until)) {
+    const border = borders.find(({ id }) => id === home);
+    if (border && years[from] <= border.until && years[i] > border.until) {
+      if (border.isNew) {
+        return `${homeOf(place).name} has a provincial government in the data only since ` +
+          `${border.until + 1}, so I do not compare these two years.`;
+      }
       return `The borders of ${homeOf(place).name} changed between ${years[from]} and ` +
         `${years[i]}, so I do not compare these two years.`;
     }
     const isWhole = !isAlone(place) && place !== country && !place.isIsland;
-    const has = (k) => totalOf(governmentOf(place), "income", k) !== null;
+    const has = (k) => totalOf(governmentOf(place), side, k) !== null;
     return isWhole && has(from) !== has(i)
       ? `The provincial government of ${place.name} has no usable numbers in one of the two ` +
         "years, so I do not compare them." : "";
   }
   // What a reader has to know about a comparison that is still possible
-  function changeNote(place, from, i) {
+  function changeNote(place, from, i, side = "income") {
     if (isKabupaten(place)) {
       const start = (one) => years.findIndex((_, k) => totalOf(one, "income", k) !== null ||
         gaps.some((gap) => gap.name === one.name && gap.year === years[k]));
       const isNew = kabupatenOf(provinceOf(place))
         .some((one) => start(one) > from && start(one) <= i);
-      return isNew ? ` New kabupaten or kota appeared in ${provinceOf(place).name} after ` +
-        `${years[from]}, so the area of ${place.name} can have changed.` : "";
+      return isNew ? ` New kabupaten or kota in ${provinceOf(place).name} first have numbers ` +
+        `after ${years[from]}. If one of them was a part of ${place.name} before, this ` +
+        "compares two different areas." : "";
     }
-    const missing = (k) => missingIn(place, "income", k).map(({ name }) => name).sort().join();
+    const missing = (k) => missingIn(place, side, k).map(({ name }) => name).sort().join();
     return missing(from) === missing(i) ? "" : " Some governments are missing in one of the two " +
       "years, so a part of the change can come from that.";
   }
@@ -481,8 +527,39 @@ window.addEventListener("load", () => {
         place.isIsland && byId.get(gap.province).island === place.name));
   }
   function withoutNote(place, side, i) {
-    const border = borders.find(({ id, until }) => id === place.id && years[i] <= until);
-    return missingNote(place, side, i) + (border ? ` ${border.note}` : "");
+    // Without a number there is nothing to say about it
+    const total = ["spending", "purpose"].includes(side) ? "spending" : "income";
+    if (totalOf(place, total, i) === null) return "";
+    return missingNote(place, side, i) + borderNote(place, i);
+  }
+  function borderNote(place, i) {
+    const border = borders.find(({ id, until }) =>
+      id === (place.of ?? place.id) && years[i] <= until);
+    if (!border || isGovernment(place) && border.isNew) return "";
+    // The last sentence is about the kabupaten, which are not in a provincial government
+    return ` ${isGovernment(place) ? border.note.split(". ")[0] + "." : border.note}`;
+  }
+  // New rules that change a number of one year, without a change in the money itself
+  function ruleNote(place, key, i) {
+    const year = years[i];
+    if (["own", "other_own"].includes(key) && year === 2017 && !isGovernment(place) &&
+      place !== jakarta) {
+      return " In 2017 the rule was to write school money (BOS) as own revenue. " +
+        (place === country ? "So this number is too high."
+          : "Where this was done, this number is too high.");
+    }
+    if (["own", "taxes"].includes(key) && year === 2025 && isAlone(place) && place !== jakarta) {
+      return " Since 2025 a part of the vehicle taxes goes straight to kabupaten and kota as " +
+        `their own tax, and provinces get less. So own revenue of ${year} is hard to compare ` +
+        "with the years before.";
+    }
+    // The files of some kabupaten have their village funds there, such as Brebes in 2018
+    const isLarge = isKabupaten(place) && shareOf(place, "other_income", i) > 5;
+    if (key === "central" && year >= 2016 && year <= 2018 && isLarge) {
+      return ` "${numberOf.get("other_income").name}" is large here. It can include the village ` +
+        "funds, and then the central transfers are really higher.";
+    }
+    return "";
   }
   function missingNote(place, side, i) {
     const missing = missingIn(place, side, i).map(({ name }) => name);
@@ -490,7 +567,7 @@ window.addEventListener("load", () => {
     const has = missing.length === 1 ? "has" : "have";
     const isMany = missing.length > 3;
     if (side === "left") {
-      return " For the surplus, " +
+      return " For the surplus carried over, " +
         `${isMany ? `${missing.length} local governments` : nameList(missing)} ${has} no usable ` +
         `number for ${years[i]}.`;
     }
@@ -504,7 +581,9 @@ window.addEventListener("load", () => {
     const side = sideOf(key);
     const { problem, isAbout } = problemOf(place, key, i);
     if (isAbout) return whyWrong(place, side, problem, i);
-    return whyKindsMixed(place, key, problem, i) || whyOneRow(place, key, problem, i) ||
+    const government = whyNoSum(place, side, i);
+    if (government) return government;
+    return whyKindsMixed(place, key, problem, i) || whyOneRow(place, key, i) ||
       whyNoBudget(place, side, i) || whyLeftOut(place, key, i);
   }
 
@@ -532,6 +611,18 @@ window.addEventListener("load", () => {
       `So I leave it out.${isFine}`;
   }
 
+  // Without its provincial government, the sum of a whole province would be far too low
+  function whyNoSum(place, side, i) {
+    const isWhole = !isAlone(place) && !place.isIsland && place !== country;
+    if (!isWhole) return "";
+    const part = side === "income" ? "income" : "spending";
+    const { problem, isAbout } = problemOf(governmentOf(place), part, i);
+    if (!isAbout || totalOf(governmentOf(place), part, i) !== null) return "";
+    return `${inFile(i)}, the ${part === "income" ? "revenue" : "spending"} of the provincial ` +
+      `government of ${place.name} looks wrong to me (${problem.why}). Without it, the sum of ` +
+      "the whole province would be far too low. So I show no number.";
+  }
+
   // Which kind of central money it was is not clear, but the sum of all kinds is
   const centralKinds = [
     "shared_revenue", "shared_taxes", "shared_resources", "general_grant", "special_grant",
@@ -553,20 +644,28 @@ window.addEventListener("load", () => {
   }
 
   // Only this row was wrong
-  function whyOneRow(place, key, problem, i) {
+  function whyOneRow(place, key, i) {
     const code = codeOf(place);
     if (movedFrom.some(({ id, year, from }) => id === code && year === years[i] && from === key)) {
-      return `${inFile(i)}, ${inFull(place)} wrote an amount in this row that seems to belong in ` +
+      return `${inFile(i)}, this row of ${inFull(place)} has an amount that seems to belong in ` +
         "another one: it stood there in the years before and after. So I counted it there, and " +
         "leave this row out.";
     }
-    return key === "left_before" && problem?.what === "left"
-      ? `${inFile(i)}, the surplus carried over of ${inFull(place)} looks wrong to me ` +
-        `(${problem.why}). So I leave it out.` : "";
+    const only = {
+      left_before: ["left", "surplus carried over"], loans: ["loans", "loans received"],
+    };
+    const [what, words] = only[key] ?? [];
+    const found = problems.find((one) =>
+      one.id === code && one.year === years[i] && one.what === what);
+    return found ? `${inFile(i)}, there is a problem with the ${words} of ${inFull(place)} ` +
+      `(${found.why}). So I leave this row out.` : "";
   }
 
   function whyNoBudget(place, side, i) {
-    const start = years.findIndex((_, k) => totalOf(place, "income", k) !== null);
+    const code = codeOf(place);
+    const start = years.findIndex((year, k) => totalOf(place, "income", k) !== null ||
+      totalOf(place, "spending", k) !== null ||
+      problems.some((one) => one.id === code && one.year === year));
     if (i < start) {
       return `The data has no budget of ${inFull(place)} before <b>${years[start]}</b>.`;
     }
@@ -578,17 +677,32 @@ window.addEventListener("load", () => {
   function whyLeftOut(place, key, i) {
     const name = inFull(place);
     if (isPurpose(key)) {
+      if (["housing", "environment"].includes(key) && place.education[i] !== null) {
+        return `In the ministry's file of <b>${years[i]}</b>, housing and environment are ` +
+          `swapped for most places. For ${name} I cannot tell, so I leave both out.`;
+      }
       return isAlone(place)
         ? `For ${name}, the ministry's amounts by function in <b>${years[i]}</b> differ by 1% or ` +
-          "more from its total spending, or almost nothing stands under education or health. So " +
-          "I leave them out."
+          "more from its total spending, or the share of education, health, or general public " +
+          "services is less than a third of what is usual for it. So I leave them out."
         : `For ${name}, the places with usable amounts by function in <b>${years[i]}</b> make up ` +
           "less than three quarters of the spending. So I show no number.";
     }
     if (key === "left_before") {
-      return `The ministry's file of <b>${years[i]}</b> says that ${name} carried over exactly ` +
-        "nothing, although something else than zero was left in the last year before it in the " +
-        "data. I do not trust this, so I leave it out.";
+      const start = `The ministry's file of <b>${years[i]}</b> has nothing or 0 as the surplus ` +
+        `carried over of ${name}`;
+      return i === 0
+        ? `${start}. The data on this page has no year before it to check this, so I leave it out.`
+        : `${start}. That does not fit the year before it, or I cannot check it. So I leave ` +
+          "it out.";
+    }
+    if (isMixedUp(key, i)) {
+      return `In the ministry's file of <b>${years[i]}</b>, most governments have no row for ` +
+        "financial aid. So this page shows this number from 2010.";
+    }
+    if (assetKeys.includes(key) && isAlone(place)) {
+      return `The data for ${name} in <b>${years[i]}</b> does not divide capital spending by ` +
+        "kind of asset.";
     }
     return isAlone(place)
       ? `In <b>${years[i]}</b>, the ministry's file does not have this row for ${name}.`
@@ -601,7 +715,8 @@ window.addEventListener("load", () => {
     const share = viewOf(view).of(place, i);
     if (share === null) return whyMissing(place, view, i);
     const text = (sentences[view] ?? (() => rowSentence(place, view, i)))(place, i, share);
-    return upperFirst(text) + withoutNote(place, view === "left_before" ? "left" : sideOf(view), i);
+    return upperFirst(text) + ruleNote(place, view, i) +
+      withoutNote(place, view === "left_before" ? "left" : sideOf(view), i);
   }
 
   const revenue = (place, i) =>
@@ -612,7 +727,8 @@ window.addEventListener("load", () => {
     `<b>${moneyOf(totalOf(place, "spending", i), i)}</b>${priceNote(i)}.`;
   // Such as "Of every Rp 100, Rp 38 was for personnel."
   const partOfSpending = (what) => (place, i, share) =>
-    `${spent(place, i)} Of every Rp 100, <b>${rupiah(share)}</b> was ${what}.`;
+    share < 0 ? rowSentence(place, chosen.view, i)
+      : `${spent(place, i)} Of every Rp 100, <b>${rupiah(share)}</b> was ${what}.`;
   const forFunction = (what) => (place, i, share) =>
     `Of every Rp 100 that ${inFull(place)} spent in <b>${years[i]}</b>, ` +
     `<b>${rupiah(share)}</b> was for ${what}.`;
@@ -639,9 +755,9 @@ window.addEventListener("load", () => {
       const from = `from ${years[i] - 1} into <b>${years[i]}</b>`;
       if (amount < 0) {
         return `${inFull(place)} carried over a shortfall of ` +
-          `<b>${moneyOf(-amount, i)}</b>${priceNote(i)} ${from}: in ${years[i] - 1} payments ` +
-          "were higher than receipts.";
+          `<b>${moneyOf(-amount, i)}</b>${priceNote(i)} ${from}.`;
       }
+      if (amount === 0) return `${inFull(place)} carried over nothing ${from}.`;
       return `${inFull(place)} carried over a surplus (SiLPA) of ` +
         `<b>${moneyOf(amount, i)}</b>${priceNote(i)} ${from}. That is as large as ` +
         `<b>${rupiah(share)}</b> for every Rp 100 of revenue in ${years[i]}.`;
@@ -660,23 +776,37 @@ window.addEventListener("load", () => {
     spending: (place, i) => spent(place, i),
   };
   function rowSentence(place, key, i) {
-    const { name } = numberOf.get(key);
+    // Nobody pays for the reserve fund: these are the savings of the local governments themselves
+    const savings = { reserve_used: ["took", "out of"], reserve_filled: ["put", "into"] }[key];
+    const { name, part, group, of } = numberOf.get(key);
     const share = shareOf(place, key, i);
     const { whole, isPart } = viewOf(key);
+    // Who paid and who received has to be clear at once
+    const isSpent = part === "purpose" || of === "spending";
+    const [did, as] = isSpent ? ["spent", "on"]
+      : group === "Financing payments" ? ["paid", "as"] : ["received", "as"];
     const exact = share !== 0 && Math.abs(share) < 1 ? percent(share) : rupiah(share);
     const isPercent = exact.endsWith("%");
     const amount = `<b>${exact.replace("<", "less than ")}</b>`;
     const compared = isPart
-      ? `That is ${amount} of ${isPercent ? `all ${whole}` : `every Rp 100 of ${whole}`}.`
+      ? `That is ${amount} of ` +
+        `${isPercent ? "all" : "every Rp 100 of"} ${itsOwn(place)} ${whole}.`
+      : exact.startsWith("<")
+        ? `That is ${amount} of ${itsOwn(place)} revenue in size, but it is not a part of revenue.`
       : `That is as large as ${amount} ${isPercent ? "of" : "for every Rp 100 of"} ` +
         `${itsOwn(place)} revenue, but it is not a part of revenue.`;
     // Between its own governments, so it counts once
     const isTakenOut = !isAlone(place) &&
       ["regions", "from_regions", "region_share", "region_aid"].includes(key);
     const note = !isTakenOut ? ""
-      : " Payments between these governments are left out, so that money counts once.";
-    return `In <b>${years[i]}</b>, "${name}" in the budget of ${inFull(place)} was ` +
-      `<b>${moneyOf(amountOf(place, key, i), i)}</b>${priceNote(i)}. ${compared}${note}`;
+      : " I leave out what these governments paid each other, so that money counts once. Choose " +
+        "one kabupaten or kota to see what it received.";
+    const minus = share < 0 ? " The file has a minus amount here. I do not know why." : "";
+    const act = savings?.[0] ?? did;
+    const what = savings ? `${savings[1]} ${itsOwn(place)} reserve fund` : `${as} "${name}"`;
+    return `In <b>${years[i]}</b>, ${inFull(place)} ${act} ` +
+      `<b>${moneyOf(amountOf(place, key, i), i)}</b>${priceNote(i)} ${what}. ` +
+      `${compared}${minus}${note}`;
   }
 
 
@@ -685,10 +815,8 @@ window.addEventListener("load", () => {
   // For each question: what the page should show, and the answer in words, with the most
   // important ones in bold
   const known = (list, key, i) => list.filter((place) => viewOf(key).of(place, i) !== null);
-  const topOf = (key, i, list = kabupaten) =>
-    highest(known(list, key, i), (place) => viewOf(key).of(place, i));
-  const lowestOf = (key, i, list = kabupaten) =>
-    highest(known(list, key, i), (place) => -viewOf(key).of(place, i));
+  const topOf = (key, i) =>
+    highest(known(kabupaten, key, i), (place) => viewOf(key).of(place, i));
   const share = (key, i) => rupiah(shareOf(country, key, i));
   const lastPurpose = years.indexOf(2024);
 
@@ -726,8 +854,9 @@ window.addEventListener("load", () => {
       const size = (place) => `${bold(place.name)} (${money(totalOf(place, "income", end))})`;
       return {
         show: { place: country, year: lastYear, view: "income", level: "kabupaten" },
-        answer: `By revenue in ${lastYear}, the largest budgets of kabupaten and kota are those ` +
-          `of ${size(kota)}, ${size(others[0])}, and ${size(others[1])}. The smallest is that of ` +
+        answer: `By revenue in ${lastYear}, the largest budget of one local government is that ` +
+          `of ${size(jakarta)}. Of the kabupaten and kota, the largest are those of ` +
+          `${size(kota)}, ${size(others[0])}, and ${size(others[1])}. The smallest is that of ` +
           `${size(others.at(-1))}. Of the whole provinces, ${size(first)} and ${size(second)} ` +
           "have the most. Figure 2 has the top 100, and Figure 12 has all of " +
           `them.${missingNote(country, "income", end)}`,
@@ -759,28 +888,31 @@ window.addEventListener("load", () => {
       };
     },
     schools() {
-      const [most, least] = [topOf("education", lastPurpose), lowestOf("education", lastPurpose)];
+      // Between which shares half of the kabupaten and kota are
+      const shares = known(kabupaten, "education", lastPurpose)
+        .map((place) => shareOf(place, "education", lastPurpose)).sort((a, b) => a - b);
+      const [low, high] = [0.25, 0.75]
+        .map((part) => shares[Math.round(part * (shares.length - 1))]);
       return {
         show: { place: country, year: 2024, view: "education", level: "kabupaten" },
         answer: `Of every Rp 100 that local governments spent in 2024, ` +
           `${bold(share("education", lastPurpose))} was for education. For health it was ` +
-          `${bold(share("health", lastPurpose))}. Among the kabupaten and kota, the share for ` +
-          `education was highest in ${inFull(most)}, ` +
-          `${bold(percent(shareOf(most, "education", lastPurpose)))}, and lowest in ` +
-          `${inFull(least)}, ${bold(percent(shareOf(least, "education", lastPurpose)))}.` +
+          `${bold(share("health", lastPurpose))}. In half of the kabupaten and kota, education ` +
+          `was between ${bold(rupiah(low))} and ${bold(rupiah(high))} of every Rp 100. The file ` +
+          "of 2024 counts education and health in another way than before, so they are hard to " +
+          "compare with 2023." +
           missingNote(country, "purpose", lastPurpose),
       };
     },
     villages() {
-      const [from, to] = [2014, 2017].map((year) => years.indexOf(year));
       return {
         show: { place: country, year: lastYear, view: "passed", level: "kabupaten" },
         answer: `In ${lastYear}, local governments transferred ` +
           `${bold(money(amountOf(country, "passed", end)))} to villages and others outside these ` +
-          `budgets: ${bold(share("passed", end))} of every Rp 100 they spent. In 2014 it was ` +
-          `${share("passed", from)}, and in 2017 ${share("passed", to)}. The data has no row for ` +
-          "villages alone. I think most of it is for them, because the village funds of the " +
-          `central government began in 2015.${missingNote(country, "spending", end)}`,
+          `budgets: ${bold(share("passed", end))} of every Rp 100 they spent. The data has no ` +
+          "row for villages alone. I think most of it is for them, because it includes the " +
+          "village funds of the central government, which began in 2015." +
+          missingNote(country, "spending", end),
       };
     },
     built() {
@@ -793,7 +925,8 @@ window.addEventListener("load", () => {
         show: { place: country, year: lastYear, view: "capital", level: "kabupaten" },
         answer: `In ${lastYear}, the capital spending of local governments was ` +
           `${bold(money(total))}. The largest parts were ${part(first)}; ${part(second)}; ` +
-          `${part(third)}. Figure 8 shows the other years.`,
+          `${part(third)}. Figure 8 shows the other years.` +
+          missingNote(country, "spending", end),
       };
     },
     left() {
@@ -804,7 +937,9 @@ window.addEventListener("load", () => {
           `${bold(money(amountOf(country, "left_before", end)))} from ${years[end - 1]} into ` +
           `${lastYear}. That is as large as ${bold(share("left_before", end))} for every Rp 100 ` +
           `of revenue in ${lastYear}. Compared with its revenue, ${inFull(most)} carried over ` +
-          `the most: ${bold(percent(shareOf(most, "left_before", end)))}.`,
+          "the most of the kabupaten and kota: " +
+          `${bold(percent(shareOf(most, "left_before", end)))}.` +
+          missingNote(country, "left", end),
       };
     },
     borrow() {
@@ -819,7 +954,7 @@ window.addEventListener("load", () => {
           `received loans of ${bold(money(loans[end]))}, as large as ${size(end)} of their ` +
           `revenue. The highest year was ${years[top]}: ${bold(money(loans[top]))}, or ` +
           `${size(top)}. The amounts are in prices of ${lastYear}. Figure 9 also shows what they ` +
-          "repaid.",
+          `repaid.${missingNote(country, "income", end)}`,
       };
     },
   };
@@ -871,10 +1006,12 @@ window.addEventListener("load", () => {
   // What one area of the map is. A province and its government are easy to mix up.
   const levelNotes = {
     island: "<b>Islands:</b> each island or island group adds up all its whole provinces. Money " +
-      "they pay each other counts once.",
-    kabupaten: "<b>Kabupaten and kota:</b> each area is one kabupaten or kota with its own budget.",
+      "they pay each other counts once, as far as the files show it.",
+    kabupaten: "<b>Kabupaten and kota:</b> each area is one kabupaten or kota with its own " +
+      "budget. The areas of DKI Jakarta share one budget.",
     province: "<b>Whole provinces:</b> each area adds up the budget of the provincial government " +
-      "and the budgets of all its kabupaten and kota. Money they pay each other counts once.",
+      "and the budgets of all its kabupaten and kota. Money they pay each other counts once, as " +
+      "far as the files show it.",
     government: "<b>Provincial governments only:</b> each area shows one budget, that of the " +
       "governor and the provincial agencies. The budgets of its kabupaten and kota are not in it.",
   };
@@ -912,7 +1049,7 @@ window.addEventListener("load", () => {
     if (!chosen.marks || !canMark()) return [];
     const view = viewOnMap();
     const i = years.indexOf(chosen.year);
-    return membersAt(chosen.level).filter((place) => view.of(place, i) !== null)
+    return membersAt(chosen.level).filter((place) => view.of(place, i) > 0)
       .sort((a, b) => view.of(b, i) - view.of(a, i)).slice(0, 10);
   }
   function drawMarks() {
@@ -946,6 +1083,10 @@ window.addEventListener("load", () => {
         if (mark.y - top < right - mark.x) mark.y = top - 1;
         else mark.x = right + 1;
       }
+      for (const mark of marks) {
+        mark.x = Math.min(Math.max(mark.x, room), box.width - room);
+        mark.y = Math.min(Math.max(mark.y, room), box.height - room);
+      }
     }
     layer.innerHTML = marks.map(({ x, y, atX, atY }) =>
       `<line x1="${atX}" y1="${atY}" x2="${x}" y2="${y}"></line>`).join("") +
@@ -958,10 +1099,13 @@ window.addEventListener("load", () => {
   function drawTinyMaps(view) {
     const name = inText(chosen.place);
     find("#tiny-title").textContent =
-      "The number under each map is for " +
-        `${name}${view.unit}${view.isShare ? "" : `, ${inPrices()}`}.`;
+      `${view.title}${view.unit}${view.isShare ? "" : `, ${inPrices()}`}. The number under each ` +
+      `map is for ${name}.`;
     tinyMaps.write((i) => {
-      if (!view.known[i]) return { text: `${years[i]}: not in the data` };
+      if (!view.known[i]) {
+        const why = isMixedUp(chosen.view, i) ? "not shown" : "not in the data";
+        return { text: `${years[i]}: ${why}` };
+      }
       const value = view.write(view.of(chosen.place, i));
       return { number: value, text: `${years[i]}, ${name}: ${value}` };
     });
@@ -1068,26 +1212,41 @@ window.addEventListener("load", () => {
     drawPieces("from", incomeParts, i);
     drawPieces("to", spendingParts, i);
     const notes = ["income", "spending"].map((side) => withoutNote(place, side, i));
-    find("#hundred-note").innerHTML = notes[0] === notes[1] ? notes[0]
+    const joined = years[i] < 2010 && totalOf(place, "spending", i) !== null
+      ? "The files of 2008 and 2009 mix up transfers and social aid, so they are one part here. "
+      : "";
+    find("#hundred-note").innerHTML = joined + (notes[0] === notes[1] ? notes[0]
       : `${notes.map((note, k) => note && `${k ? "Spending" : "Revenue"}: ${note.trim()}`)
-        .filter(Boolean).join(" ")} So do not compare all revenue with all spending for this year.`;
+        .filter(Boolean).join(" ")} So do not compare all revenue with all spending for this ` +
+        "year.");
   }
 
   function drawPieces(id, keys, i) {
     const box = find(`#${id}`);
-    const parts = keys.map((key) => ({ key, share: shareOf(chosen.place, key, i) }));
+    const { place } = chosen;
+    let parts = keys.map((key) => ({
+      key, share: shareOf(place, key, i), name: numberOf.get(key).name, colour: pieceColours[key],
+    }));
+    // In 2008 and 2009 the files mix up two parts of the spending. Together they are right.
+    if (parts[0].share !== null && parts.some(({ key }) => isMixedUp(key, i))) {
+      const both = {
+        name: "Transfers, grants, social aid", colour: pieceColours.passed,
+        share: 100 * (place.passed[i] + place.help[i]) / totalOf(place, "spending", i),
+      };
+      parts = parts.filter(({ key }) => key !== "help")
+        .map((part) => part.key === "passed" ? both : part);
+    }
     if (parts[0].share === null) {
       box.innerHTML = `<p>${whyMissing(chosen.place, keys[0], i)}</p>`;
       find(`#${id}-small`).textContent = "";
       return;
     }
-    const nameOf = (key) => numberOf.get(key).name;
-    box.innerHTML = parts.filter(({ share }) => share > 0).map(({ key, share }) => `
-      <button type="button" class="piece" data-piece="${key}" data-name="${nameOf(key)}"
-        data-share="${share}" aria-pressed="${key === chosen.view}"
-        title="${nameOf(key)}: ${percent(share)}"
-        style="--part: ${Math.max(share, 0.4)}; --colour: ${pieceColours[key]}">
-        <i></i><span><b>${share < 1 ? "<1" : Math.round(share)}</b> ${nameOf(key)}</span>
+    box.innerHTML = parts.filter(({ share }) => share > 0).map(({ key, share, name, colour }) => `
+      <button type="button" class="piece" data-piece="${key ?? ""}" data-name="${name}"
+        data-share="${share}" aria-pressed="${key === chosen.view}" ${key ? "" : "disabled"}
+        title="${name}: ${percent(share)}"
+        style="--part: ${Math.max(share, 0.4)}; --colour: ${colour}">
+        <i></i><span><b>${share < 1 ? "<1" : Math.round(share)}</b> ${name}</span>
       </button>`).join("");
     box.querySelectorAll("button").forEach((button) =>
       button.addEventListener("click", () => chooseView(button.dataset.piece)));
@@ -1116,8 +1275,8 @@ window.addEventListener("load", () => {
     const share = (key) => shareOf(place, key, i);
     const name = inText(place);
     find("#place-squares-title").textContent = isAlone(place)
-      ? `Every Rp 100 that ${name} received, ${years[i]}`
-      : `Every Rp 100 that local governments in ${name} received, ${years[i]}`;
+      ? `Where every Rp 100 of revenue of ${name} came from, ${years[i]}`
+      : `Where every Rp 100 of revenue of local governments in ${name} came from, ${years[i]}`;
     const isKnown = share("own") !== null && share("taxes") !== null;
     for (const part of [".squares", ".squares-key"]) find("#place-squares " +
       `${part}`).hidden = !isKnown;
@@ -1162,7 +1321,7 @@ window.addEventListener("load", () => {
       "task", share: "% " +
       "of spending" },
     { part: "financing", title: "Financing", note: "Not revenue or " +
-      "spending", share: "against " +
+      "spending", share: "compared with " +
       "revenue" },
   ];
 
@@ -1172,7 +1331,9 @@ window.addEventListener("load", () => {
     const isListed = numberOf.get(view).part !== "sum";
     find("#rows-title").textContent = `The budget${isAlone(place) ? "" : "s"} of ` +
       `${governmentsIn(place)}, ${years[i]}${priceNote(i)}`;
-    find("#rows-reading").textContent = rowsExplanation(place, i);
+    const { reading, notes } = rowsExplanation(place, i);
+    find("#rows-reading").textContent = reading;
+    find("#rows-notes").textContent = notes.trim();
     find("#rows-hint").textContent = isListed
       ? `"${numberOf.get(view).name}" is on the map now.` : "Click a row to see it on the map.";
     find("#to-map").hidden = !isListed;
@@ -1207,10 +1368,21 @@ window.addEventListener("load", () => {
 
   // All rows of a group together, such as the own revenue. The parts of a row do not count again.
   function groupSum(place, members, i) {
+    const write = (amount) => `<span>${moneyOf(amount, i).replace("Rp ", "")}</span>`;
+    // Own revenue, for example, is a number of its own, and is known when one of its rows is not
+    const whole = numbers.find(({ part, name }) => part === "sum" && name === members[0].group);
+    const amount = whole ? amountOf(place, whole.key, i) : null;
+    if (amount !== null) return write(amount);
+    // A sum without one of its rows would be too low. An amount that was moved is in another row.
+    const isMoved = (key) => movedFrom.some(({ id, year, from }) =>
+      id === codeOf(place) && year === years[i] && from === key);
+    const isIncomplete = members.some(({ key, within, years: known }) => !within &&
+      amountOf(place, key, i) === null && !isMoved(key) &&
+      (known.includes(years[i]) || isMixedUp(key, i)));
+    if (isIncomplete) return "";
     const amounts = members.filter(({ within }) => !within)
       .map(({ key }) => amountOf(place, key, i)).filter((amount) => amount !== null);
-    if (amounts.length === 0) return "";
-    return `<span>${moneyOf(sum(amounts), i).replace("Rp ", "")}</span>`;
+    return amounts.length === 0 ? "" : write(sum(amounts));
   }
 
   // Reads the chosen row aloud, or the sum when that is chosen
@@ -1220,22 +1392,40 @@ window.addEventListener("load", () => {
     const { name, about, part } = numberOf.get(key);
     const amount = amountOf(place, key, i);
     const share = shareOf(place, key, i);
-    const compared = `${percent(share)} ${view.isPart ? "of" : "compared with"} all ${view.whole}`;
+    const compared = view.isPart ? `${percent(share)} of all ${view.whole}`
+      : `as large as ${percent(share)} of all ${view.whole}`;
     const sizes = [
       ...(amount === null ? [] : [moneyOf(amount, i)]),
       ...(share === null || !view.isShare ? [] : [compared]),
     ];
     const reading = sizes.length === 0
-      ? `There is no usable number for "${name}" of ${inText(place)} in ${years[i]}.`
-      : `"${name}" was ${sizes.join(", or ")}. ${about}`;
+      ? `There is no usable number for "${name}" of ${governmentsIn(place)} in ${years[i]}.`
+      : `"${name}" was ${sizes.join(", or ")}${priceNote(i)}. ${about}`;
     const twice = part === "purpose"
       ? " This is the same spending as in the second list, grouped by task. Do not add the two " +
         "up." : "";
-    if (viewOf("education").known[i]) return reading + twice;
+    const mixed = years[i] < 2010 ? " In 2008 and 2009 the files mix up social assistance and " +
+      "financial aid, so the second list leaves both out. All spending includes them." : "";
+    // The files stop showing some rows, which does not mean that the money stopped
+    const stopped = years[i] < 2021 ? ""
+      : ' "Until 2020" means that the files do not have the row after that year. DAU, for ' +
+        "example, still exists, but since 2021 it is only in the total of the central transfers.";
+    if (viewOf("education").known[i]) {
+      return { reading: reading + twice, notes: functionsNote(place, i) + mixed + stopped };
+    }
     const why = years[i] > 2024
       ? `for ${years[i]} the ministry has only published the plan by function, not what was spent`
       : "I only use spending by function from 2010 on";
-    return `${reading} The third list is empty, because ${why}.`;
+    return { reading, notes: `The third list is empty, because ${why}.${mixed}${stopped}` };
+  }
+  // Some places have no usable amounts by function, so the third list can be smaller
+  function functionsNote(place, i) {
+    if (isAlone(place) || !rows) return "";
+    const all = sum(purposes.map((purpose) => amountOf(place, purpose, i) ?? 0));
+    const part = outOf(all, totalOf(place, "spending", i));
+    return all > 0 && part < 97
+      ? ` The third list has ${percent(part)} of all spending, because some places have no ` +
+        "usable amounts by function." : "";
   }
 
   function budgetRow(place, { key, name, official, about, within, years: known }, i, isLead) {
@@ -1289,10 +1479,11 @@ window.addEventListener("load", () => {
       amounts[k] === null ? null : totalOf(place, whole, k) - amounts[k]);
     return { layers: [real(amounts), real(rest)], names: [view.name, `All other ${whole}`] };
   }
-  function yearlyTitle(view, unit) {
+  function yearlyTitle(view, unit, hasRest = false) {
     return isPurpose(view.key)
       ? `${view.title}, year by year`
-      : `${view.name}, year by year, in ${unit.name}, ${inPrices()}`;
+      : `${view.name}${hasRest ? ` and all other ${view.whole}` : ""}, year by year, in ` +
+        `${unit.name}, ${inPrices()}`;
   }
   function yearlyKey(names, year) {
     return names.length > 1
@@ -1302,7 +1493,7 @@ window.addEventListener("load", () => {
   function drawYearly(i, view) {
     const { layers, names, isPercent } = yearlyLayers(chosen.place, view);
     const unit = unitFor(layers);
-    find("#yearly-title").textContent = yearlyTitle(view, unit);
+    find("#yearly-title").textContent = yearlyTitle(view, unit, names.length > 1);
     find("#yearly-key").innerHTML = yearlyKey(names, years[i]);
     const [first, second = years.map(() => null)] =
       isPercent ? layers : layers.map((layer) => scaled(layer, unit));
@@ -1324,9 +1515,9 @@ window.addEventListener("load", () => {
     const [before, now] = [totalOf(place, "income", from), totalOf(place, "income", i)];
     if (!isNominal() || before === null || now === null || from === i) return "";
     const change = growthInWords(100 * (now / inPricesOf(before, from, i) - 1));
-    return ` In prices of ${years[i]}, all revenue went from ` +
-      `${money(inPricesOf(before, from, i))} to ${money(now)} ` +
-      `(${change}).${changeNote(place, from, i)}`;
+    return " These are the amounts as they were in each year. Prices also rose. In prices of " +
+      `${years[i]}, all revenue went from ${money(inPricesOf(before, from, i))} to ` +
+      `${money(now)} (${change}).${changeNote(place, from, i)}`;
   }
 
   // The first year, the change, and the chosen year
@@ -1334,32 +1525,58 @@ window.addEventListener("load", () => {
     const start = years.findIndex((_, k) =>
       totalOf(place, "income", k) !== null && totalOf(place, "spending", k) !== null);
     const from = Math.min(start, i);
+    // Revenue can be left out in a year in which spending is right, and the other way around
     const why = whyNotCompared(place, from, i);
+    const whySpending = whyNotCompared(place, from, i, "spending");
     const unit = unitFor(["income", "spending"].map((side) => asShown(totalOf(place, side, i), i)));
     // Such as 0.04, not 0.0369
     const inTable = (value) =>
       Math.abs(value) < 1 ? String(Number(value.toFixed(2))) : threeDigits(value);
+    // Two rows are only apart since 2010, so their change starts there
+    const ten = years.indexOf(2010);
+    let startsLater = false;
     const row = (key) => {
+      const isLater = from < ten && i > ten && amountOf(place, key, from) === null &&
+        amountOf(place, key, ten) !== null;
+      startsLater ||= isLater;
       const now = asShown(amountOf(place, key, i), i);
-      const before = asShown(amountOf(place, key, from), from);
+      const before = isLater
+        ? asShown(amountOf(place, key, ten), ten) : asShown(amountOf(place, key, from), from);
       const write = (amount) => amount === null ? "n/a" : inTable(amount * unit.scale);
       // From almost nothing, a percentage would be huge and say little
       const isTooSmall = before === null || before <= 0 || write(before) === "0";
-      const change = now === null || isTooSmall || from === i || why
+      const isBlocked = sideOf(key) === "spending" ? whySpending : why;
+      const change = now === null || isTooSmall || from === i || isBlocked
         ? "n/a" : growthInWords(100 * (now / before - 1));
       const isTotal = numberOf.get(key).of === null;
       return `<tr class="${isTotal ? "total" : ""}${key === chosen.view ? " now" : ""}">
         <th scope="row">${numberOf.get(key).name}</th>
-        <td>${write(before)}</td><td>${change}</td><td>${write(now)}</td></tr>`;
+        <td>${isLater ? "2010: " : ""}${write(before)}</td>
+        <td>${change}</td><td>${write(now)}</td></tr>`;
     };
-    const keys = ["income", ...incomeParts, "spending", ...spendingParts];
+    const html = ["income", ...incomeParts, "spending", ...spendingParts].map(row).join("");
+    const theTwo = ["passed", "help"].map((key) => `"${numberOf.get(key).name}"`).join(" and ");
+    const mixedNote = startsLater
+      ? ` The files of 2008 and 2009 mix up ${theTwo}, so these two start in 2010.`
+      : from < ten && i <= ten
+        ? ` The files of 2008 and 2009 mix up ${theTwo}, so these two have no number then.` : "";
+    // The places without spending can be others than those without revenue
+    const inBoth = changeNote(place, from, i);
+    const forSpending = changeNote(place, from, i, "spending");
+    const hasSpending = [from, i].every((k) => totalOf(place, "spending", k) !== null);
+    const spendingNote = why || from === i || inBoth || !forSpending || !hasSpending ? ""
+      : ` Spending:${forSpending}`;
+    const whyNote = why && !whySpending ? ` Revenue: ${why}` : ` ${why}`;
     return {
       title: from === i ? `Revenue and spending in ${years[i]}, the first year`
         : `What changed from ${years[from]} to ${years[i]}`,
-      note: `In ${unit.name}, ${inPrices()}.${why ? ` ${why}` : realChange(place, from, i)}`,
+      note: `In ${unit.name}, ${inPrices()}.${isNominal() || from === end ? ""
+        : ` Prices were lower before ${lastYear}, so older amounts are raised. The amounts of ` +
+          `${lastYear} stay the same.`}${why ? whyNote : realChange(place, from, i)}` +
+        spendingNote + mixedNote,
       html: `<thead><tr><th scope="col"></th><th scope="col">${years[from]}</th>
         <th scope="col">Change</th><th scope="col">${years[i]}</th></tr></thead>
-        <tbody>${keys.map(row).join("")}</tbody>`,
+        <tbody>${html}</tbody>`,
     };
   }
   const growthInWords = (change) => {
@@ -1420,30 +1637,38 @@ window.addEventListener("load", () => {
   }
 
   // These read the chosen year aloud. The amounts are those of the charts.
-  const inYear = (i) => i === end || isNominal()
-    ? `In ${years[i]}` : `In ${years[i]} (in prices of ${lastYear})`;
+  // In a few words: I left it out, or the ministry has no numbers
+  function noNumber(place, side, i) {
+    const isLeftOut = problemOf(place, side, i).isAbout || whyNoSum(place, side, i);
+    return !isLeftOut && whyNoBudget(place, side, i).replace(/<[^>]+>/g, "") ||
+      `There is no usable number for ${governmentsIn(place)} in ${years[i]}.`;
+  }
+  const inYear = (i) => `In ${years[i]}`;
+  const pricesNote = (i) =>
+    i === end || isNominal() ? "" : ` All amounts are in prices of ${lastYear}.`;
   function builtExplanation(place, i) {
     const amount = amountOf(place, "capital", i);
-    if (amount === null) return `There is no usable number for ${inText(place)} in ${years[i]}.`;
+    if (amount === null) return noNumber(place, "spending", i);
     const parts = assetKeys.map((key) => [key, amountOf(place, key, i)])
       .filter(([, amount]) => amount !== null);
     const start = `${inYear(i)}, the capital spending of ${governmentsIn(place)} was ` +
       `${money(asShown(amount, i))}.`;
+    const note = pricesNote(i) + withoutNote(place, "spending", i);
     if (parts.length === 0) return `${start} The data of that year does not divide it by kind of ` +
-      "asset.";
+      `asset.${note}`;
     const [key, part] = highest(parts, ([, amount]) => amount);
-    if (!(part > 0)) return start;
+    if (!(part > 0)) return start + note;
     const divided = sum(parts.map(([, amount]) => amount));
     const largest = `the largest part was for ${numberOf.get(key).name.toLowerCase()}: ` +
       `${percent(outOf(part, divided))}.`;
-    return divided > 0.995 * amount ? `${start} T${largest.slice(1)}`
+    return (divided > 0.995 * amount ? `${start} T${largest.slice(1)}`
       : `${start} Only ${percent(outOf(divided, amount))} of it is divided by kind of asset in ` +
-        `the data. Of that part, ${largest}`;
+        `the data. Of that part, ${largest}`) + note;
   }
   function leftExplanation(place, i) {
     const [left, borrowed, repaid] = ["left_before", "loans", "debt_repaid"]
       .map((key) => asShown(amountOf(place, key, i), i));
-    if (borrowed === null) return `There is no usable number for ${inText(place)} in ${years[i]}.`;
+    if (repaid === null) return noNumber(place, "income", i);
     const name = upperFirst(governmentsIn(place));
     const start = left === null
       ? `I have no usable number for the surplus that ${governmentsIn(place)} carried over into ` +
@@ -1451,8 +1676,11 @@ window.addEventListener("load", () => {
       : left === 0 ? `${name} carried over nothing from ${years[i] - 1}.`
         : left < 0 ? `${name} carried over a shortfall of ${money(-left)} from ${years[i] - 1}.`
         : `${name} carried over a surplus of ${money(left)} from ${years[i] - 1}.`;
-    return `${start} ${inYear(i)}, loans received were ${money(borrowed)}, and debt principal ` +
-      `repaid was ${money(repaid)}, without interest.${missingNote(place, "left", i)}`;
+    const loans = borrowed === null ? "I have no usable number for the loans received"
+      : `loans received were ${money(borrowed)}`;
+    return `${start} ${inYear(i)}, ${loans}, and loans repaid ` +
+      `were ${money(repaid)}, without interest.${pricesNote(i)}` +
+      withoutNote(place, "left", i);
   }
 
   // Two places in numbers. A row that is not known in this year says which years have it.
@@ -1460,6 +1688,12 @@ window.addEventListener("load", () => {
     "income", "own", "central", "regions", "spending", "staff", "goods", "capital", "passed",
     "education", "health", "left_before",
   ];
+  // Papua is a province and an island group, and Gorontalo a province and a kabupaten
+  const nameInPair = (place) => {
+    const hasTwin = [...kabupaten, ...islandList].some(({ name }) => name === place.name);
+    return isSameName(place) ? `${place.name} (island group)`
+      : provinces.includes(place) && hasTwin ? `${place.name} (province)` : place.name;
+  };
   function comparisonTable(pair, i, marked) {
     const row = (key) => {
       const view = viewOf(key);
@@ -1470,7 +1704,7 @@ window.addEventListener("load", () => {
     };
     const keys = rowsToCompare.includes(marked) ? rowsToCompare : [...rowsToCompare, marked];
     return `<thead><tr><th scope="col">In ${years[i]}${priceNote(i)}</th>
-      ${pair.map(({ name }) => `<th scope="col">${name}</th>`).join("")}</tr></thead>
+      ${pair.map((place) => `<th scope="col">${nameInPair(place)}</th>`).join("")}</tr></thead>
       <tbody>${keys.map(row).join("")}</tbody>`;
   }
 
@@ -1500,7 +1734,8 @@ window.addEventListener("load", () => {
       // The first year with an amount above 0 is where the line starts
       const start = amounts.findIndex((amount) => amount !== null && amount > 0);
       return amounts.map((amount, k) =>
-        amount === null || start === -1 || k < start || whyNotCompared(place, start, k)
+        amount === null || start === -1 || k < start ||
+          whyNotCompared(place, start, k, sideOf(measure) === "spending" ? "spending" : "income")
           ? null : 100 * (amount / amounts[start] - 1));
     }
     let total = 0;
@@ -1524,37 +1759,56 @@ window.addEventListener("load", () => {
     const view = viewOf(measure);
     const i = nearestKnown(view, years.indexOf(year));
     const values = lineOf(place, { measure, mode });
-    const name = inText(place);
+    const name = governmentsIn(place);
     if (values[i] === null) {
       const start = values.findIndex((value) => value !== null);
       const hasStart = mode === "growth" && start !== -1 && start < i;
+      const isZero = mode === "growth" && amountOf(place, measure, i) === 0;
       return hasStart && whyNotCompared(place, start, i) ||
-        `There is no usable number for ${name} in ${years[i]}.`;
+        (isZero ? "In every year with a usable number so far, this was Rp 0, so there is no " +
+          "change to show."
+          : noNumber(place, sideOf(measure) === "income" ? "income" : "spending", i));
     }
     const what = lowerFirst(view.name);
     const first = years[values.findIndex((value) => value !== null)];
     if (mode === "growth") {
       if (years[i] === first) return `The line of ${name} starts in ${first}, at 0%.`;
-      const size = Math.abs(values[i]) < 1000 ? percent(Math.abs(values[i]))
-        : `${Math.round(Math.abs(values[i])).toLocaleString("en")}%`;
+      const size = percent(Math.abs(values[i]));
       const start = years.indexOf(first);
       const amount = (k) => moneyOf(amountOf(place, measure, k), k);
       return `"${what[0].toUpperCase()}${what.slice(1)}" of ${name} was ${amount(start)} in ` +
-        `${first} and ${amount(i)} in ${years[i]}, both ${inPrices()}. That is ${size} ` +
-        `${values[i] < 0 ? "less" : "more"}.` +
-        changeNote(place, start, i);
+        `${first} and ${amount(i)} in ${years[i]}, both ${inPrices()}. ` +
+        (values[i] > highestGrowth
+          ? "That is more than eleven times as much, so I give no percentage."
+          : values[i] < -100 ? "It is below zero now, so I give no percentage."
+            : `That is ${size} ${values[i] < 0 ? "less" : "more"}.`) +
+        changeNote(place, start, i, sideOf(measure) === "spending" ? "spending" : "income");
     }
     if (mode === "total") {
       return `From ${first} to ${years[i]}, "${what}" of ${name} was ${money(values[i])} in ` +
-        `total, ${inPrices()}. Years without a usable number are not in it.`;
+        `total, ${inPrices()}. Years without a usable number are not in it.` +
+        areaNote(place, years.indexOf(first), i);
     }
+    const note = ruleNote(place, measure, i) +
+      withoutNote(place, measure === "left_before" ? "left" : sideOf(measure), i);
     if (!view.isShare) {
-      return `In ${years[i]}, "${what}" of ${name} was ${money(values[i])}, ${inPrices()}.`;
+      return `In ${years[i]}, "${what}" of ${name} was ${money(values[i])}, ${inPrices()}.${note}`;
     }
-    return view.isPart
+    return (view.isPart
       ? `In ${years[i]}, "${what}" was ${percent(values[i])} of all ${view.whole} of ${name}.`
       : `In ${years[i]}, "${what}" of ${name} was as large as ${percent(values[i])} of ` +
-        `${itsOwn(place)} revenue.`;
+        `${isAlone(place) ? "its" : "their"} revenue.`) + note;
+  }
+
+  // A sum over years in which the borders of a province changed
+  function areaNote(place, from, i) {
+    const border = borders.find(({ id }) => id === (place.of ?? place.id));
+    if (!border || years[from] > border.until || years[i] <= border.until) return "";
+    const { name } = homeOf(place);
+    return border.isNew
+      ? ` ${name} has its own provincial government in the data only since ${border.until + 1}. ` +
+        "The years before are only its kabupaten and kota."
+      : ` Until ${border.until} the provincial government of ${name} served a larger area.`;
   }
 
   // From almost nothing to a little is a growth of thousands of percent. The figure stops before
@@ -1578,15 +1832,17 @@ window.addEventListener("load", () => {
       .map((line) => line.findIndex((value) => value !== null)).filter((k) => k >= 0));
     find("#compare-title").textContent = lineTitle(chosen, unit,
       starts.size > 1 ? "the first year of each line" : years[[...starts][0]]);
-    find("#compare-explain").textContent = lineExplanation(chosen);
-    find("#compare-key").innerHTML = chartKey(pair.map(({ name }) => name), [blues[4], blues[2]]);
+    find("#compare-key").innerHTML = chartKey(pair.map(nameInPair), [blues[4], blues[2]]);
     const top = Math.max(...lines.flat().map((value) => value ?? 0));
     const low = Math.min(...lines.flat().map((value) => value ?? 0));
+    find("#compare-explain").textContent = lineExplanation(chosen) +
+      (mode === "growth" && top > highestGrowth
+        ? " The figure stops at 1,000%, so a line above that is not drawn." : "");
     const range = mode === "growth" && top > highestGrowth
       ? { "yaxis.range": [Math.min(low, 0) - 20, highestGrowth] } : { "yaxis.autorange": true };
     Plotly.update(chart("compare-chart"), {
       y: inPercent ? lines : lines.map((line) => scaled(line, unit)),
-      name: pair.map(({ name }) => name),
+      name: pair.map(nameInPair),
       hovertemplate: mode === "growth" ? "%{y:+,.0f}%" : inPercent ? "%{y:,.1f}%" : "%{y:,.3~r}",
     }, { "yaxis.ticksuffix": inPercent ? "%" : "", ...range, ...yearLabels() });
     fitChart("compare-chart");
@@ -1617,7 +1873,7 @@ window.addEventListener("load", () => {
       numberColumn("passed", "Transfers to villages, others"),
       numberColumn("education", purpose("Education")),
       numberColumn("health", purpose("Health")),
-      numberColumn("left_before", "SiLPA, against revenue"),
+      numberColumn("left_before", "SiLPA, compared with revenue"),
     ];
     // A row from Figure 4 gets its own column
     if (!list.some(({ key }) => key === chosen.view)) {
@@ -1902,7 +2158,9 @@ window.addEventListener("load", () => {
       places: governments.map((place) =>
         ({ id: place.id, name: `${homeOf(place).name} (provincial government)` })),
     },
-    islandList,
+    islandList.map((place) => ({
+      id: place.id, name: isSameName(place) ? `${place.name} (island group)` : place.name,
+    })),
   );
   // Figure 11 can compare all of them too
   find("#measure").append(...[...choicesBox.querySelectorAll("details")].map((list) =>
@@ -1941,7 +2199,9 @@ window.addEventListener("load", () => {
   }
 
   onClick("question", (question) => {
-    Object.assign(chosen, question === "start" ? startState : questions[question]().show);
+    // The question before can have left the map in rupiah, or with the ten highest places
+    Object.assign(chosen, { unit: "percent", marks: false },
+      question === "start" ? startState : questions[question]().show);
     draw({ hold: false });
     if (question !== "start") showAnswer(question);
   });
@@ -2023,8 +2283,8 @@ window.addEventListener("load", () => {
   };
   const modeNames = { each: "each year", total: "added up", growth: "growth" };
   const codeWords = ({ place, other, measure, mode, year, view, level, prices } = chosen) => ({
-    clean: "You can skip this. It needs the raw files from the ministry, and the clean files are " +
-      "ready.",
+    clean: "You can skip this. It needs the raw files from the ministry and from BPS, which are " +
+      "not on GitHub, and the clean files are ready.",
     place: place.name, other: `compared with ${other.name}`, year,
     measure: `"${viewOf(measure).name}"`, mode: modeNames[mode], view: `"${viewOf(view).name}"`,
     level: levelNames[level],

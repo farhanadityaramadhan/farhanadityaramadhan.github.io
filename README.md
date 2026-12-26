@@ -178,6 +178,7 @@ Good to know when changing it:
 - A province, an island, and Indonesia add up all their governments. Money that these pay each other counts once.
 - A number that is not known stays empty. It is never 0.
 - `problems.csv` has every number I left out and why, and `moved.csv` has every amount that stood in the wrong row.
+- Fourteen budgets of 2024 and 2025 are missing or outdated in the Excel files. They come from the [website of the ministry](https://djpk.kemenkeu.go.id/portal/data/apbd), read on 26 December 2026.
 - `taxes.csv` and `shares.csv` are for the section about tax (Figures 13 to 16), and are only about 2024.
 
 ### Language Filter

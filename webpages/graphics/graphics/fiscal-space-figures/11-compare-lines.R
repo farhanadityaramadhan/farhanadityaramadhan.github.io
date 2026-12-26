@@ -18,7 +18,7 @@ two_lines <- budgets |>
     # From the first year with an amount above 0, as long as the years can be compared
     start  = min(year[coalesce(real, 0) > 0], Inf),
     growth = if_else(
-      year < start | not_compared(id[1], start[1], year), NA,
+      year < start | not_compared(id[1], start[1], year, side_of(my_measure)), NA,
       100 * (real / real[match(start, year)] - 1)
     ),
     .by = id
