@@ -169,7 +169,7 @@ Good to know when changing it:
 
 An interactive page about the realised budgets (APBD) of all provinces, kabupaten, and kota from 2008 to 2025.
 
-1. `data/public/local-budgets/clean.R` reads the files of the Ministry of Finance (DJPK), leaves out or corrects numbers that cannot be right, and writes small files. The raw files are not on GitHub.
+1. `data/public/local-budgets/clean.R` reads the files of the Ministry of Finance (DJPK), leaves out or corrects numbers that do not match other data, and writes small files. The raw files are not on GitHub.
 2. `fiscal-space.qmd` draws the charts, and writes the most used numbers into the page.
 3. `fiscal-space.js` changes everything on the page when a visitor clicks. It gets every single row of the budgets from `rows.json`, after the page is already there.
 
@@ -177,9 +177,13 @@ Good to know when changing it:
 
 - A province, an island, and Indonesia add up all their governments. Money that these pay each other counts once.
 - A number that is not known stays empty. It is never 0.
-- `problems.csv` has every number I left out and why, and `moved.csv` has every amount that stood in the wrong row.
+- `problems.csv` has every number that is not on the page and why, and `moved.csv` has every amount that stood in another row.
 - Fourteen budgets of 2024 and 2025 are missing or outdated in the Excel files. They come from the [website of the ministry](https://djpk.kemenkeu.go.id/portal/data/apbd), read on 26 December 2026.
 - `taxes.csv` and `shares.csv` are for the section about tax (Figures 13 to 16), and are only about 2024.
+- `more.R` makes the detail for Figures 18 to 23: kinds of local taxes and fees, education and health by type of spending, cash and debts, and spending from January to June. Run it after `clean.R`. Its files start with `more`, and the page loads `more.json` after `rows.json`.
+- `more-problems.csv` has every budget that `more.R` leaves out and why. `more-doubled.csv` has the balance sheets in which the ministry's file has all amounts two or four times too high.
+- `captions.csv` has the text of every number: `about` says what it is, `note` gives the background, and `source` the article of the law. To change a text, edit this file, and run `clean.R` and `more.R` again.
+- To add a number to the page, add a row to `numbers` in `more.R` and its text to `captions.csv`. It then stands in the menu, and all figures can show it.
 
 ### Language Filter
 

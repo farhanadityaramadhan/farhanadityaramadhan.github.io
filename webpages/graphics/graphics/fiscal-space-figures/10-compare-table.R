@@ -3,7 +3,7 @@
 my_place   <- "ID"        # Indonesia
 my_other   <- "ID-31"     # DKI Jakarta
 my_year    <- 2025
-my_measure <- "own"       # Own revenue (PAD)
+my_measure <- "own"       # Own-source revenue (PAD)
 my_prices  <- "nominal"   # "nominal": as in the data, or "real": in prices of 2025
 
 keys <- unique(c(

@@ -7,7 +7,7 @@ revenue <- budgets |>
   filter(id == my_place, year == my_year) |>
   transmute(
     `Local taxes`       = 100 * taxes / income,
-    `Other own revenue` = 100 * (own - taxes) / income,
+    `Other own-source revenue` = 100 * (own - taxes) / income,
     `Central transfers` = 100 * central / income,
     `Grants and other governments` = 100 * (regions + others) / income
   ) |>

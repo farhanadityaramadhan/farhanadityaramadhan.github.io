@@ -1,7 +1,7 @@
 # Figure 11: two places over the years
 my_place   <- "ID"        # Indonesia
 my_other   <- "ID-31"     # DKI Jakarta
-my_measure <- "own"       # Own revenue (PAD)
+my_measure <- "own"       # Own-source revenue (PAD)
 my_mode    <- "each"      # each (every year), total (added up since 2008), or growth
 my_prices  <- "nominal"   # "nominal": as in the data, or "real": in prices of 2025
 

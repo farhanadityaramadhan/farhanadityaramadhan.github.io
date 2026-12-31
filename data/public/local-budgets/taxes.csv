@@ -6,10 +6,10 @@ year,part,name,trillion,what
 2024,tax,Excise (cukai),226.37,Cukai
 2024,tax,Import and export duties,73.86,Bea masuk and bea keluar
 2024,tax,Land tax and other taxes,41.230000000000004,"PBB of plantations, forestry, mining, oil, and gas; stamp duty; interest and fines"
-2024,transfer,General allocation (DAU),429.21,Dana Alokasi Umum
-2024,transfer,Special allocation (DAK),183.54,"Dana Alokasi Khusus, with grants to regions"
-2024,transfer,Revenue sharing (DBH),153.17,Dana Bagi Hasil
-2024,transfer,Village funds,70.93,Dana Desa
+2024,transfer,General Allocation Fund (DAU),429.21,Dana Alokasi Umum
+2024,transfer,Special Allocation Fund (DAK),183.54,"Dana Alokasi Khusus, with grants to regions"
+2024,transfer,Revenue Sharing Fund (DBH),153.17,Dana Bagi Hasil
+2024,transfer,Village Fund (Dana Desa),70.93,Dana Desa
 2024,transfer,"Special autonomy, other",26.689999999999998,"Dana Otonomi Khusus, Yogyakarta, and incentives"
 2024,paid,natural resources,91.02,DBH Sumber Daya Alam
 2024,paid,taxes,59.33,DBH Pajak

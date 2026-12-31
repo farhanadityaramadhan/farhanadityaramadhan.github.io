@@ -1,6 +1,6 @@
 # Figure 5: one small map for every year. This one takes longer to draw than the others.
 my_place <- "ID"          # Indonesia
-my_view  <- "own"         # Own revenue (PAD)
+my_view  <- "own"         # Own-source revenue (PAD)
 my_level <- "kabupaten"   # "island", "province", "government", or "kabupaten"
 my_prices <- "nominal"    # "nominal": as in the data, or "real": in prices of 2025
 my_unit  <- "percent"     # "percent" of revenue or spending, or "rupiah"

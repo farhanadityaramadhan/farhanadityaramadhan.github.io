@@ -2,7 +2,8 @@
 # page uses. Run from the project folder: source("data/public/local-budgets/clean.R")
 #
 # The raw files are not on GitHub. Save them in data/private/local-budgets as apbd_2008.xls to
-# apbd_2025.xlsx, purpose/purpose_2010.xlsx to purpose_2024.xlsx, consumer-prices.xlsx,
+# apbd_2025.xlsx, purpose/purpose_2010.xlsx to purpose_2024.xlsx, the newer file of 2015 in djpk/fungsi
+# (see below), consumer-prices.xlsx,
 # inflation.xlsx, and the tables of the ministry's website as website/2024-ID-3319.xml and so on.
 
 library(tidyverse)
@@ -316,63 +317,64 @@ stopifnot(
   gaps$year[!gaps$financing_fits] == 2010, sum(!gaps$financing_fits) == 5
 )
 
-# --- Numbers in the raw files that cannot be right ---
+# --- Numbers in the raw files that do not match other data ---
 
 # Found in four ways. I compared every large line with the years before and after it. I checked
 # whether the money left at the end of a year is what the next year starts with. I compared DAU
 # with the regulation of the president that sets it for every place. And I compared the totals of
 # 2012 to 2014 with the books of BPS about local finances, and some with the regional regulation
 # on the accounts. These numbers stay empty on the page. Low numbers in the first year of a new
-# kabupaten are normal, and stay. `what` says which part is wrong: "left" is only the money left
+# kabupaten are normal, and stay. `what` says which part it is: "left" is only the money left
 # over, "loans" only the loans received, and "central" only how the money from the central
 # government is divided into DBH, DAU, DAK, and other funds.
 problems <- tribble(
   ~year, ~place, ~what, ~why,
-  2008, "Kab. Probolinggo", "all", "the same numbers as Kota Probolinggo",
-  2009, "Kab. Aceh Singkil", "spending", "a large line is missing",
-  2009, "Kab. Aceh Tengah", "spending", "salaries stand in another row",
-  2009, "Kab. Mamuju Utara", "spending", "salaries stand in another row",
-  2009, "Kab. Nduga", "spending", "no spending in the file",
-  2010, "Kab. Mesuji", "all", "two large lines cannot be right",
-  2010, "Kab. Tapanuli Tengah", "spending", "a large line is missing",
-  2011, "Kab. Aceh Singkil", "spending", "a large line is missing",
+  2008, "Kab. Probolinggo", "all", "the numbers are the same as those of Kota Probolinggo",
+  2009, "Kab. Aceh Singkil", "spending", "capital spending is missing",
+  2009, "Kab. Aceh Tengah", "spending", "salaries are in another row",
+  2009, "Kab. Mamuju Utara", "spending", "salaries are in another row",
+  2009, "Kab. Nduga", "spending", "there is no spending",
+  2010, "Kab. Mesuji", "all", "DAU, salaries, and goods and services are empty",
+  2010, "Kab. Tapanuli Tengah", "spending", "capital spending is missing",
+  2011, "Kab. Aceh Singkil", "spending", "capital spending is missing",
   2011, "Kab. Mamberamo Tengah", "spending", "some rows are empty",
-  2011, "Kab. Sijunjung", "spending", "a large line is missing",
+  2011, "Kab. Sijunjung", "spending", "capital spending is missing",
   2011, "Kab. Situbondo", "spending", "goods and services are 0",
-  2011, "Kota Bitung", "spending", "more than twice its revenue",
-  2011, "Kota Gunung Sitoli", "income", "DAU is 1,000 times too low",
-  2011, "Kota Kupang", "all", "far below the years around it",
-  2011, "Kota Padang Sidempuan", "spending", "a large line is missing",
-  2012, "Kab. Sekadau", "spending", "no spending in the file",
-  2013, "Kab. Buru", "spending", "a large line is missing",
-  2014, "Kab. Padang Pariaman", "all", "the same numbers as Kab. Pasaman",
-  2014, "Kab. Sikka", "spending", "a large line is missing",
-  2014, "Kota Bima", "income", "one line is about 30 times too high",
-  2014, "Kota Tangerang Selatan", "all", "grants received and capital spending are far too high",
-  2015, "Kab. Karawang", "spending", "a large line is missing",
-  2015, "Kab. Ogan Komering Ulu", "spending", "a large line is missing",
-  2016, "Kab. Manggarai Barat", "spending", "goods and services are written as grants",
-  2023, "Kab. Aceh Utara", "spending", "goods and services are far too high",
-  2023, "Kab. Bangka", "spending", "goods and services are far too high",
-  2023, "Kab. Bengkalis", "spending", "goods and services are far too high",
-  2023, "Kab. Parigi Moutong", "spending", "goods and services are far too high",
-  2023, "Kab. Paser", "spending", "goods and services are far too high",
-  2023, "Kab. Rote Ndao", "spending", "goods and services are far too high",
-  2023, "Kab. Tojo Una Una", "spending", "goods and services are far too high",
-  2025, "Kab. Minahasa Utara", "all", "one row of revenue is about 5 times too high, and a large part of the spending is missing",
+  2011, "Kota Bitung", "spending", "spending is more than twice its revenue",
+  2011, "Kota Gunung Sitoli", "income", "DAU is Rp 0.25 billion, after Rp 101 billion in 2010",
+  2011, "Kota Kupang", "all", "most amounts are far below those of the years around it",
+  2011, "Kota Padang Sidempuan", "spending", "capital spending is missing",
+  2012, "Kab. Sekadau", "spending", "there is no spending",
+  2013, "Kab. Buru", "spending", "goods and services are missing",
+  2014, "Kab. Padang Pariaman", "all", "the numbers are the same as those of Pasaman",
+  2014, "Kab. Sikka", "spending", "only salaries are filled in",
+  2014, "Kota Bima", "income", "other own-source revenue is Rp 721 billion, after Rp 4 billion in 2013",
+  2014, "Kota Tangerang Selatan", "all", "grants received are Rp 4,043 billion, after Rp 48 billion in 2013, and capital spending is almost 8 times as high",
+  2015, "Kab. Karawang", "spending", "goods and services are missing",
+  2015, "Kab. Ogan Komering Ulu", "spending", "salaries fall from Rp 464 billion in 2014 to Rp 1 billion",
+  2016, "Kab. Manggarai Barat", "spending", "goods and services are in the row for grants",
+  2023, "Kab. Aceh Utara", "spending", "goods and services are more than 6 times as high as in 2022 and 2024",
+  2023, "Kab. Kepulauan Sangihe", "spending", "goods and services are about Rp 90 billion higher than in a later table of the ministry, and the year does not add up",
+  2023, "Kab. Bangka", "spending", "goods and services are more than 6 times as high as in 2022 and 2024",
+  2023, "Kab. Bengkalis", "spending", "goods and services are more than 6 times as high as in 2022 and 2024",
+  2023, "Kab. Parigi Moutong", "spending", "goods and services are more than 6 times as high as in 2022 and 2024",
+  2023, "Kab. Paser", "spending", "goods and services are more than 6 times as high as in 2022 and 2024",
+  2023, "Kab. Rote Ndao", "spending", "goods and services are more than 6 times as high as in 2022 and 2024",
+  2023, "Kab. Tojo Una Una", "spending", "goods and services are more than 6 times as high as in 2022 and 2024",
+  2025, "Kab. Minahasa Utara", "all", "personnel falls from Rp 396 billion in 2024 to Rp 182 billion, while local taxes rise from Rp 79 billion to Rp 633 billion",
   2025, "Kota Samarinda", "all", "revenue and spending are twice as high as in the city's own report (RLPPD 2025)",
-  2011, "Prov. Kalimantan Tengah", "all", "the same numbers as in 2010",
-  2012, "Kab. Indragiri Hulu", "all", "almost all numbers are those of 2013",
-  2015, "Kab. Indragiri Hulu", "all", "the same numbers as Kab. Rokan Hulu",
-  2021, "Prov. Maluku", "all", "the same numbers as in 2020",
-  2021, "Kab. Konawe", "all", "the same numbers as in 2020",
-  2012, "Kab. Pegunungan Bintang", "spending", "a large line is missing",
-  2013, "Prov. Sumatera Barat", "spending", "a large line is missing",
-  2013, "Kab. Pulau Morotai", "spending", "far more than the money it had",
-  2014, "Kab. Kepulauan Aru", "spending", "a large line is missing",
-  2014, "Kab. Sidoarjo", "spending", "more than the money it had",
-  2015, "Kab. Way Kanan", "spending", "a large line is missing",
-  2015, "Kab. Penukal Abab Lematang Ilir", "spending", "a large line is missing",
+  2011, "Prov. Kalimantan Tengah", "all", "the numbers are the same as those of 2010",
+  2012, "Kab. Indragiri Hulu", "all", "almost all numbers are the same as those of 2013",
+  2015, "Kab. Indragiri Hulu", "all", "the numbers are the same as those of Rokan Hulu",
+  2021, "Prov. Maluku", "all", "the numbers are the same as those of 2020",
+  2021, "Kab. Konawe", "all", "the numbers are the same as those of 2020",
+  2012, "Kab. Pegunungan Bintang", "spending", "a large part of spending is missing",
+  2013, "Prov. Sumatera Barat", "spending", "a large part of spending is missing",
+  2013, "Kab. Pulau Morotai", "spending", "spending is far more than the money it had",
+  2014, "Kab. Kepulauan Aru", "spending", "salaries fall from Rp 227 billion in 2013 to Rp 34 billion",
+  2014, "Kab. Sidoarjo", "spending", "spending is more than the money it had",
+  2015, "Kab. Way Kanan", "spending", "a large part of spending is missing",
+  2015, "Kab. Penukal Abab Lematang Ilir", "spending", "a large part of spending is missing",
   2015, "Kab. Serdang Bedagai", "spending", "the money for villages is missing",
   2015, "Kab. Lebong", "spending", "the money for villages is missing",
   2015, "Kab. Bangka Selatan", "spending", "the money for villages is missing",
@@ -383,103 +385,103 @@ problems <- tribble(
   2021, "Kab. Muna Barat", "spending", "the money for villages is missing",
   2023, "Kab. Ogan Komering Ulu", "spending", "the money for villages is missing",
   2024, "Kab. Muna", "spending", "the money for villages is missing",
-  2012, "Prov. Sulawesi Barat", "spending", "grants are written as interest",
-  2013, "Prov. Lampung", "spending", "grants are written as interest",
-  2014, "Prov. Bengkulu", "spending", "grants are written as interest",
-  2012, "Kota Bitung", "left", "about 100 times too high",
-  2018, "Kab. Lima Puluh Kota", "left", "a minus sign that does not belong there",
-  2018, "Kab. Puncak", "left", "a minus sign that does not belong there",
-  2018, "Kab. Intan Jaya", "left", "a minus sign that does not belong there",
-  2018, "Kab. Yalimo", "left", "a minus sign that does not belong there",
-  2024, "Kab. Halmahera Selatan", "left", "a minus sign that does not belong there",
+  2012, "Prov. Sulawesi Barat", "spending", "grants are in the row for interest",
+  2013, "Prov. Lampung", "spending", "grants are in the row for interest",
+  2014, "Prov. Bengkulu", "spending", "grants are in the row for interest",
+  2012, "Kota Bitung", "left", "the surplus is Rp 1,810 billion, after Rp 15 billion in 2011 and before Rp 32 billion in 2013",
+  2018, "Kab. Lima Puluh Kota", "left", "the surplus has a minus sign",
+  2018, "Kab. Puncak", "left", "the surplus has a minus sign",
+  2018, "Kab. Intan Jaya", "left", "the surplus has a minus sign",
+  2018, "Kab. Yalimo", "left", "the surplus has a minus sign",
+  2024, "Kab. Halmahera Selatan", "left", "the surplus has a minus sign",
   # DAU is not the amount in the regulation of the president
-  2013, "Kota Sawahlunto", "income", "DAU is Rp 100 billion too high",
+  2013, "Kota Sawahlunto", "income", "DAU is Rp 100 billion higher than in the regulation of the president",
   2013, "Kab. Ogan Komering Ulu Timur", "all", "DAU is that of 2014, and BPS has other totals",
   # The regional regulation on the accounts, or BPS, has another total, which fits the next year
-  2013, "Prov. Gorontalo", "all", "the plan, and not what was received and spent",
-  2013, "Prov. Bengkulu", "spending", "about Rp 143 billion lower than in its accounts",
-  2013, "Prov. Jambi", "spending", "about Rp 258 billion higher than in the book of BPS",
-  2012, "Prov. Kepulauan Bangka Belitung", "income", "about Rp 99 billion higher than in the book of BPS",
-  2014, "Prov. Papua Barat", "spending", "about Rp 83 billion lower than in the book of BPS",
-  2012, "Kab. Tulang Bawang", "spending", "about Rp 181 billion higher than in the book of BPS",
-  2012, "Kab. Aceh Utara", "spending", "about Rp 40 billion higher than in the book of BPS",
-  2012, "Kab. Mamuju Utara", "income", "about Rp 11 billion lower than in the book of BPS",
-  2013, "Kab. Minahasa Utara", "income", "about Rp 52 billion higher than in the book of BPS",
-  2013, "Kab. Empat Lawang", "income", "about Rp 53 billion lower than in the book of BPS",
-  2013, "Kota Batu", "income", "about Rp 34 billion lower than in the book of BPS",
-  2013, "Kab. Hulu Sungai Selatan", "income", "about Rp 46 billion lower than in the book of BPS",
-  2013, "Kab. Toraja Utara", "income", "about Rp 16 billion lower than in the book of BPS",
-  2013, "Kab. Seruyan", "income", "about Rp 19 billion lower than in the book of BPS",
-  2014, "Kab. Malaka", "income", "about Rp 8 billion higher than in the book of BPS",
+  2013, "Prov. Gorontalo", "all", "the numbers are those of the plan, and not the realised ones",
+  2013, "Prov. Bengkulu", "spending", "spending is about Rp 143 billion lower than in its accounts",
+  2013, "Prov. Jambi", "spending", "spending is about Rp 258 billion higher than in the book of BPS",
+  2012, "Prov. Kepulauan Bangka Belitung", "income", "revenue is about Rp 99 billion higher than in the book of BPS",
+  2014, "Prov. Papua Barat", "spending", "spending is about Rp 83 billion lower than in the book of BPS",
+  2012, "Kab. Tulang Bawang", "spending", "spending is about Rp 181 billion higher than in the book of BPS",
+  2012, "Kab. Aceh Utara", "spending", "spending is about Rp 40 billion higher than in the book of BPS",
+  2012, "Kab. Mamuju Utara", "income", "revenue is about Rp 11 billion lower than in the book of BPS",
+  2013, "Kab. Minahasa Utara", "income", "revenue is about Rp 52 billion higher than in the book of BPS",
+  2013, "Kab. Empat Lawang", "income", "revenue is about Rp 53 billion lower than in the book of BPS",
+  2013, "Kota Batu", "income", "revenue is about Rp 34 billion lower than in the book of BPS",
+  2013, "Kab. Hulu Sungai Selatan", "income", "revenue is about Rp 46 billion lower than in the book of BPS",
+  2013, "Kab. Toraja Utara", "income", "revenue is about Rp 16 billion lower than in the book of BPS",
+  2013, "Kab. Seruyan", "income", "revenue is about Rp 19 billion lower than in the book of BPS",
+  2014, "Kab. Malaka", "income", "revenue is about Rp 8 billion higher than in the book of BPS",
   # One row is almost empty, and the next year does not fit by about the amount that is missing
-  2010, "Kab. Pesisir Selatan", "income", "DAK is almost 0",
-  2011, "Kab. Halmahera Timur", "income", "DAK is 0",
-  2012, "Kab. Purworejo", "income", "special autonomy and adjustment funds are almost 0",
-  2012, "Kab. Kendal", "income", "other revenue is 0",
-  2012, "Kab. Karimun", "income", "other revenue is 0",
-  2013, "Kab. Berau", "income", "other revenue is almost 0",
-  2014, "Kota Serang", "income", "local taxes are about 10 times too low",
-  2014, "Kab. Labuhanbatu", "income", "financial aid received is 0",
-  2015, "Kota Palopo", "income", "revenue shares received are 0",
-  2018, "Kab. Dharmasraya", "income", "revenue shares received are 0",
-  2015, "Kab. Badung", "spending", "financial aid given is 0",
-  2015, "Kab. Lampung Selatan", "spending", "financial aid given is 0",
+  2010, "Kab. Pesisir Selatan", "income", "DAK falls from Rp 59 billion in 2009 to almost 0",
+  2011, "Kab. Halmahera Timur", "income", "DAK falls from Rp 31 billion in 2010 to 0",
+  2012, "Kab. Purworejo", "income", "special autonomy and adjustment funds fall from Rp 174 billion in 2011 to almost 0",
+  2012, "Kab. Kendal", "income", "other revenue falls from Rp 116 billion in 2011 to 0",
+  2012, "Kab. Karimun", "income", "other revenue falls from Rp 69 billion in 2011 to 0",
+  2013, "Kab. Berau", "income", "other revenue falls from Rp 154 billion in 2012 to almost 0",
+  2014, "Kota Serang", "income", "local taxes are Rp 7 billion, after Rp 45 billion in 2013",
+  2014, "Kab. Labuhanbatu", "income", "financial assistance received falls from Rp 61 billion in 2013 to 0",
+  2015, "Kota Palopo", "income", "revenue shares received fall from Rp 31 billion in 2014 to 0",
+  2018, "Kab. Dharmasraya", "income", "revenue shares received fall from Rp 38 billion in 2017 to 0",
+  2015, "Kab. Badung", "spending", "financial assistance given falls from Rp 269 billion in 2014 to 0",
+  2015, "Kab. Lampung Selatan", "spending", "financial assistance given falls from Rp 26 billion in 2014 to 0",
   2017, "Prov. Papua Barat", "spending", "about half of capital spending is missing",
   # The start of the year fits neither the end of the year before nor the end of this year
   2008, "Kab. Kotabaru", "left", "with this shortfall the year ends at exactly 0",
-  2009, "Kab. Dompu", "left", "it does not fit the years around it",
-  2009, "Kota Prabumulih", "left", "it does not fit the years around it",
-  2010, "Kab. Dogiyai", "left", "it does not fit the years around it",
-  2010, "Kab. Minahasa Tenggara", "left", "it does not fit the years around it",
-  2011, "Kab. Bekasi", "left", "it does not fit the years around it",
-  2011, "Kota Sabang", "left", "it does not fit the years around it",
-  2011, "Kab. Sukamara", "left", "it does not fit the years around it",
-  2011, "Kab. Ngada", "left", "it does not fit the years around it",
-  2012, "Kota Binjai", "left", "it does not fit the years around it",
-  2012, "Kota Sorong", "left", "it does not fit the years around it",
-  2013, "Kab. Bolaang Mongondow Utara", "left", "it does not fit the years around it",
-  2014, "Prov. Bali", "left", "it does not fit the years around it",
-  2014, "Kab. Bangli", "left", "it does not fit the years around it",
-  2015, "Kab. Maybrat", "left", "it does not fit the years around it",
-  2017, "Kota Makassar", "left", "it does not fit the years around it",
-  2018, "Kab. Lombok Timur", "left", "it does not fit the years around it",
-  2021, "Kab. Tapanuli Tengah", "left", "it does not fit the years around it",
-  2021, "Kota Tual", "left", "it does not fit the years around it",
-  2024, "Kab. Musi Banyuasin", "left", "it does not fit the years around it",
+  2009, "Kab. Dompu", "left", "the surplus does not fit the years around it",
+  2009, "Kota Prabumulih", "left", "the surplus does not fit the years around it",
+  2010, "Kab. Dogiyai", "left", "the surplus does not fit the years around it",
+  2010, "Kab. Minahasa Tenggara", "left", "the surplus does not fit the years around it",
+  2011, "Kab. Bekasi", "left", "the surplus does not fit the years around it",
+  2011, "Kota Sabang", "left", "the surplus does not fit the years around it",
+  2011, "Kab. Sukamara", "left", "the surplus does not fit the years around it",
+  2011, "Kab. Ngada", "left", "the surplus does not fit the years around it",
+  2012, "Kota Binjai", "left", "the surplus does not fit the years around it",
+  2012, "Kota Sorong", "left", "the surplus does not fit the years around it",
+  2013, "Kab. Bolaang Mongondow Utara", "left", "the surplus does not fit the years around it",
+  2014, "Prov. Bali", "left", "the surplus does not fit the years around it",
+  2014, "Kab. Bangli", "left", "the surplus does not fit the years around it",
+  2015, "Kab. Maybrat", "left", "the surplus does not fit the years around it",
+  2017, "Kota Makassar", "left", "the surplus does not fit the years around it",
+  2018, "Kab. Lombok Timur", "left", "the surplus does not fit the years around it",
+  2021, "Kab. Tapanuli Tengah", "left", "the surplus does not fit the years around it",
+  2021, "Kota Tual", "left", "the surplus does not fit the years around it",
+  2024, "Kab. Musi Banyuasin", "left", "the surplus does not fit the years around it",
   2023, "Kab. Manokwari Selatan", "loans", "without this loan the next year fits exactly",
   # "central": the money from the central government is right as a whole, but not its kinds
-  2008, "Kab. Gunung Mas", "income", "the central transfers are written as money from other local governments",
-  2008, "Kota Banda Aceh", "central", "DAU is written as DAK",
-  2008, "Kab. Tasikmalaya", "central", "DAU is written as DBH",
-  2008, "Kab. Banyuwangi", "central", "DAU is written as DBH",
-  2008, "Kab. Sampang", "central", "everything is written as an adjustment fund",
+  2008, "Kab. Gunung Mas", "income", "the central transfers are in the row for money from other local governments",
+  2008, "Kota Banda Aceh", "central", "DAU is in the row for DAK",
+  2008, "Kab. Tasikmalaya", "central", "DAU is in the row for DBH",
+  2008, "Kab. Banyuwangi", "central", "DAU is in the row for DBH",
+  2008, "Kab. Sampang", "central", "everything is in the row for adjustment funds",
   2009, "Kab. Aceh Besar", "central", "DBH and DAK are 0",
-  2009, "Prov. Jawa Timur", "central", "DBH is written as DAU",
-  2009, "Prov. Bali", "central", "DAU is written as DBH",
-  2009, "Kab. Kubu Raya", "central", "DAU is written as DBH",
+  2009, "Prov. Jawa Timur", "central", "DBH is in the row for DAU",
+  2009, "Prov. Bali", "central", "DAU is in the row for DBH",
+  2009, "Kab. Kubu Raya", "central", "DAU is in the row for DBH",
   2010, "Kab. Jepara", "central", "DBH and DAK are 0",
   2010, "Kab. Sampang", "central", "DBH and DAK are 0",
-  2011, "Kab. Aceh Tengah", "central", "DAU is written as DBH",
-  2013, "Kab. Gunung Kidul", "income", "DBH is about Rp 222 billion too high",
-  2013, "Kab. Asmat", "central", "most of DAU is written as DBH",
-  2014, "Kab. Pasuruan", "central", "most of DAU is written as DBH",
+  2011, "Kab. Aceh Tengah", "central", "DAU is in the row for DBH",
+  2013, "Kab. Gunung Kidul", "income", "DBH is Rp 261 billion, after Rp 41 billion in 2012",
+  2013, "Kab. Asmat", "central", "most of DAU is in the row for DBH",
+  2014, "Kab. Pasuruan", "central", "most of DAU is in the row for DBH",
   2016, "Kab. Aceh Utara", "central", "DBH is 0",
   2016, "Prov. Jambi", "central", "DBH is 0",
-  2016, "Kab. Lampung Timur", "central", "DAU and DAK are written as DBH",
+  2016, "Kab. Lampung Timur", "central", "DAU and DAK are in the row for DBH",
   2016, "Kab. Sukoharjo", "central", "DBH is 0",
-  2018, "Kab. Rokan Hilir", "income", "all money from other governments is written as DAU",
-  2020, "Kab. Bandung Barat", "central", "DAU is written as DBH",
-  2020, "Kab. Banyuwangi", "central", "DAU and DAK are written as DBH",
-  2008, "Kab. Berau", "central", "DAU is written as DBH",
+  2018, "Kab. Rokan Hilir", "income", "all money from other governments is in the row for DAU",
+  2020, "Kab. Bandung Barat", "central", "DAU is in the row for DBH",
+  2020, "Kab. Banyuwangi", "central", "DAU and DAK are in the row for DBH",
+  2008, "Kab. Berau", "central", "DAU is in the row for DBH",
   2009, "Kab. Aceh Tengah", "central", "DBH and DAK are 0",
   2009, "Kota Banda Aceh", "central", "DBH and DAK are 0",
-  2009, "Kota Batam", "central", "a part of DBH is written as an adjustment fund",
+  2009, "Kota Batam", "central", "a part of DBH is in the row for adjustment funds",
   2010, "Kab. Aceh Tengah", "central", "DBH and DAK are 0",
-  2012, "Prov. Aceh", "central", "a part is written as money from other local governments",
-  2015, "Kab. Kutai Kartanegara", "central", "DAU and DAK are written as DBH",
+  2012, "Prov. Aceh", "central", "a part is in the row for money from other local governments",
+  2015, "Kab. Kutai Kartanegara", "central", "DAU and DAK are in the row for DBH",
   2016, "Kota Bukittinggi", "central", "DBH and DAK are 0",
-  2018, "Prov. Bengkulu", "central", "a part of DAK is written as an adjustment fund",
-  2018, "Kab. Cirebon", "central", "a part of DAK is written as an adjustment fund"
+  2018, "Prov. Bengkulu", "central", "a part of DAK is in the row for adjustment funds",
+  2018, "Kab. Cirebon", "central", "a part of DAK is in the row for adjustment funds"
 ) |>
   mutate(id = code_of(place))
 stopifnot(
@@ -559,11 +561,8 @@ purposes <- c(
   "pariwisata" = "tourism", "pendidikan" = "education", "perlindungan sosial" = "social_care",
   "lainnya" = "other"
 )
-read_purposes <- function(year) {
-  table  <- read_sheet(
-    paste0(raw, "purpose/purpose_", year, ".xlsx"),
-    if (year == 2021) "pv_proposionalitas" else 1
-  )
+read_purposes <- function(year, file = paste0("purpose/purpose_", year, ".xlsx")) {
+  table  <- read_sheet(paste0(raw, file), if (year == 2021) "pv_proposionalitas" else 1)
   header <- detect_index(1:8, \(i) any(str_detect(str_to_lower(words(table[i, ])), "pelayanan umum"), na.rm = TRUE))
   names  <- which(map_lgl(table, \(x) sum(is_place(words(x))) > 100))[1]
   rows   <- which(is_place(words(table[[names]])))
@@ -622,6 +621,21 @@ cannot_tell <- code_of(c(
   "Prov. Kepulauan Riau"
 ))
 stopifnot(!anyNA(cannot_tell), length(cannot_tell) == 17)
+
+# For 2015 the ministry has a newer file (3 January 2023), without estimates but with only 390
+# governments. Where its purposes add up to the spending of a place, within one percent, I use it. For
+# the others I use the file of July 2021, in which some amounts are estimates of the ministry. Batang
+# keeps the older file too: in the newer one only 5 percent is for general public services, and in 2014
+# and 2016 it is 30 and 35 percent.
+newer_2015 <- read_purposes(2015, "djpk/fungsi/apbd_realisasi_fungsi_2015_update-2023-01-03.xlsx")
+is_better  <- newer_2015 |>
+  summarise(sum = sum(value), .by = c(year, id)) |>
+  inner_join(transmute(budgets, year, id, spending = add_up(budgets, spending)), by = c("year", "id")) |>
+  filter(spending > 0, abs(sum / spending - 1) < 0.01, id != code_of("Kab. Batang"))
+stopifnot(!anyNA(newer_2015$id), nrow(is_better) == 169)
+by_purpose <- by_purpose |>
+  anti_join(is_better, by = c("year", "id")) |>
+  bind_rows(semi_join(newer_2015, is_better, by = c("year", "id")))
 
 purposes_clean <- by_purpose |>
   semi_join(purpose_fits, by = c("year", "id")) |>
@@ -911,7 +925,7 @@ numbers <- tribble(
   ~key, ~part, ~group, ~of, ~name, ~official,
   # Groups of rows
   "income", "sum", NA, NA, "All revenue", "Pendapatan Daerah",
-  "own", "sum", NA, "income", "Own revenue (PAD)", "Pendapatan Asli Daerah (PAD)",
+  "own", "sum", NA, "income", "Own-source revenue (PAD)", "Pendapatan Asli Daerah (PAD)",
   "central", "sum", NA, "income", "Central transfers", "Transfer Pemerintah Pusat",
   "regions", "sum", NA, "income", "From other local governments", "Transfer Antar Daerah",
   "others", "sum", NA, "income", "Grants and other revenue", "Lain-lain Pendapatan Daerah yang Sah",
@@ -920,26 +934,26 @@ numbers <- tribble(
   "help", "sum", NA, "spending", "Grants, social aid, subsidies", "Belanja Hibah, Bantuan Sosial, dan Subsidi",
   "rest", "sum", NA, "spending", "Interest, unforeseen, other", "Belanja Bunga, Tidak Terduga, dan Lainnya",
   # Every row of the budget
-  "taxes", "income", "Own revenue (PAD)", "income", "Local taxes", "Pajak Daerah",
-  "fees", "income", "Own revenue (PAD)", "income", "Fees and charges", "Retribusi Daerah",
-  "companies", "income", "Own revenue (PAD)", "income", "Dividends from companies", "Hasil Pengelolaan Kekayaan Daerah yang Dipisahkan",
-  "other_own", "income", "Own revenue (PAD)", "income", "Other own revenue", "Lain-lain PAD yang Sah",
+  "taxes", "income", "Own-source revenue (PAD)", "income", "Local taxes", "Pajak Daerah",
+  "fees", "income", "Own-source revenue (PAD)", "income", "Fees and charges", "Retribusi Daerah",
+  "companies", "income", "Own-source revenue (PAD)", "income", "Dividends from companies", "Hasil Pengelolaan Kekayaan Daerah yang Dipisahkan",
+  "other_own", "income", "Own-source revenue (PAD)", "income", "Other own-source revenue", "Lain-lain PAD yang Sah",
   "centre", "income", "Central transfers", "income", "Central transfers, total", "Pendapatan Transfer Pemerintah Pusat",
-  "shared_revenue", "income", "Central transfers", "income", "Revenue sharing (DBH)", "Dana Bagi Hasil (DBH)",
+  "shared_revenue", "income", "Central transfers", "income", "Revenue Sharing Fund (DBH)", "Dana Bagi Hasil (DBH)",
   "shared_taxes", "income", "Central transfers", "income", "DBH from taxes", "Dana Bagi Hasil Pajak",
   "shared_resources", "income", "Central transfers", "income", "DBH from natural resources", "Dana Bagi Hasil Sumber Daya Alam",
-  "general_grant", "income", "Central transfers", "income", "General allocation (DAU)", "Dana Alokasi Umum (DAU)",
-  "special_grant", "income", "Central transfers", "income", "Special allocation (DAK)", "Dana Alokasi Khusus (DAK)",
+  "general_grant", "income", "Central transfers", "income", "General Allocation Fund (DAU)", "Dana Alokasi Umum (DAU)",
+  "special_grant", "income", "Central transfers", "income", "Special Allocation Fund (DAK)", "Dana Alokasi Khusus (DAK)",
   "autonomy", "income", "Central transfers", "income", "Special autonomy, adjustment", "Dana Penyesuaian dan Otonomi Khusus",
   "from_regions", "income", "From other local governments", "income", "Local transfers, total", "Pendapatan Transfer Antar Daerah",
   "region_share", "income", "From other local governments", "income", "Revenue shares received", "Bagi Hasil dari Provinsi atau Pemda Lain",
-  "region_aid", "income", "From other local governments", "income", "Financial aid received", "Bantuan Keuangan dari Provinsi atau Pemda Lain",
+  "region_aid", "income", "From other local governments", "income", "Financial assistance received", "Bantuan Keuangan dari Provinsi atau Pemda Lain",
   "grants_received", "income", "Grants and other revenue", "income", "Grants received", "Pendapatan Hibah",
-  "emergency_aid", "income", "Grants and other revenue", "income", "Emergency fund from centre", "Dana Darurat",
+  "emergency_aid", "income", "Grants and other revenue", "income", "Emergency fund", "Dana Darurat",
   "other_income", "income", "Grants and other revenue", "income", "Other revenue", "Lain-lain Pendapatan Sesuai Ketentuan",
   "staff", "spending", "Operating spending", "spending", "Personnel", "Belanja Pegawai",
-  "staff_indirect", "spending", "Operating spending", "spending", "Salaries (indirect)", "Belanja Pegawai Tidak Langsung",
-  "staff_direct", "spending", "Operating spending", "spending", "Honoraria (direct)", "Belanja Pegawai Langsung",
+  "staff_indirect", "spending", "Operating spending", "spending", "Indirect personnel", "Belanja Pegawai Tidak Langsung",
+  "staff_direct", "spending", "Operating spending", "spending", "Direct personnel", "Belanja Pegawai Langsung",
   "goods", "spending", "Operating spending", "spending", "Goods and services", "Belanja Barang dan Jasa",
   "interest", "spending", "Operating spending", "spending", "Interest on debt", "Belanja Bunga",
   "subsidies", "spending", "Operating spending", "spending", "Subsidies", "Belanja Subsidi",
@@ -954,7 +968,7 @@ numbers <- tribble(
   "other_assets", "spending", "Capital spending", "spending", "Other assets", "Belanja Modal Aset Lainnya",
   "unexpected", "spending", "Unforeseen and transfers", "spending", "Unforeseen spending", "Belanja Tidak Terduga",
   "share_passed_on", "spending", "Unforeseen and transfers", "spending", "Revenue shares paid out", "Belanja Bagi Hasil",
-  "aid_passed_on", "spending", "Unforeseen and transfers", "spending", "Financial aid given", "Belanja Bantuan Keuangan",
+  "aid_passed_on", "spending", "Unforeseen and transfers", "spending", "Financial assistance given", "Belanja Bantuan Keuangan",
   "other_spending", "spending", "Unforeseen and transfers", "spending", "Other spending", "Belanja Lainnya",
   "left_before", "financing", "Financing receipts", "income", "Surplus carried over (SiLPA)", "Sisa Lebih Perhitungan Anggaran Tahun Sebelumnya (SiLPA)",
   "reserve_used", "financing", "Financing receipts", "income", "Reserve fund withdrawals", "Pencairan Dana Cadangan",
@@ -985,84 +999,11 @@ numbers <- tribble(
   "other", "purpose", "Function", "purposes", "No function given", "Lainnya"
 )
 
-# What each number means, after PP 12/2019 (articles 27 to 82), Permendagri 13/2006 for the rows
-# that ended in 2020, and UU 1/2022
-about <- tribble(
-  ~key, ~about,
-  "income", "All money that local governments received in the year and do not have to pay back. Loans, and the surplus carried over from the year before, are not in it.",
-  "own", "Money that local governments raise themselves: local taxes, fees, dividends from companies, and others such as bank interest and fines.",
-  "central", "Money that local governments received from the central government, such as DBH, DAU, DAK, and village funds. What ministries spend in the region themselves is not in it.",
-  "regions", "Money that a local government received from another local government. Mostly a province pays it to its kabupaten and kota: a part of its taxes, and financial aid.",
-  "others", "Money that local governments received in other ways. It is my sum of three rows: grants received, the emergency fund, and other revenue.",
-  "spending", "What local governments paid for their work in the year, such as pay, goods, and roads. Paying back loans, lending money, and investing in companies are not in it. They stand under financing.",
-  "passed", "Money that local governments paid to villages and to other local governments: a part of their taxes and fees, and financial aid. In 2008 and 2009 most files had no row for financial aid, so this page shows it from 2010.",
-  "help", "Money that local governments gave away. It is my sum of three rows. Grants go to governments, companies, and organisations, also to recognised groups of people. Subsidies go to companies. Social assistance goes to people, families, and groups. In 2008 and 2009 most of the financial aid to villages and other governments also stood here, so this page shows it from 2010.",
-  "rest", "Three small kinds of spending that I added up: interest on debt, unforeseen spending such as after disasters, and other spending.",
-  "taxes", "Taxes that people and companies pay to local governments. Provinces tax, for example, vehicles, vehicle fuel, and, since 2014, cigarettes. The central government collects the cigarette tax for them. Kabupaten and kota tax, for example, hotels, restaurants, electricity, property transfers (since 2011), and land and buildings in towns and villages (since 2014 at the latest). DKI Jakarta has both kinds.",
-  "fees", "Money that people and companies pay to local governments for a service or a permit. Since 2024 this includes services of local public service agencies (BLUD), such as public hospitals.",
-  "companies", "The part of the profit that companies pay to a local government, because it has invested in them. These can be local, state, or private companies.",
-  "other_own", "Own revenue that is not a tax, fee, or dividend, such as bank interest, sales of assets, and fines. Until 2023 also most income of local public service agencies (BLUD), such as many public hospitals. In 2017 also school money (BOS) in many kabupaten and kota.",
-  "centre", "All money that local governments received from the central government, in one number. The files have this row since 2021. Since then it is the same as Central transfers.",
-  "shared_revenue", "Money that local governments received from the central government. The central government collects certain revenues, such as income tax and money from oil, gas, and mining, and by law it passes a percentage on to them. This is not what a region paid to the central government.",
-  "shared_taxes", "The part of DBH that comes from taxes. The central government collects income tax of individuals, land tax, tax on property transfers, and tobacco excise, and passes a percentage on to local governments.",
-  "shared_resources", "The part of DBH that comes from natural resources. The central government receives money from forestry, minerals and coal, oil, gas, geothermal energy, and fisheries, and passes a percentage on to local governments.",
-  "general_grant", "Money that local governments received from the central government to make the financial differences between regions smaller. Until 2020, the last year of this row, a region got more when it had more salaries of civil servants to pay, and when its needs were larger than the revenue it could raise.",
-  "special_grant", "Money that local governments received from the central government for activities that the central government chooses, such as school buildings. Since 2016 also for teacher allowances and the running costs of schools.",
-  "autonomy", "Several kinds of money that local governments received from the central government, in one row. The files do not say how much each was. They are: special autonomy funds, only for Aceh and Papua; adjustment funds, from 2011 to 2015 mostly for teacher allowances and schools (BOS); and in most places village funds since 2015, and the funds for Yogyakarta. In Papua, the provinces passed a part on to kabupaten and kota, which also wrote it here. So for the island group a part counts twice.",
-  "from_regions", "All money that a local government received from other local governments, in one number. The files have this row since 2021. Since then it is the same as From other local governments.",
-  "region_share", "Money that a local government received from another one: a percentage of its taxes. Mostly a province pays kabupaten and kota a part of the taxes on vehicles and fuel.",
-  "region_aid", "Money that a local government received from another one: to even out their finances, for cooperation, or for a set purpose.",
-  "grants_received", "Money, goods, or services that local governments received from others and do not have to pay back. From 2018 to 2020, by the amounts, mostly school money (BOS) in kabupaten and kota.",
-  "emergency_aid", "Money that local governments received from the central government after a disaster, when they cannot pay for it themselves.",
-  "other_income", "Money that local governments received and that fits no other row. From 2016 to 2018 the village funds of some kabupaten, such as Brebes and Klaten, stand here. In 2021 the rule put school money (BOS) of kabupaten and kota here.",
-  "staff", "Pay and allowances that local governments give to civil servants (ASN), the head of the region and the deputy, and council members. The rule (PP 12/2019) names no other workers here. Until 2020 also extra pay for work on programs. A law of 2022 limits personnel to 30% of all spending, with five years to reach it. The law does not count the teacher allowances from central transfers (UU 1/2022, article 146). This row does count them. So a place with more than 30% here can still be within the limit.",
-  "staff_indirect", "Salaries and allowances that local governments pay their staff, whatever they work on. In the budget this is called indirect, because it does not belong to one program. The files have it until 2020. From 2011 to 2018 the files put most honoraria under salaries, so this page leaves those years out.",
-  "staff_direct", "Extra pay and wages that local governments give for work on one program or activity. In the budget this is called direct. The files have it until 2020. From 2011 to 2018 the files put most honoraria under salaries, so this page leaves those years out.",
-  "goods", "What local governments pay for goods and services that they use within 12 months, such as supplies, rent, maintenance, and travel. Also goods that they buy to give or sell to people.",
-  "interest", "Interest that local governments pay on the money they borrowed. Paying back the loan itself stands under financing.",
-  "subsidies", "Money that local governments pay to companies, so that a basic product or service stays affordable for people.",
-  "grants", "Money, goods, or services that local governments give for a set purpose to the central government, other local governments, companies, organisations, or recognised groups of people. Since 2021 also to political parties.",
-  "social", "Money or goods that local governments give to people, families, or groups. Since a rule of 2011 it is meant for people who would otherwise fall into serious hardship, for example because of a crisis or a natural disaster. In 2008 and 2009 most of the financial aid to villages and other governments also stood here, so this page shows it from 2010.",
-  "capital", "What local governments pay for things that they use themselves for more than 12 months: land, equipment, buildings, roads, irrigation, and networks.",
-  "land", "What local governments pay to buy land and make it ready for use.",
-  "machines", "What local governments pay for machines, motor vehicles, electronics, and office equipment.",
-  "buildings", "What local governments pay to buy or build offices, schools, hospitals, and other buildings, until they are ready for use.",
-  "roads", "What local governments pay for roads, bridges, irrigation, and networks such as those for water and electricity.",
-  "other_fixed_assets", "What local governments pay for lasting things that are not land, machines, buildings, or roads, such as books and art.",
-  "other_assets", "What local governments pay for other lasting things, such as those that are not used for the work of the government.",
-  "unexpected", "What local governments pay for emergencies such as disasters, for urgent needs that could not be planned, and to give back money when they had received too much in earlier years. Since 2020 also some social assistance. For all of Indonesia it was highest in 2020.",
-  "share_passed_on", "Money that a province pays to its kabupaten and kota: a percentage of its taxes. Or money that a kabupaten pays to its villages: a percentage of its taxes and fees.",
-  "aid_passed_on", "Money that local governments give to villages and other local governments. Since 2015 the village funds (Dana Desa) of the central government are also here. They stand in the budget of the kabupaten, also since 2020, when they began to go straight to the villages. From 2011 to 2020 also money for political parties. In 2008 and 2009 most files had no row for financial aid, so this page shows it from 2010.",
-  "other_spending", "A row that only stands in the file of 2020. The file does not say what the money was for.",
-  "left_before", "Money that was left at the end of the year before, so local governments could still use it in this year. It is everything that came in during that year, also loans and older surpluses, minus everything that was paid. Below 0 means that more was paid than came in. A part of it may only be used for a set purpose. The files do not say how much.",
-  "reserve_used", "Money that local governments took out of their own savings (the reserve fund). They save it over several years for projects that are too large for one year.",
-  "companies_sold", "Money that local governments received because they sold a company, or a part of one.",
-  "loans", "Money that local governments borrowed and received in the year. They have to pay it back later.",
-  "lending_returned", "Money that local governments had lent to others, and that was paid back to them.",
-  "other_in", "My sum of three rows: old bills that others paid to local governments, money that came back from small loan funds, and receipts that the files do not explain.",
-  "receivables", "Money that others still owed to local governments, and paid to them in this year.",
-  "revolving", "Money that came back to local governments from funds for small loans to community groups and small firms.",
-  "other_receipts", "Other money that came in under financing. The files do not say what it is.",
-  "reserve_filled", "Money that local governments put into their own savings (the reserve fund), for projects that are too large for one year.",
-  "invested", "Money that local governments invested in companies, such as those of the local government or the state.",
-  "debt_repaid", "Money that local governments paid back on what they had borrowed. The interest stands under spending.",
-  "lending", "Money that local governments lent to other governments, companies, cooperatives, or people. They get it back later.",
-  "other_out", "My sum of three rows: work that was not finished in the year before, money that was held for others, and payments that the files do not explain.",
-  "carried_work", "What local governments paid for activities that were not finished in the year before.",
-  "third_party", "Money that local governments had held for others, such as contributions taken from salaries, and now paid to them.",
-  "other_payments", "Other money that went out under financing. The files do not say what it is.",
-  "education", "What local governments spent on education: pay, goods, and buildings together. It also includes youth, sports, and libraries, and since 2021 culture. By law, at least 20% of spending is for education. The ministry checks this in its own way, so its share can be different from the one here. Do not compare 2024 with earlier years, because the file of 2024 counts education differently.",
-  "health", "What local governments spent on health: pay, goods, and buildings together. Do not compare 2024 with earlier years, because the file of 2024 counts health differently.",
-  "government", "What local governments spent on running the government: the council, the offices, and the finance department. Most of the money that they pass on to villages and other governments also stands here.",
-  "housing", "What local governments spent on housing and public facilities. Until 2020 all public works stood here. Since 2021 roads, irrigation, and government buildings stand under economic affairs. Do not compare 2020 and earlier years with 2021 and later years.",
-  "economy", "What local governments spent on the economy, such as farming, trade, and transport. Since 2021 also roads, irrigation, and government buildings, which stood under housing before. Do not compare 2020 and earlier years with 2021 and later years.",
-  "environment", "What local governments spent on protecting the environment: pay, goods, and buildings together.",
-  "social_care", "What local governments spent on social protection, such as social services and the protection of women and children: pay, goods, and buildings together. This is a task of the government. The row Social assistance is something else: money or goods that people receive.",
-  "safety", "What local governments spent on public order and security: pay, goods, and buildings together.",
-  "tourism", "What local governments spent on tourism: pay, goods, and buildings together. Until 2020 also on culture, which stands under education since 2021. Do not compare 2020 and earlier years with 2021 and later years.",
-  "other", "Spending that the file does not put under any of the nine functions. Only some files have this row."
-)
-numbers <- left_join(numbers, about, by = "key")
+# What each number means (`about`), and what is good to know about it (`note`). The meanings follow
+# PP 12/2019 (articles 27 to 82), Permendagri 13/2006 for the rows that ended in 2020, and UU 1/2022.
+captions <- read_csv(paste0(output, "captions.csv"), show_col_types = FALSE)
+stopifnot(all(numbers$key %in% captions$key))
+numbers <- left_join(numbers, captions, by = "key")
 
 # What each group is made of
 groups <- list(
@@ -1122,7 +1063,7 @@ numbers <- numbers |>
     years = map_chr(key, \(key) {
       data <- bind_rows(kabupaten_all, combined_all)
       if (key == "centre") data <- filter(data, year >= 2021) # before, only for the mixed-up ones
-      # In 2008 and 2009 most places used a format (SAP) without a row for financial aid. Most of
+      # In 2008 and 2009 most places used a format (SAP) without a row for financial assistance. Most of
       # it stands under social assistance there. The amounts stay in the files, because all
       # spending is right only with them, but the page shows these numbers from 2010.
       if (key %in% c("aid_passed_on", "social", "passed", "help")) data <- filter(data, year >= 2010)
@@ -1145,10 +1086,10 @@ taxes_2024 <- tribble(
   "tax", "Excise (cukai)", 226.37, "Cukai",
   "tax", "Import and export duties", 52.97 + 20.89, "Bea masuk and bea keluar",
   "tax", "Land tax and other taxes", 32.49 + 6.97 + 1.77, "PBB of plantations, forestry, mining, oil, and gas; stamp duty; interest and fines",
-  "transfer", "General allocation (DAU)", 429.21, "Dana Alokasi Umum",
-  "transfer", "Special allocation (DAK)", 50.89 + 130.44 + 2.21, "Dana Alokasi Khusus, with grants to regions",
-  "transfer", "Revenue sharing (DBH)", 153.17, "Dana Bagi Hasil",
-  "transfer", "Village funds", 70.93, "Dana Desa",
+  "transfer", "General Allocation Fund (DAU)", 429.21, "Dana Alokasi Umum",
+  "transfer", "Special Allocation Fund (DAK)", 50.89 + 130.44 + 2.21, "Dana Alokasi Khusus, with grants to regions",
+  "transfer", "Revenue Sharing Fund (DBH)", 153.17, "Dana Bagi Hasil",
+  "transfer", "Village Fund (Dana Desa)", 70.93, "Dana Desa",
   "transfer", "Special autonomy, other", 18.27 + 1.42 + 7.00, "Dana Otonomi Khusus, Yogyakarta, and incentives",
   # DBH paid in 2024 (B.2.2.2), and not yet paid: PMK 120/2025, the balance up to 2024. In other
   # cases 13.33 was paid too much.
@@ -1203,7 +1144,10 @@ split(select(rows, -id, -year), rows$id) |>
   map(\(place) {
     imap(as.list(place), \(x, key) {
       is_unknown <- is.na(x) & 2008:2025 %in% row_years[[key]] & !is.na(place$taxes)
-      if (all(x %in% c(0, NA)) && !any(is_unknown)) NULL else x / 1000
+      # The page takes financing as unknown when revenue is, but in some budgets only revenue was wrong
+      is_known_0 <- key %in% c(money_in, money_out, unlist(details[c("other_in", "other_out")])) &
+        x %in% 0 & is.na(place$taxes)
+      if (all(x %in% c(0, NA)) && !any(is_unknown | is_known_0)) NULL else x / 1000
     }) |>
       compact()
   }) |>

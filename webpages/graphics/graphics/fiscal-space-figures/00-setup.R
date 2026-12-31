@@ -18,7 +18,9 @@ read_clean <- function(name, folder = "local-budgets") {
 # kabupaten and kota, and money they pay each other counts once, as far as the files show it. All
 # amounts are in million rupiah.
 
-numbers <- read_clean("numbers") # the name of every row, and where its colours begin
+# The name of every number, and where its colours begin. The files that start with "more" have the
+# kinds of taxes and fees, education and health by type, cash and debts, and spending by June.
+numbers <- bind_rows(read_clean("numbers"), read_clean("more-numbers"))
 prices  <- read_clean("prices")  # consumer prices, 2025 = 100
 
 kabupaten <- read_clean("districts", "forest-loss") |>
@@ -34,11 +36,13 @@ purposes <- filter(numbers, part == "purpose")$key
 
 budgets <- bind_rows(
   read_clean("budgets") |>
+    left_join(read_clean("more-budgets"), by = c("id", "year")) |>
     inner_join(kabupaten, by = "id") |>
     left_join(read_clean("purposes"), by = c("id", "year")) |>
     mutate(level = "kabupaten"),
   # "ID-11" is Aceh with all its governments, "ID-11-only" is its provincial government alone
   read_clean("budgets") |>
+    left_join(read_clean("more-budgets"), by = c("id", "year")) |>
     inner_join(select(provinces, id, name), by = "id") |>
     left_join(read_clean("purposes"), by = c("id", "year")) |>
     mutate(
@@ -46,6 +50,7 @@ budgets <- bind_rows(
       name = paste("Provincial government of", name), level = "government"
     ),
   read_clean("combined") |>
+    left_join(read_clean("more-combined"), by = c("id", "year")) |>
     left_join(
       bind_rows(
         select(provinces, id, name),
@@ -72,10 +77,11 @@ budgets <- budgets |>
     spending = staff + goods + capital + passed + help + rest,
     across(c(own, central, regions, others, income), \(x) if_else(is.na(taxes), NA, x)),
     across(c(passed, help, rest, spending), \(x) if_else(is.na(staff), NA, x)),
+    result = income - spending, # the surplus or deficit of the year
     # `unsure` is housing and environment together, where the file of 2017 may have swapped them
     purposes = na_if(add_up(budgets, c(purposes, "unsure")), 0),
-    # The files of 2008 and 2009 mix up financial aid and social assistance. All spending is right,
-    # but these rows and groups are only known from 2010.
+    # The files of 2008 and 2009 mix up financial and social assistance. All spending is right, but
+    # these rows and groups are only known from 2010.
     across(c(aid_passed_on, social, passed, help), \(x) if_else(year < 2010, NA, x))
   ) |>
   # A row for every year, also when a place has no numbers
@@ -128,7 +134,13 @@ shown_title <- function(key, level, unit, my_prices) {
   paste0(name_of(key), if (is_large) ", trillion rupiah" else ", billion rupiah", prices)
 }
 title_of <- function(key) {
-  whole <- c(purposes = "spending", spending = "spending", income = "revenue")[whole_of(key)]
+  whole <- c(
+    purposes = "spending", spending = "spending", income = "revenue", taxes_all = "local taxes",
+    fees_all = "local fees", education_all = "education spending", health_all = "health spending",
+    balance_income = "revenue", half_staff_year = "personnel spending of the year",
+    half_goods_year = "spending on goods and services of the year",
+    half_capital_year = "capital spending of the year"
+  )[whole_of(key)]
   if (is.na(whole)) paste0(name_of(key), ", trillion rupiah")
   else paste0(name_of(key), ", percent of all ", whole)
 }
@@ -153,7 +165,10 @@ class_of <- function(value, key, level, unit = "percent", my_prices = "nominal")
   labels <- c(
     paste("below", text[1]), paste(text[1:3], "to", text[2:4]), paste(text[4], "or more")
   )
-  factor(labels[findInterval(value, limits) + 1], levels = labels)
+  class <- labels[findInterval(value, limits) + 1]
+  # Places that get or pay nothing have a colour of their own
+  if (!key %in% c("result", "bills_minus_cash")) class[value %in% 0] <- "exactly 0"
+  factor(class, levels = c(labels, "exactly 0"))
 }
 
 # --- Maps, colours, and style ---
@@ -220,7 +235,7 @@ draw_shapes <- function(shapes, ...) {
   )
 }
 blue_scale <- scale_fill_manual(
-  values = blues, drop = FALSE, na.value = grey, na.translate = FALSE, name = NULL
+  values = c(blues, "#f3ead2"), drop = FALSE, na.value = grey, na.translate = FALSE, name = NULL
 )
 
 theme_set(
@@ -235,3 +250,49 @@ theme_set(
 )
 theme_map <- theme_void() +
   theme(plot.title = element_text(face = "bold", colour = "#003366"), legend.position = "bottom")
+
+# --- Figures that are drawn in the same way ---
+
+# Figures 18 and 19: a bar for every kind of local tax or fee, the largest on top
+draw_kinds <- function(side, my_place, my_year, my_prices) {
+  kinds <- filter(numbers, part == side)
+  place <- filter(budgets, id == my_place, year == my_year)
+  bars  <- place |>
+    select(all_of(kinds$key)) |>
+    pivot_longer(everything(), names_to = "key", values_to = "amount") |>
+    filter(amount > 0) |>
+    mutate(
+      name   = kinds$name[match(key, kinds$key)],
+      share  = 100 * amount / place[[paste0(if (side == "tax") "taxes" else "fees", "_all")]],
+      amount = in_prices_of(amount, my_year, 2025, my_prices) / 1000 # billion rupiah
+    )
+  if (nrow(bars) == 0) stop("There is no usable number for this place in this year.")
+  print(arrange(bars, desc(share)))
+  ggplot(bars, aes(share, fct_reorder(name, share))) +
+    geom_col(fill = blues[4]) +
+    geom_text(aes(label = paste0(round(share), "%")), hjust = -0.2) +
+    labs(
+      title = paste0("Local ", if (side == "tax") "taxes" else "fees", " by kind in ", place$name, ", ", my_year),
+      x = paste("Percent of all local", if (side == "tax") "taxes" else "fees"), y = NULL
+    )
+}
+
+# Figures 22 and 23: two amounts of the balance sheet, side by side for every year
+draw_balance <- function(keys, colours, my_place, my_prices) {
+  budgets |>
+    filter(id == my_place, year >= 2017, year <= 2024) |>
+    select(year, all_of(keys)) |>
+    pivot_longer(-year, names_to = "part") |>
+    mutate(
+      part  = fct_inorder(name_of(part)),
+      value = in_prices_of(value, year, 2025, my_prices) / 1000
+    ) |>
+    ggplot(aes(year, value, fill = part)) +
+    geom_col(position = "dodge", width = 0.8, na.rm = TRUE) +
+    scale_fill_manual(values = colours, name = NULL) +
+    scale_y_continuous(labels = scales::label_comma()) +
+    labs(
+      title = paste("On 31 December in", budgets$name[match(my_place, budgets$id)]),
+      x = NULL, y = paste("Billion rupiah,", if (my_prices == "real") "prices of 2025" else "nominal")
+    )
+}

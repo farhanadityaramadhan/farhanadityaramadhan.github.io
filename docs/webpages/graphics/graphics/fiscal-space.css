@@ -72,6 +72,10 @@
   font-size: 1rem;
 }
 .choices-top .text-button { margin-left: auto; }
+/* Both texts take the same place, so nothing moves when the other one shows */
+#choices-more { display: grid; text-align: right; }
+#choices-more span { grid-area: 1 / 1; }
+#choices-more:not(.is-down) span:last-child, #choices-more.is-down span:first-child { visibility: hidden; }
 .choices-lists {
   --line: clamp(1.05rem, (100dvh - 13rem) / 26, 1.6rem);
   display: grid;
@@ -126,14 +130,39 @@
   font-size: 0.85rem;
   color: var(--color-text-muted);
 }
-.dashboard .choices-about {
-  min-height: 2.9em;
-  margin: 0;
-  padding-top: 0.4rem;
-  border-top: 1px solid var(--color-border-mid);
-  font-size: 0.9rem;
-  line-height: 1.4;
+/* A choice, and the "?" that opens what it means */
+.choice { display: flex; align-items: stretch; }
+.choice[hidden] { display: none; }
+.choices-lists .choice-help {
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  padding: 0;
+  font-weight: 700;
+  color: var(--color-accent);
 }
+.choices-lists .choice-help[aria-expanded="true"] {
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+.choice-meaning {
+  position: fixed;
+  z-index: 5;
+  width: min(24rem, 100vw - 2rem);
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-primary);
+  background: var(--color-white);
+  box-shadow: 0 4px 14px rgb(0 30 60 / 22%);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.choice-meaning[hidden] { display: none; }
+.choice-meaning > b { display: block; font-size: 1.02rem; color: var(--color-primary); }
+.choice-meaning i { font-size: 0.85rem; color: var(--color-text-muted); }
+.dashboard .choice-meaning p { margin: 0.4rem 0 0; font-size: inherit; line-height: inherit; }
 
 /* All places: islands in columns, and the kabupaten of one province below them */
 .places-lists {
@@ -250,7 +279,15 @@
 
 /* Of every Rp 100: each piece is as wide as its part, with the name under it */
 #hundred-note { min-height: 1.5rem; }
-#hundred h3 { margin: 0.6rem 0 0.25rem; font-size: 1.05rem; color: var(--color-primary); }
+/* The title of a bar, and at the right end what is too small for a name under the bar */
+.pieces-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin: 0.6rem 0 0.35rem;
+}
+.pieces-title h3 { flex: none; font-size: 1.05rem; color: var(--color-primary); }
 .pieces {
   display: flex;
   gap: 2px;
@@ -334,6 +371,7 @@ button.piece:hover span { text-decoration: underline; }
   line-height: 1.4;
   color: var(--color-text-muted);
 }
+.rows > div > .rows-empty { display: block; margin-top: 0.6rem; font-size: 0.85rem; }
 .rows .row-part span:first-child { padding-left: 0.8rem; }
 
 /* A row that is also the heading of its group */
@@ -360,6 +398,8 @@ button.piece:hover span { text-decoration: underline; }
 .chart-key.key-below span { margin: 0; }
 .chart-key.may-wrap span { display: inline-block; white-space: normal; }
 .row--level > :first-child .choices { margin-top: 0; }
+.dashboard :is(.table-note, #balance-words) { margin-top: 0.6rem; }
+.dashboard .source-note { margin-top: 0.6rem; }
 .compare.change :is(th, td):first-child { width: 43%; }
 .compare.change :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; }
 .compare.change .total > * {
@@ -456,8 +496,6 @@ button.piece:hover span { text-decoration: underline; }
   width: 100%;
   background: linear-gradient(to right, var(--color-accent) var(--part), #94c0e0 var(--part));
 }
-.tax-kinds .piece { grid-template-columns: minmax(0, 1fr) auto; }
-.tax-kinds small { font-size: 0.85rem; color: var(--color-text-muted); }
 
 /* Revenue sharing that is paid, and not yet paid */
 .tax-owed { display: grid; gap: 1rem; text-align: left; }
@@ -478,36 +516,148 @@ button.piece:hover span { text-decoration: underline; }
 .unpaid span { border: 2px dashed var(--color-accent); color: var(--color-text); background: none; }
 .dashboard :is(.tax-shares, .tax-owed) + .quiet { text-align: left; }
 .one-line { white-space: nowrap; }
-.tax-notes {
-  margin-top: 1.75rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--color-border-mid);
+/* Taxes and fees by kind: a name, a bar, an amount, and a percentage */
+.kind-list {
+  display: grid;
+  align-content: start;
+  margin-bottom: 0.75rem;
 }
-.tax-notes h3 { margin: 0 0 0.6rem; font-size: 1.15rem; color: var(--color-primary); }
-.tax-notes .words { row-gap: 1rem; font-size: 0.92rem; }
+.kind-list button {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) 6rem 3rem;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  height: 1.6rem;
+  padding: 0 0.3rem;
+  border: none;
+  background: none;
+  font-size: 0.92rem;
+  text-align: left;
+  color: var(--color-text);
+}
+.kind-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kind-list span + b, .kind-list i + span, .kind-list b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.kind-list i + span { font-size: 0.85rem; color: var(--color-text-muted); }
+.kind-list b { font-weight: 700; color: var(--color-primary); }
+.kind-list i { width: var(--part); min-width: 1px; height: 12px; background: var(--color-accent); }
+.kind-list button:hover { background: var(--color-accent-bg); }
+.kind-list button[aria-pressed="true"] { background: var(--color-primary); }
+.kind-list button[aria-pressed="true"] :is(span, b) { color: var(--color-white); }
+.kind-list button[aria-pressed="true"] i { background: #94c0e0; }
+
+/* The "?" beside a word opens a small box, the same as in the box with all choices */
+.note-help {
+  position: relative;
+  width: 1.3rem;
+  padding: 0;
+  border: none;
+  background: none;
+  font: 700 0.9rem / 1.3 var(--font-sans);
+  text-align: center;
+  color: var(--color-accent);
+}
+.note-help::before { content: ""; position: absolute; inset: -0.45rem -0.3rem; } /* easier to tap */
+.note-help:hover, .note-help[aria-expanded="true"] {
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+#note-box { z-index: 1100; text-align: left; }
+
+/* Figure 21: three small charts with a bar for every year. A whole bar is a whole year. */
+.half-bars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+.half-bars h3 { margin: 0.3rem 0 0.6rem; font-size: 1.05rem; color: var(--color-primary); }
+.half-plot {
+  --height: clamp(140px, var(--room) - 14rem, 220px);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding-left: 2.4rem;
+  background: /* lines at 100, 50, and 0 percent */
+    linear-gradient(var(--color-border) 0 0) 2.4rem 0 / 100% 1px no-repeat,
+    linear-gradient(var(--color-border) 0 0) 2.4rem calc(var(--height) / 2) / 100% 1px no-repeat;
+}
+.half-plot::before {
+  content: "100%\A 50%\A 0%";
+  position: absolute;
+  top: -0.6rem;
+  left: 0;
+  width: 2rem;
+  font-size: 0.72rem;
+  line-height: calc(var(--height) / 2);
+  white-space: pre;
+  text-align: right;
+  transform: translateY(calc(var(--height) / -4 + 0.6rem));
+}
+.half-plot button { padding: 0; border: none; background: none; color: var(--color-text); }
+.half-plot i { position: relative; display: block; height: var(--height); font-style: normal; }
+.half-plot button i {
+  background: linear-gradient(to top, var(--color-accent) var(--part), #94c0e0 var(--part));
+}
+.half-plot b {
+  position: absolute;
+  inset: auto 0 calc(var(--part) + 1px);
+  font-size: 0.72rem;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--color-primary);
+}
+.half-plot .is-high b { bottom: calc(var(--part) - 1.1rem); color: var(--color-white); }
+.half-plot small { display: block; margin-top: 0.2rem; font-size: 0.72rem; text-align: center; }
+.half-plot button:hover small { text-decoration: underline; }
+.half-plot [aria-pressed="true"] small { font-weight: 700; color: var(--color-primary); }
 
 /* The official names, and the numbers that were left out */
 .names > summary { cursor: pointer; margin-top: 1rem; color: var(--color-accent); }
 .names .note { margin-top: 0.5rem; }
-.official {
+/* A term on the left and its meaning on the right. Only space between two terms, no lines. */
+.terms { margin: 0; font-size: 0.95rem; line-height: 1.5; }
+.terms > div {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.35rem var(--gap);
-  margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.35;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  gap: 0 var(--gap);
+  padding-block: 0.5rem;
 }
-.official dt { color: var(--color-primary); }
-.official dd { margin: 0; color: var(--color-text-muted); }
+.terms dt { font-weight: 700; color: var(--color-primary); }
+.terms dd { max-width: 58rem; margin: 0; }
+.terms--three { font-size: 0.9rem; }
+.terms--three > div { grid-template-columns: 14rem 18rem minmax(0, 1fr); padding-block: 0.3rem; }
+.terms--three dd + dd { grid-column: 3; }
+.terms--three i { color: var(--color-text-muted); }
+.names h3 { margin: 1.25rem 0 0.4rem; font-size: 1.05rem; color: var(--color-primary); }
+
+.key .key-zero { border-color: #f3ead2; }
+.key .key-zero + .key-none { margin-left: 2rem; }
+.key-break { display: none; }
+/* What the map shows starts on a line of its own */
+.on-map { display: block; margin-top: 0.4rem; }
+.area-buttons button:disabled { opacity: 0.45; cursor: not-allowed; }
+/* How the numbers were made: the long texts get the most room, in short paragraphs */
+.dashboard .methods thead th:nth-child(1) { width: 17%; }
+.dashboard .methods thead th:nth-child(2) { width: 25%; }
+.dashboard .methods thead th:nth-child(3) { width: 46%; }
+.dashboard .methods thead th:nth-child(4) { width: 12%; }
+.dashboard :is(.methods td, .terms dd) p { margin: 0; font-size: inherit; line-height: inherit; }
+.dashboard :is(.methods td, .terms dd) p + p { margin-top: 0.5rem; }
+.dashboard .fold > p { max-width: 74rem; margin-bottom: 0.75rem; }
+.fold h4 { margin: 1.25rem 0 0; font: 700 0.95rem var(--font-sans); color: var(--color-primary); }
 .left-out { margin: 0.75rem 0 0; font-size: 0.9rem; line-height: 1.45; }
 .left-out div {
   display: grid;
   grid-template-columns: 3rem 1fr;
   padding-block: 0.25rem;
-  border-bottom: 1px solid var(--color-border);
 }
 .left-out dt { color: var(--color-primary); }
 .left-out dd { margin: 0; }
+
+/* Two lines, so the three lists of Figure 14 start together */
+@media (min-width: 941px) {
+  .dashboard .tax-what .quiet { min-height: calc(2 * 1.7em + 0.3rem); }
+}
 
 @media (max-width: 1240px) {
   .rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -516,6 +666,10 @@ button.piece:hover span { text-decoration: underline; }
 @media (min-width: 1100px) {
   /* Two charts beside each other start at the same height, also when one key takes two lines */
   .row--halves .key-below { min-height: 2.9rem; align-content: flex-start; }
+  /* The same when one title takes two lines */
+  .section:not(.fold) .row--halves .label { min-height: calc(2 * 1.4em); }
+  /* Room for the longest text, so the page does not jump */
+  :is(#cash-explain, #debts-explain) { min-height: 5.6rem; }
 }
 
 @media (min-width: 1100px) and (max-width: 1279px) {
@@ -532,6 +686,12 @@ button.piece:hover span { text-decoration: underline; }
   /* Beside a narrow map the note goes above the buttons, over the full width */
   .level-row { flex-direction: column; align-items: flex-end; }
   .level-row > p { align-self: stretch; }
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  /* The official name and the meaning stand below each other, or the last column is too narrow */
+  .terms--three > div { grid-template-columns: 14rem minmax(0, 1fr); }
+  .terms--three dd + dd { grid-column: 2; }
 }
 
 @media (max-width: 1099px) {
@@ -569,7 +729,7 @@ button.piece:hover span { text-decoration: underline; }
 
 @media (min-width: 768px) and (max-width: 940px) {
   /* The lists get the whole width. The three pictures of Figure 13 still fit side by side. */
-  .tax-steps:not(:has(.squares)), .tax-next { grid-template-columns: minmax(0, 1fr); }
+  .tax-steps:not(:has(.squares)), .tax-next, .half-bars { grid-template-columns: minmax(0, 1fr); }
   .tax-step .label { min-height: 0; }
 }
 
@@ -587,6 +747,14 @@ button.piece:hover span { text-decoration: underline; }
   .choices-box { width: calc(100vw - 1rem); height: calc(100dvh - 1rem); padding: 0.7rem 0.8rem; }
   .choices-top { flex-wrap: wrap; gap: 0.4rem 1rem; }
   .choices-top h2 { font-size: 1.1rem; }
+  #choices-more { display: none; } /* all eight names are in sight here */
+  /* A long name goes on in a second line, so it is never cut off */
+  .opens-box > span:first-child {
+    font-size: 0.86rem;
+    line-height: 1.15;
+    text-align: left;
+    white-space: normal;
+  }
   .choices-top label { flex: 1 0 100%; order: 3; }
   .choices-lists { --line: 2.1rem; display: block; flex: 1; min-height: 0; }
   .choices-lists summary { padding-block: 0.5rem; cursor: pointer; pointer-events: auto; }
@@ -613,10 +781,18 @@ button.piece:hover span { text-decoration: underline; }
   .area-buttons { grid-template-columns: 1fr 1fr; }
   .area-buttons button:nth-child(n + 3) { border-top: none; }
   .area-buttons button:nth-child(3) { border-left: 1px solid var(--color-primary); }
-  .rows, .official { grid-template-columns: minmax(0, 1fr); }
+  .rows, .terms > div { grid-template-columns: minmax(0, 1fr); }
+  .terms--three dd + dd { grid-column: auto; }
+  .choices-lists .choice-help { width: 2.75rem; font-size: 1.05rem; } /* wide enough for a thumb */
   .rows { --row: 1.6rem; max-height: calc(var(--room) - 11.5rem); }
-  .section h2 .place-name.may-wrap { white-space: normal; }
-  .key .key-none { margin-left: 4.5rem; }
+  .section h2 .place-name.may-wrap { display: inline; white-space: normal; }
+  .dashboard :is(#split-words, #hundred-note) { margin-top: 0.7rem; }
+  /* Exactly 0 and no numbers get a line of their own, or the key is wider than the screen */
+  .key { flex-wrap: wrap; row-gap: 0.4rem; }
+  .key-break { display: block; flex-basis: 100%; }
+  .key .key-none { margin-left: 0; }
+  .key .key-zero + .key-none { margin-left: 1.5rem; }
+  .pieces-title { margin-top: 0.8rem; }
   /* The pieces stand below each other, with the name beside them */
   .pieces { flex-direction: column; min-height: 0; }
   .piece {
@@ -630,7 +806,10 @@ button.piece:hover span { text-decoration: underline; }
   .piece span { padding: 0; }
   .piece--small span { display: block; }
   .pieces-note { display: none; }
-  .tax-steps { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+  /* No room for the amount beside the bar. A tap shows it in the sentence at the top. */
+  .kind-list button { grid-template-columns: 10.2rem minmax(0, 1fr) 2.8rem; }
+  .kind-list i + span { display: none; }
+  .tax-steps, .half-bars { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
   .tax-step {
     display: grid;
     grid-template-columns: 96px minmax(0, 1fr);
@@ -660,7 +839,6 @@ button.piece:hover span { text-decoration: underline; }
     padding-block: 0.15rem;
   }
   .tax-step .label { min-height: 0; }
-  .dashboard .tax-kinds .piece { grid-template-columns: minmax(0, 1fr) auto; }
   .tax-step .label, .tax-step .tax-list, .tax-step .tax-owed, .tax-step .quiet {
     grid-column: 1 / -1;
   }

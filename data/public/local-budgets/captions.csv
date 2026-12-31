@@ -1,0 +1,118 @@
+key,about,note,source
+income,"Everything a local government receives in the year and does not have to pay back: own-source revenue, transfers, and other revenue.","Loans and the surplus of last year (SiLPA) are financing, not revenue.","PP 12/2019, article 28"
+own,"What a local government raises itself: local taxes, fees, its share of company profits, and smaller income such as bank interest and fines.","Income tax and VAT are central taxes, so they are not in PAD.","PP 12/2019, article 31"
+central,Transfers from the central government to the budgets of local governments.,"The main ones are DAU, DAK, DBH, and village funds. What ministries spend in a region themselves is not counted.","PP 12/2019, article 34"
+regions,"Transfers from other local governments. Mostly a province gives its kabupaten and kota a share of its taxes, or financial assistance.",,"PP 12/2019, articles 34, 44, and 45"
+others,"Revenue that is neither own-source revenue nor a transfer: grants, the emergency fund, and other revenue.","Until 2020 the official group also had special autonomy funds and money from provinces. Here those are transfers in every year, as in PP 12/2019.","PP 12/2019, article 46"
+taxes,"Taxes that people and companies pay to their province, kabupaten, or kota.","Each level has its own taxes. Provinces tax vehicles, fuel, and cigarettes. Kabupaten and kota tax hotels, restaurants, electricity, land, and buildings. DKI Jakarta has all of them. Two changes make older amounts lower: between 2011 and 2014 the taxes on land and buildings (BPHTB and PBB-P2) moved from the central government to kabupaten and kota, and in 2014 the cigarette tax began.","UU 1/2022, article 4"
+fees,"What people and companies pay a local government for a service or a permit, such as a hospital visit, a parking place, or a building permit.","The jump in 2024 is mostly accounting. Before, the income of many public hospitals (BLUD) was under other own-source revenue.","UU 1/2022, article 87"
+companies,The local government's share of the profits of companies that it owns or has invested in.,"These can be its own companies (BUMD), state companies (BUMN), or private ones.","PP 12/2019, article 31; Permendagri 13/2006, article 26"
+other_own,"Own-source revenue that is not a tax, a fee, or a share of profits, such as bank interest, fines, and sales of assets.","Until 2023 most of the income of public hospitals (BLUD) was here. In 2017 many kabupaten and kota also had school money (BOS) here, so that year is too high.","PP 12/2019, article 31"
+centre,"All central transfers in one row: DAU, DAK, DBH, village funds, and the rest.",Since 2021 the ministry's files no longer show the kinds separately.,"PP 12/2019, article 34"
+shared_revenue,"The regions' share of central taxes and of oil, gas, and mining revenue.",The percentages are set by law. The files show it separately until 2020.,"PP 12/2019, article 36"
+shared_taxes,"DBH from central taxes, such as income tax, land tax, and the excise on tobacco.",,"PP 12/2019, article 36"
+shared_resources,"DBH from natural resources, such as oil, gas, mining, forests, and fisheries.",,"PP 12/2019, article 36"
+general_grant,A central transfer that evens out what regions can afford.,"Under the old law (UU 33/2004) a region got DAU for the salaries of its civil servants, and for the gap between its needs and its capacity (celah fiskal). The files show it separately until 2020.","PP 12/2019, article 37"
+special_grant,"A central transfer for activities that the central government chooses, such as building schools.",Since 2016 its non-physical part (DAK Nonfisik) also pays teacher allowances and the running costs of schools. The files show it separately until 2020.,"PP 12/2019, article 38"
+autonomy,"Smaller central transfers in one row: special autonomy funds (Otsus) for Aceh and Papua, the Yogyakarta fund (Dana Keistimewaan), adjustment funds, incentive funds (DID), and in most places village funds since 2015.","The files do not split this row. From 2011 to 2015 the adjustment funds were mostly for teachers and schools. In Papua the provinces passed a part on to kabupaten and kota, so that part counts twice in the sum for the island group.","Permendagri 13/2006, article 28; PP 12/2019, articles 39 to 42"
+from_regions,All transfers from other local governments in one row.,Since 2021 the ministry's files no longer show the kinds separately.,"PP 12/2019, article 34"
+region_share,A share of the taxes of another local government (bagi hasil).,"Mostly from the province, which has to share its taxes on vehicles and fuel with its kabupaten and kota.","PP 12/2019, article 44"
+region_aid,"Financial assistance (bantuan keuangan) from another local government, usually the province.","It can be for cooperation, for evening out finances, or for a set purpose.","PP 12/2019, article 45"
+grants_received,"Money, goods, or services that a local government receives from others and does not have to pay back.",From 2018 to 2020 this was mostly school money (BOS) in kabupaten and kota.,"PP 12/2019, article 47"
+emergency_aid,Central money after a disaster that a local government cannot pay for from its own budget.,,"PP 12/2019, article 48"
+other_income,Revenue that fits none of the other rows.,"From 2016 to 2018 some kabupaten, such as Brebes and Klaten, had their village funds here. In 2021 the rule was to put school money (BOS) of kabupaten and kota here.","PP 12/2019, article 46"
+spending,"Everything a local government spends in the year: operating, capital, and unforeseen spending, and transfers.","Repaying loans, lending, and investing in companies are financing, not spending.","PP 12/2019, article 28"
+passed,"What a local government passes on to villages and other local governments: a share of its taxes and fees, and financial assistance.","Shown from 2010, because in 2008 and 2009 most files have financial assistance under social assistance.","PP 12/2019, articles 55, 66, and 67"
+help,"Grants (hibah), social assistance (bansos), and subsidies together.","Grants go to governments, organisations, companies, and community groups, subsidies to companies, and social assistance to people, families, and groups. Shown from 2010, because in 2008 and 2009 most files have financial assistance under social assistance.","PP 12/2019, articles 61 to 63"
+rest,"Interest on loans, unforeseen spending, and other spending together.",,"PP 12/2019, articles 60 and 68"
+staff,"Pay and allowances of civil servants (ASN), the head of the region, and the members of the council (DPRD).","UU 1/2022 sets a limit of 30% of all spending, to be reached by 5 January 2027, without the teacher allowances that the central government pays for. The state budget law for 2027 allows local budgets of that year to go above it (UU 26/2026, article 53). The number here includes those teacher allowances, so a place above 30% can still be under the limit.","PP 12/2019, article 57; UU 1/2022, article 146"
+staff_indirect,Salaries and allowances that do not depend on a program or activity.,"The files of 2011 to 2018 do not separate this clearly from direct personnel, so those years are not shown.",
+staff_direct,Honoraria and wages for work on a program or activity.,"The files of 2011 to 2018 do not separate this clearly from indirect personnel, so those years are not shown.","Permendagri 13/2006, article 51"
+goods,"Goods and services that are used up within a year, such as supplies, rent, maintenance, and travel.",Goods bought to hand over or sell to people are also here.,"PP 12/2019, article 59"
+interest,Interest on loans.,Repaying the loan itself is financing.,"PP 12/2019, article 60"
+subsidies,Payments to companies that keep a basic product or service affordable.,,"PP 12/2019, article 61"
+grants,"Money, goods, or services for a set purpose, given to other governments, companies, organisations, or community groups.",Since 2021 this includes the money for political parties.,"PP 12/2019, article 62"
+social,"Money or goods for people, families, or groups, to protect them from social risks such as a crisis or a disaster.","The rules call it selective, and normally not permanent. Shown from 2010, because in 2008 and 2009 most files have financial assistance under social assistance.","PP 12/2019, article 63"
+capital,"Buying or building things that last longer than a year: land, equipment, buildings, roads, irrigation, and networks.",,"PP 12/2019, article 64"
+land,Buying land and preparing it for use.,,"PP 12/2019, article 65"
+machines,"Machines, vehicles, electronics, and office equipment.",,"PP 12/2019, article 65"
+buildings,"Buying or building offices, schools, hospitals, and other buildings.",,"PP 12/2019, article 65"
+roads,"Roads, bridges, irrigation, and networks such as those for water and electricity.",,"PP 12/2019, article 65"
+other_fixed_assets,"Fixed assets that fit none of the other kinds, such as books and art.",,"PP 12/2019, article 65"
+other_assets,"Assets outside the fixed assets, such as those that the government does not use for its own work.",,"PP 12/2019, article 65"
+unexpected,"Spending that nobody could plan, such as after a disaster.","Refunds of revenue from earlier years are also here, and since 2020 some social assistance. The highest year for Indonesia was 2020.","PP 12/2019, article 68"
+share_passed_on,"The share of its taxes that a province gives to its kabupaten and kota, and a kabupaten to its villages.",,"PP 12/2019, article 66; Permendagri 13/2006, article 46"
+aid_passed_on,Financial assistance (bantuan keuangan) to villages and other local governments.,"Since 2015 it includes the village funds (Dana Desa), which come from the central government. From 2011 to 2020 it also had the money for political parties. Shown from 2010, because in 2008 and 2009 most files have financial assistance under social assistance.","PP 12/2019, article 67"
+other_spending,"A row that only the file of 2020 has, without an explanation.",,
+education,"All education spending: salaries, supplies, and buildings.","It also has youth, sports, and libraries, and culture since 2021. The law asks for at least 20% of all spending. The ministry tests that with its own method, so its percentage can differ from this one. The file of 2024 counts education in a new way, so 2024 cannot be compared with earlier years.","PP 12/2019, article 52"
+health,"All health spending: salaries, supplies, and buildings.","The file of 2024 counts health in a new way, so 2024 cannot be compared with earlier years.","PP 12/2019, article 52"
+government,"Running the government itself, such as the council, the offices, and the finance department.",Most of the money passed on to villages and other governments is also here.,"PP 12/2019, article 52"
+housing,Housing and public facilities.,"Until 2020 this had all public works, such as roads. Since 2021 roads, irrigation, and government buildings are under economic affairs, so years before and since 2021 cannot be compared.","PP 12/2019, article 52"
+economy,"Support for the economy, such as farming, trade, and transport.","Since 2021 this has roads, irrigation, and government buildings, which were under housing before. So years before and since 2021 cannot be compared.","PP 12/2019, article 52"
+environment,Protection of the environment.,,"PP 12/2019, article 52"
+social_care,"The work of the social services, such as protecting women and children.","This is a function. ""Social assistance"" is a type of spending, so the two can overlap.","PP 12/2019, article 52"
+safety,Public order and security.,,"PP 12/2019, article 52"
+tourism,Tourism.,"Until 2020 this had culture too. Since 2021 culture is under education, so years before and since 2021 cannot be compared.","PP 12/2019, article 52"
+other,Spending without a function in the ministry's files.,,
+left_before,"What was left over at the end of last year (SiLPA), to be used this year.","It is all revenue and financing receipts of last year, minus all spending and financing payments. Below 0 is a shortfall. A part of it can be set aside for a purpose, but the files do not say how much.","PP 12/2019, article 71"
+reserve_used,Money that a local government took out of its own reserve fund (dana cadangan).,"A reserve fund is saved up over several years, for a project that is too large for one budget.","PP 12/2019, article 72"
+companies_sold,"Income from selling a company, or a share in one.",,"PP 12/2019, article 73"
+loans,New loans that a local government took in the year.,,"PP 12/2019, article 74"
+lending_returned,Loans to others that were paid back in the year.,,"PP 12/2019, article 75"
+other_in,"Receivables collected, revolving funds returned, and receipts that the files do not specify.",,
+receivables,"Money that others owed to a local government, and paid in the year.",,"Permendagri 13/2006, article 60"
+revolving,Repayments of small loans to community groups and small firms (dana bergulir).,,
+other_receipts,Financing receipts that the files do not specify.,,
+reserve_filled,Money that a local government put into its own reserve fund (dana cadangan).,"A reserve fund is saved up over several years, for a project that is too large for one budget.","PP 12/2019, article 80"
+invested,"Capital that a local government put into companies, such as its own (BUMD) or those of the state (BUMN).",,"PP 12/2019, article 78"
+debt_repaid,"Loans that a local government paid back in the year, without the interest.",Interest is spending.,"PP 12/2019, article 77"
+lending,"Loans to other governments, companies, cooperatives, or people.",,"PP 12/2019, article 81"
+other_out,"Unfinished work of last year, third-party funds, and payments that the files do not specify.",,
+carried_work,"Work that was not finished last year, and was paid this year.",,
+third_party,"Money that a local government held for others and paid over to them, such as contributions taken from salaries.",,
+other_payments,Financing payments that the files do not specify.,,
+result,All revenue minus all spending of the year.,"Below 0 is a deficit. It is paid with money left over from earlier years (SiLPA), or with loans.","PP 12/2019, article 83"
+tax_vehicle,"Paid every year by owners of motorcycles, cars, and other vehicles.",A provincial tax. Since 2025 owners also pay an extra part to the kabupaten or kota (opsen).,"UU 1/2022, articles 7, 8, and 81"
+tax_owner,Paid by the person or company that gets a new vehicle in its name. Until 2024 also when a used vehicle was sold.,"A provincial tax. Since 5 January 2025 only the first transfer of a vehicle is taxed, and there is an extra part for the kabupaten or kota (opsen). So 2025 cannot be compared with the years before.","UU 1/2022, articles 12, 13, 81, and 191"
+tax_fuel,Paid by people and companies that buy fuel for vehicles.,A provincial tax.,"UU 1/2022, articles 23 and 24"
+tax_cigarettes,"Paid by people who buy cigarettes, on top of the national excise.",A provincial tax. The central government collects it and passes it on.,"UU 1/2022, articles 33 and 34"
+tax_power,Paid by homes and companies for the electricity they use.,A tax of the kabupaten or kota. The older name is the tax on street lighting (Pajak Penerangan Jalan).,"UU 1/2022, articles 50 and 56"
+tax_transfer,"Paid by whoever gets land or a building, for example by buying it.",A tax of the kabupaten or kota. One large sale can make it jump for one year.,"UU 1/2022, articles 44 and 45"
+tax_property,Paid every year by owners of land and buildings in villages and towns.,"A tax of the kabupaten or kota. The land tax of plantations, forests, and mines is a central tax.","UU 1/2022, articles 38 and 39"
+tax_food,"Paid by customers of restaurants, cafes, and catering, on top of the bill.",A tax of the kabupaten or kota.,"UU 1/2022, articles 50 and 56"
+tax_hotel,"Paid by guests of hotels and other places to stay, on top of the bill.",A tax of the kabupaten or kota.,"UU 1/2022, articles 50 and 56"
+tax_fun,"Paid by visitors of, for example, cinemas, concerts, karaoke, and sports centres.","A tax of the kabupaten or kota. The file of 2018 does not separate it clearly from the advertising tax, so that year is not shown.","UU 1/2022, articles 50 and 56"
+tax_ads,"Paid by people and companies that advertise, such as on billboards.","A tax of the kabupaten or kota. The file of 2018 does not separate it clearly from the entertainment tax, so that year is not shown.","UU 1/2022, articles 60 and 61"
+tax_parking,"Paid by people who park at private places, such as malls.","A tax of the kabupaten or kota. Parking along the street is a fee, see ""Parking fees"".","UU 1/2022, articles 50 and 56"
+tax_minerals,"Paid by people and companies that dig up sand, stone, clay, or limestone.",A tax of the kabupaten or kota. Coal and metals are not part of it. Since 2025 there is an extra part for the province (opsen).,"UU 1/2022, articles 71, 72, and 81"
+tax_water,"Paid by people and companies that use water from rivers, lakes, or the ground.","Two taxes together: the one on water from rivers and lakes is provincial, the one on ground water is of the kabupaten or kota.","UU 1/2022, articles 28, 29, 65, and 66"
+tax_other,"Small taxes together, such as those on the nests of swiftlets and on heavy equipment (in the files since 2025).",Tax money without a name in the files is also here.,"UU 1/2022, article 4"
+fee_health,Paid by patients of public health centres and public hospitals.,For Indonesia it went from Rp 1.7 trillion in 2023 to Rp 42.9 trillion in 2024. That is mostly accounting: before 2024 the income of many public hospitals (BLUD) was under other own-source revenue.,"UU 1/2022, article 88"
+fee_waste,Paid by people and companies for the collection of their waste.,,"UU 1/2022, article 88"
+fee_market,Paid by traders for a place in a public market or shop.,,"UU 1/2022, article 88"
+fee_parking,Paid by drivers who park along the street or at public parking places.,"Parking at private places, such as malls, is taxed, see ""Parking tax"".","UU 1/2022, article 88"
+fee_property,"Paid by people and companies that use property of the local government, such as land, a hall, or heavy equipment.",,"UU 1/2022, article 88"
+fee_recreation,"Paid by visitors of public recreation, tourism, and sports places.",,"UU 1/2022, article 88"
+fee_transport,"Paid by those who use bus terminals, ports, and ferries, or who need a permit for a public transport route.",Four fees together.,"UU 1/2022, article 88"
+fee_inspection,Paid by owners of vehicles for a technical inspection.,"Almost nothing since 2024, because UU 1/2022 (article 88) no longer lists this fee.","UU 1/2022, article 88"
+fee_towers,Paid by owners of telecom towers.,"Almost nothing since 2024, because UU 1/2022 (article 88) no longer lists this fee.","UU 1/2022, article 88"
+fee_building,Paid by people and companies for a permit to build or change a building.,,"UU 1/2022, article 88"
+fee_workers,Paid by companies that employ workers from abroad.,,"UU 1/2022, article 88"
+fee_mining,"In the files this is a fee for small-scale mining (pertambangan rakyat), but it may be something else.","In 2024 several kabupaten and kota in Nusa Tenggara Barat have exactly the same large amount, and in 2025 there is nothing. It looks like another kind of mining money. I do not know which.","UU 1/2022, article 88"
+fee_other,"Small fees together, such as those for slaughterhouses, auctions, burials, and weighing.",Fee money without a name in the files is also here.,"UU 1/2022, article 88"
+education_staff,"Pay and allowances within education spending, such as those of teachers.",,
+education_goods,"Supplies, maintenance, and other goods and services within education spending.",,
+education_capital,"Buildings, equipment, books, and other lasting things within education spending.",,
+education_other,"Education spending that is not for personnel, goods and services, or capital, such as grants to schools.",,
+health_staff,"Pay and allowances within health spending, such as those of nurses and doctors.",,
+health_goods,"Medicine, supplies, and other goods and services within health spending.",,
+health_capital,"Buildings, equipment, and other lasting things within health spending.",,
+health_other,"Health spending that is not for personnel, goods and services, or capital, such as grants.",,
+cash,Money in cash and in the bank on 31 December.,"A part of it can be set aside for a purpose, but the files do not say how much.",
+bills,"Bills that were not paid yet on 31 December, for example to companies, staff, or other local governments.",,
+bills_minus_cash,"Unpaid bills on 31 December, minus the cash on that day.","Above 0 means more unpaid bills than cash. That alone does not show that a place cannot pay, because new money comes in every month.",
+debts,"Loans that a local government still had to repay on 31 December, short and long term together.","They can be from the central government, banks, or others.",
+centre_owes,"Transfers that the central government still had to pay on 31 December, by the balance sheets of the local governments.","Figure 16 has the amount by the central government, for DBH alone. It is counted in another way, so the two differ.",
+half_staff,The part of the year's personnel spending that was paid by the end of June.,,
+half_goods,The part of the year's spending on goods and services that was paid by the end of June.,,
+half_capital,"The part of the year's capital spending, such as on roads and buildings, that was paid by the end of June.",A low percentage means that most was paid from July to December.,

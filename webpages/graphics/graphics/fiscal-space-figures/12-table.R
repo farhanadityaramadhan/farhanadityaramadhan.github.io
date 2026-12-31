@@ -1,7 +1,7 @@
 # Figure 12: the table of every kabupaten and kota. Revenue is in trillion rupiah, all others in
 # percent. Education and health stop in 2024, so they are NA in 2025.
 my_year  <- 2025
-my_view  <- "own"         # Own revenue (PAD)
+my_view  <- "own"         # Own-source revenue (PAD)
 my_prices <- "nominal"    # "nominal": as in the data, or "real": in prices of 2025
 
 keys <- unique(c(
