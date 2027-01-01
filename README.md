@@ -171,7 +171,7 @@ An interactive page about the realised budgets (APBD) of all provinces, kabupate
 
 1. `data/public/local-budgets/clean.R` reads the files of the Ministry of Finance (DJPK), leaves out or corrects numbers that do not match other data, and writes small files. The raw files are not on GitHub.
 2. `fiscal-space.qmd` draws the charts, and writes the most used numbers into the page.
-3. `fiscal-space.js` changes everything on the page when a visitor clicks. It gets every single row of the budgets from `rows.json`, after the page is already there. The other files only load when a visitor needs them: `more.json` near Figure 18, `functions.json` near Figure 20, and `assets.json` for Figure 8.
+3. `fiscal-space.js` changes everything on the page when a visitor clicks. It gets every single row of the budgets from `rows.json`, after the page is already there. Then `assets.json` (Figure 8) and `more.json` (Figures 18 to 23) follow in the background. `functions.json` (Figure 20) only loads when a visitor scrolls down. Their addresses end with a version, so a browser never mixes old and new files.
 
 Good to know when changing it:
 

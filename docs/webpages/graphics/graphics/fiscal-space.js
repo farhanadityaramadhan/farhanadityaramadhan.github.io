@@ -1898,13 +1898,9 @@ window.addEventListener("load", () => {
         ? whyNotInFigure(place, `${other}_staff`, i) : "Loading the numbers"}</p>`;
     }
     const isKnown = shareOf(place, "education_staff", i) !== null;
-    // A new rule in 2021 moved money between two functions
-    const roads = !isThere || !["housing", "economy"].includes(other) ? ""
-      : " Since 2021 roads, irrigation, and government buildings are under economic affairs. Until " +
-        "2020 they were under housing.";
     find("#split-words").innerHTML = otherYearNote("education_staff", chosenYear, true) +
       (isKnown
-        ? (notCounted(place, "split", i) + fileNote(chosen.place, "education_staff", i)).trim() + roads
+        ? (notCounted(place, "split", i) + fileNote(chosen.place, "education_staff", i)).trim()
         : whyNotInFigure(place, "education_staff", i));
   }
 
@@ -1961,16 +1957,11 @@ window.addEventListener("load", () => {
       `<span style="--colour: ${colours[k]}">${line}</span>`).join("");
     box.hidden = false;
     const frame = box.parentElement.getBoundingClientRect();
-    const { left, right, top, bottom, height } = bar.getBoundingClientRect();
+    const { left, right, top, height } = bar.getBoundingClientRect();
     const { offsetWidth, offsetHeight } = box;
-    if (bar.dataset.half) { // beside the bar, on the side with room
-      const x = right + 6 + offsetWidth < frame.right ? right + 6 : left - 6 - offsetWidth;
-      box.style.left = `${x - frame.left}px`;
-      box.style.top = `${top - frame.top + (height - offsetHeight) / 2}px`;
-    } else { // under the bar, so its numbers stay in sight
-      box.style.left = "2.7rem";
-      box.style.top = `${bottom - frame.top + 2}px`;
-    }
+    const x = right + 6 + offsetWidth < frame.right ? right + 6 : left - 6 - offsetWidth;
+    box.style.left = `${Math.max(0, x - frame.left)}px`; // beside the bar, on the side with room
+    box.style.top = `${top - frame.top + (height - offsetHeight) / 2}px`;
   }
   for (const event of ["pointerover", "focusin", "click"]) {
     document.addEventListener(event, ({ target, pointerType }) => {
@@ -3333,10 +3324,11 @@ window.addEventListener("load", () => {
 
   // --- The rest of the numbers ---
 
-  // The page starts with the groups of rows. Each other file comes once, when somebody needs it.
+  // The page starts with the groups of rows. The other files follow in the background, in the order of the
+  // figures. Each comes once. `version` changes with the data, so a browser never mixes old and new files.
   const loading = {};
   function load(name, use, showError) {
-    loading[name] ??= fetch(`/data/public/local-budgets/${name}.json`)
+    loading[name] ??= fetch(`/data/public/local-budgets/${name}.json?v=${version}`)
       .then((response) => response.ok ? response.json() : Promise.reject(response.status))
       .then((file) => {
         use(file);
@@ -3368,21 +3360,21 @@ window.addEventListener("load", () => {
       gaps.push(...file.gaps);
     }, (sorry) => find("#split-other").textContent = sorry));
   }
-  // Well before the figure is in sight, so nobody has to wait for it
+  // Only Figure 20 needs the seven functions. They start long before it is in sight.
   function whenNear(selector, loadIt) {
     new IntersectionObserver((changes, observer) => {
       if (!changes.some(({ isIntersecting }) => isIntersecting)) return;
       observer.disconnect();
       loadIt();
-    }, { rootMargin: "1500px" }).observe(find(selector));
+    }).observe(find(selector));
   }
-  whenNear("#kinds", loadMore);
-  whenNear("#split", loadFunctions);
+  whenNear("#compare-chart", loadFunctions);
+  whenNear("#kinds", loadFunctions);
 
   openFromAddress();
   reserveRoom();
   draw({ hold: false });
   // Once more when a font was late, because it changes how long the texts are
   if (document.fonts.status === "loading") document.fonts.ready.then(reserveRoom);
-  loadRows().then(loadAssets);
+  loadRows().then(loadAssets).then(loadMore);
 });

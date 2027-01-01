@@ -328,6 +328,8 @@
   margin: 0.6rem 0 0.35rem;
 }
 .pieces-title h3 { flex: none; font-size: 1.05rem; color: var(--color-primary); }
+/* The same height for every function, so nothing below moves */
+.pieces-title:has(select) { align-items: center; min-height: 2rem; }
 .pieces-title h3:has(select) { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; min-width: 0; }
 .pieces-title select {
   max-width: 100%;
@@ -550,13 +552,6 @@ button.piece:hover span { text-decoration: underline; }
 /* Revenue sharing that is paid, and not yet paid */
 /* Revenue sharing (DBH): a bar for every year, with the amounts inside and the total beside it */
 .dbh { position: relative; text-align: left; }
-.dbh h4 {
-  margin: 0.7rem 0 0.25rem;
-  font-family: var(--font-sans);
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--color-text-muted);
-}
 .dashboard .dbh-key { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: 0; font-size: 0.9rem; font-weight: 400; color: var(--color-text); }
 .dbh-key span::before {
   content: "";
@@ -568,28 +563,46 @@ button.piece:hover span { text-decoration: underline; }
 }
 .dbh-key :nth-child(2)::before { background: var(--color-light-blue); }
 .dbh-key :nth-child(3)::before { background: var(--color-primary); }
-.dbh-row {
-  --bars-width: calc(100% - 6.9rem); /* without the year and the total */
-  display: flex;
-  align-items: center;
-  margin-bottom: 0.35rem;
+/* Two charts beside each other, with the lines and the letters of Figure 21 */
+.dbh-plots {
+  --height: 200px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1.1rem;
+  margin-top: 0.6rem;
 }
-.dbh-row > span:first-child { flex: none; width: 2.7rem; font-size: 0.9rem; }
-.dbh-row b { margin-left: 1.2rem; font-size: 1rem; color: var(--color-primary); }
-.dbh-bar { display: flex; flex: none; width: calc(var(--bars-width) * var(--part)); height: 1.6rem; }
-.dbh-bar i {
-  flex-basis: 0;
-  min-width: 0;
-  padding-left: 0.3rem;
-  font-size: 0.85rem;
+.dbh-plots h3 { margin: 0 0 0.5rem; font-size: 1.05rem; color: var(--color-primary); }
+.dbh-plot {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+  background: linear-gradient(var(--color-border) 0 0) 0 var(--height) / 100% 1px no-repeat;
+}
+.dbh-plot > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  height: calc(var(--height) + 1.3rem);
+  font-size: 0.72rem;
+  text-align: center;
+}
+/* From the bottom: the year, the three parts, and the total */
+.dbh-plot small { order: -1; height: 1.3rem; padding-top: 0.2rem; font-size: inherit; line-height: 1.1rem; }
+.dbh-plot b { order: 1; line-height: 1.5; color: var(--color-primary); }
+.dbh-plot i {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--height) * var(--part));
   font-style: normal;
-  line-height: 1.6rem;
   white-space: nowrap;
   color: var(--color-white);
   background: var(--color-accent);
 }
-.dbh-bar i:nth-child(2) { color: var(--color-primary); background: var(--color-light-blue); }
-.dbh-bar i:nth-child(3) { padding: 0; background: var(--color-primary); }
+.dbh-plot b + i + i { color: var(--color-primary); background: var(--color-light-blue); }
+.dbh-plot b + i + i + i { background: var(--color-primary); }
+.dbh-plot > div:hover small { text-decoration: underline; }
 .dashboard :is(.tax-shares, .dbh) + .quiet { text-align: left; }
 .one-line { white-space: nowrap; }
 /* Taxes and fees by kind: a name, a bar, an amount, and a percentage */
@@ -906,6 +919,9 @@ button.piece:hover span { text-decoration: underline; }
   .pieces-title { margin-top: 0.8rem; }
   /* The pieces stand below each other, with the name beside them */
   .pieces { flex-direction: column; min-height: 0; }
+  /* Four lines, also when a kind of spending is 0 */
+  #split .pieces { min-height: 6rem; }
+  #split .piece { flex: none; }
   .piece {
     display: grid;
     grid-template-columns: calc(var(--part) * 0.45% + 4px) 1fr;

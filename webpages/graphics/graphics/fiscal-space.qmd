@@ -734,30 +734,30 @@ by_law <- function(rows) {
 }
 shares <- read_data("shares")
 
-# Revenue sharing (DBH) of some years: a bar with the amounts inside, and the total beside it. All bars
-# have one scale. Palm oil is too narrow for a number. `data-box` is for the box with all amounts.
+# Revenue sharing (DBH): a column for every year, with the amounts inside and the total above it. Both
+# charts have one scale. A part that is too low for a number has none, but `data-box` has all amounts.
 paid   <- read_data("paid")
 unpaid <- read_data("unpaid")
-longest <- max(with(paid, taxes + resources + palm_oil))
-dbh_rows <- function(years, resources, taxes, palm_oil, when) {
-  pmap(tibble(years, resources, taxes, palm_oil), \(years, resources, taxes, palm_oil) {
-    amounts <- c("Natural resources" = resources, "Taxes" = taxes, "Palm oil" = palm_oil)
-    all     <- sum(amounts)
-    in_box  <- sprintf("%s: %.1f (%.0f%%)", names(amounts), amounts, 100 * amounts / all)
-    tags$div(
-      class = "dbh-row", tabindex = 0, `data-box` = paste(c(
-        sprintf("%s %d: Rp %.1f trillion", when, years, all), in_box[amounts > 0]
-      ), collapse = "|"),
-      tags$span(years),
-      tags$span(
-        class = "dbh-bar", style = paste0("--part: ", round(all / longest, 4)),
-        map2(amounts, names(amounts), \(amount, name) {
-          tags$i(style = paste0("flex-grow: ", amount), if (name != "Palm oil") sprintf("%.1f", amount))
-        })
-      ),
-      tags$b(sprintf("%.1f", all))
-    )
-  })
+dbh_top  <- 220 # trillion rupiah, the height of the charts
+dbh_plot <- function(years, resources, taxes, palm_oil, when) {
+  tags$div(class = "dbh-plot", pmap(
+    tibble(years, resources, taxes, palm_oil),
+    \(years, resources, taxes, palm_oil) {
+      amounts <- c("Natural resources" = resources, "Taxes" = taxes, "Palm oil" = palm_oil)
+      all     <- sum(amounts)
+      in_box  <- sprintf("%s: %.1f (%.0f%%)", names(amounts), amounts, 100 * amounts / all)
+      tags$div(
+        tabindex = 0, `data-box` = paste(c(
+          sprintf("%s %d: Rp %.1f trillion", when, years, all), in_box[amounts > 0]
+        ), collapse = "|"),
+        tags$b(sprintf("%.1f", all)),
+        map(amounts, \(amount) {
+          tags$i(style = paste0("--part: ", round(amount / dbh_top, 4)), if (amount > 15) sprintf("%.1f", amount))
+        }),
+        tags$small(years)
+      )
+    }
+  ))
 }
 
 tags$div(
@@ -789,17 +789,24 @@ tags$div(
     tags$div(
       class = "dbh",
       tags$p(class = "dbh-key", tags$span("Natural resources"), tags$span("Taxes"), tags$span("Palm oil")),
-      tags$h4("Paid in the year"),
-      with(paid, dbh_rows(year, resources, taxes, palm_oil, "Paid in")),
-      tags$h4(ask_after("Not yet paid at the end of", "too-much", "what was not yet paid")),
-      with(unpaid, dbh_rows(up_to, resources, taxes, palm_oil, "Not yet paid at the end of")),
+      tags$div(
+        class = "dbh-plots",
+        tags$div(
+          tags$h3("Paid in the year"),
+          with(paid, dbh_plot(year, resources, taxes, palm_oil, "Paid in"))
+        ),
+        tags$div(
+          tags$h3(ask_after("Not yet paid", "too-much", "what was not yet paid")),
+          with(unpaid, dbh_plot(up_to, resources, taxes, palm_oil, "Not yet paid at the end of"))
+        )
+      ),
       tags$div(class = "bar-box", hidden = NA)
     ),
     tags$p(
       class = "quiet",
-      "In 2024 the central government paid the regions Rp 153.2 trillion of DBH, after Rp 205.7",
-      "trillion in 2023. At the end of 2025 it still had to pay them Rp 114.0 trillion. What was not yet",
-      "paid includes what was left from the years before, so do not add these years up."
+      "The central government paid the regions Rp 205.7 trillion of DBH in 2023 and Rp 153.2 trillion in",
+      "2024. At the end of 2025 it still had to pay them Rp 114.0 trillion, including what was left from",
+      "the years before."
     )
   ),
   tags$div(
@@ -814,6 +821,7 @@ tags$div(
 ```{=html}
 <!-- What the "?" beside a tax or a transfer opens. fiscal-space.js shows one at a time. -->
 <div id="tax-notes" hidden>
+<div data-about="functions"><b>Functions since 2021</b><p>Since 2021 roads, irrigation, and government buildings are under economic affairs. Until 2020 they were under housing and public facilities. So do not compare these two functions before and after 2021.</p><p>Culture moved from tourism to education in the same year.</p></div>
 <div data-about="regions"><b>The regions</b><p>All local governments: the provinces, kabupaten, and kota.</p></div>
 <div data-about="central-tax"><b>Central tax</b><i>Pajak pusat</i><p>Taxes that people and companies pay to the central government, such as income tax and VAT. It is not revenue of the regions, which get a part of the central budget as transfers.</p><p>I found no complete table of central tax by province, so the page cannot compare what a region paid with what it received.</p></div>
 <div data-about="local-tax"><b>Local tax</b><i>Pajak daerah</i><p>Taxes that people and companies pay to the regions, such as those on vehicles and buildings. They are a part of own-source revenue (PAD). The land tax of plantations, forests, and mines is a central tax.</p><p class="quiet">Source: UU 1/2022, article 4</p></div>
@@ -823,7 +831,7 @@ tags$div(
 <div data-about="not-shared"><b>VAT and company income tax: 0%</b><p>The law does not share these two with the regions. They go into the central budget, which also pays for DAU and DAK.</p><p class="quiet">Source: UU 1/2022, article 111</p></div>
 <div data-about="royalties"><b>Mining royalties</b><p>Money that companies pay to the government for the coal and minerals that they take. It is not a tax, so it is not in the Rp 89 of Figure 13. Of every Rp 100, Rp 32 goes to the kabupaten or kota where the mine is, Rp 16 to its province, and Rp 32 to other kabupaten and kota.</p><p class="quiet">Source: UU 1/2022, article 116</p></div>
 <div data-about="later-years"><b>DBH in 2026 and 2027</b><p>The regions get less than the percentages of this figure. The budget laws of these two years set DBH at 50% of the revenue that is shared, which I read as about half of these percentages, or less. The plan for 2026 is Rp 58.5 trillion. In 2024 the central government paid Rp 153.2 trillion.</p><p class="quiet">Source: UU 17/2025 and UU 26/2026, explanation of article 10</p></div>
-<div data-about="too-much"><b>DBH that was not yet paid</b><i>Kurang bayar DBH</i><p>Every year a rule of the Minister of Finance sets what the central government still has to pay. In August 2026 the ministry ordered the payment of Rp 10.1 trillion of what was left up to 2024 (KMK 198/2026).</p><p>In other cases it had paid too much (lebih bayar): Rp 15.5 trillion up to 2025. That is not subtracted here.</p><p>What was paid in a year includes some money for the years before.</p><p class="quiet">Source: LKPP 2022 and 2024 (paid), and PMK 90/2023, 89/2024, 120/2025, and 101/2026 (not yet paid)</p></div>
+<div data-about="too-much"><b>DBH that was not yet paid</b><i>Kurang bayar DBH</i><p>A column shows what was not yet paid at the end of that year, including what was left from the years before. Every year a rule of the Minister of Finance sets what the central government still has to pay. In August 2026 the ministry ordered the payment of Rp 10.1 trillion of what was left up to 2024 (KMK 198/2026).</p><p>In other cases it had paid too much (lebih bayar): Rp 15.5 trillion up to 2025. That is not subtracted here.</p><p>What was paid in a year includes some money for the years before.</p><p class="quiet">Source: LKPP 2022 and 2024 (paid), and PMK 90/2023, 89/2024, 120/2025, and 101/2026 (not yet paid)</p></div>
 <div data-about="not-in-it"><b>Not in the Rp 45</b><p>Fees and other own-source revenue of the regions, and money that ministries spend in the regions themselves.</p></div>
 <div data-about="june"><b>Why January to June</b><p>The ministry publishes one file during the year, about the first half (Semester I). The percentages are my own: the amount in that file, divided by the amount of the whole year.</p></div>
 </div>
@@ -853,7 +861,7 @@ tags$div(
 <div id="split-education" class="pieces"></div>
 <div class="pieces-title"><h3>Health</h3> <p id="split-health-small" class="quiet pieces-note"></p></div>
 <div id="split-health" class="pieces"></div>
-<div class="pieces-title"><h3><label for="task">Another function</label> <select id="task"></select></h3> <p id="split-other-small" class="quiet pieces-note"></p></div>
+<div class="pieces-title"><h3><label for="task">Another function</label> <select id="task"></select> <button type="button" class="note-help" data-note="functions" aria-label="What changed in 2021?">?</button></h3> <p id="split-other-small" class="quiet pieces-note"></p></div>
 <div id="split-other" class="pieces"></div>
 <p id="split-words" class="quiet note more-note">Loading the numbers</p>
 </section>
@@ -1348,6 +1356,15 @@ number_list <- numbers |>
 stopifnot(provinces$name[match(c("ID-93", "ID-94", "ID-95", "ID-96"), provinces$id)] ==
   c("Papua Selatan", "Papua Tengah", "Papua Pegunungan", "Papua Barat Daya"))
 
+# Changes with the script and its data, so a browser never uses an old script with new data
+version <- c(
+  "webpages/graphics/graphics/fiscal-space.js",
+  paste0("data/public/local-budgets/", c("rows", "assets", "more", "functions"), ".json")
+) |>
+  tools::md5sum() |>
+  rlang::hash() |>
+  str_sub(1, 8)
+
 tags$script(HTML(
   as_const("years", years),
   as_const("places", place_list, digits = 4),
@@ -1365,12 +1382,13 @@ tags$script(HTML(
   as_const("prices", prices$index),
   as_const("blues", blues),
   as_const("grey", jsonlite::unbox(grey)),
-  as_const("zeroColour", jsonlite::unbox(zero_colour))
+  as_const("zeroColour", jsonlite::unbox(zero_colour)),
+  as_const("version", jsonlite::unbox(version))
 ))
+tags$script(src = paste0("fiscal-space.js?v=", version), type = "module")
 ```
 
 ```{=html}
-<script src="fiscal-space.js" type="module"></script>
 
 <details class="section fold" id="code">
 <summary><h2>Make these figures yourself</h2></summary>

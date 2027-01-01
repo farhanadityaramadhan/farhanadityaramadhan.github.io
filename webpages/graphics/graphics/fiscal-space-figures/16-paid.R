@@ -13,8 +13,8 @@ sharing <- bind_rows(
   )
 print(sharing, n = Inf)
 
-ggplot(sharing, aes(trillion, fct_rev(factor(year)), fill = fct_rev(name))) +
-  geom_col() +
-  facet_wrap(~part, ncol = 1, scales = "free_y") +
+ggplot(sharing, aes(factor(year), trillion, fill = fct_rev(name))) +
+  geom_col(width = 0.85) +
+  facet_wrap(~part, scales = "free_x") +
   scale_fill_manual(values = blues[c(5, 2, 4)], guide = guide_legend(reverse = TRUE)) +
   labs(title = "DBH from the central government to the regions, trillion rupiah", x = NULL, y = NULL, fill = "From")
