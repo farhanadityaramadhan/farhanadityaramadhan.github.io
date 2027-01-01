@@ -1,4 +1,4 @@
-# Figure 22: cash and unpaid bills on 31 December, 2017 to 2024
+# Figure 22: cash and unpaid bills on 31 December, 2017 to 2025
 my_place <- "ID"          # Indonesia
 my_prices <- "nominal"    # "nominal": as in the data, or "real": in prices of 2025
 

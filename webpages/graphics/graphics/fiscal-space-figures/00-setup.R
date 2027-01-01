@@ -13,6 +13,8 @@ read_clean <- function(name, folder = "local-budgets") {
 }
 
 # --- One table with every place and year ---
+# Numbers that do not fit other years or other reports are empty here. They are in left-out.csv:
+# read_clean("left-out")
 # Indonesia, 7 islands and island groups, 38 whole provinces, their 38 provincial governments only,
 # and 508 kabupaten and kota. A whole province adds up the provincial government and all its
 # kabupaten and kota, and money they pay each other counts once, as far as the files show it. All
@@ -62,7 +64,9 @@ budgets <- bind_rows(
       name = coalesce(name, "Indonesia"), province_id = id,
       level = case_when(id == "ID" ~ "country", str_starts(id, "island") ~ "island", .default = "province")
     )
-)
+) |>
+  # Seven functions by type of spending. The columns of education and health are already there.
+  left_join(read_clean("more-functions"), by = c("id", "year"))
 budgets <- budgets |>
   mutate(
     # The groups of rows. Unknown numbers stay empty (NA).
@@ -141,6 +145,10 @@ title_of <- function(key) {
     half_goods_year = "spending on goods and services of the year",
     half_capital_year = "capital spending of the year"
   )[whole_of(key)]
+  # The kinds of spending of the seven other functions, such as "spending on economic affairs"
+  if (numbers$part[match(key, numbers$key)] == "task") {
+    whole <- paste("spending on", str_to_lower(str_replace(numbers$group[match(key, numbers$key)], ", ", " and ")))
+  }
   if (is.na(whole)) paste0(name_of(key), ", trillion rupiah")
   else paste0(name_of(key), ", percent of all ", whole)
 }
@@ -253,8 +261,17 @@ theme_map <- theme_void() +
 
 # --- Figures that are drawn in the same way ---
 
+# Some files do not have every year. Then a figure takes the nearest year, like the page does.
+nearest_year <- function(key, my_year) {
+  known <- as.integer(str_split_1(as.character(numbers$years[match(key, numbers$key)]), " "))
+  year  <- known[which.min(abs(known - my_year))]
+  if (year != my_year) message("There are no numbers for ", my_year, ", so this shows ", year, ".")
+  year
+}
+
 # Figures 18 and 19: a bar for every kind of local tax or fee, the largest on top
 draw_kinds <- function(side, my_place, my_year, my_prices) {
+  my_year <- nearest_year(if (side == "tax") "tax_power" else "fee_waste", my_year)
   kinds <- filter(numbers, part == side)
   place <- filter(budgets, id == my_place, year == my_year)
   bars  <- place |>
@@ -280,7 +297,7 @@ draw_kinds <- function(side, my_place, my_year, my_prices) {
 # Figures 22 and 23: two amounts of the balance sheet, side by side for every year
 draw_balance <- function(keys, colours, my_place, my_prices) {
   budgets |>
-    filter(id == my_place, year >= 2017, year <= 2024) |>
+    filter(id == my_place, year >= 2017) |>
     select(year, all_of(keys)) |>
     pivot_longer(-year, names_to = "part") |>
     mutate(

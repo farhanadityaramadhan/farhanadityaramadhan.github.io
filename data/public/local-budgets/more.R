@@ -32,6 +32,16 @@ add_up <- function(data, keys) rowSums(select(data, all_of(keys)), na.rm = TRUE)
 total  <- budgets |>
   transmute(
     year, id, taxes, fees, staff, goods, capital,
+    end = if_else(is.na(taxes) | is.na(staff) | is.na(left_before), NA, add_up(budgets, c(
+      "taxes", "fees", "companies", "other_own", "centre", "shared_revenue", "general_grant",
+      "special_grant", "autonomy", "from_regions", "region_share", "region_aid", "grants_received",
+      "emergency_aid", "other_income", "left_before", "reserve_used", "companies_sold", "loans",
+      "lending_returned", "other_in"
+    )) - add_up(budgets, c(
+      "staff", "goods", "interest", "subsidies", "grants", "social", "capital", "unexpected",
+      "share_passed_on", "aid_passed_on", "other_spending", "reserve_filled", "invested",
+      "debt_repaid", "lending", "other_out"
+    ))),
     income = add_up(budgets, c(
       "taxes", "fees", "companies", "other_own", "centre", "shared_revenue", "general_grant",
       "special_grant", "autonomy", "from_regions", "region_share", "region_aid",
@@ -258,7 +268,21 @@ taxes_all <- mutate(taxes_all, reason = if_else(
   is.na(reason) & paste(year, id) %in% paste(wrong_tax$year, wrong_tax$id), "wrong tax", reason
 ))
 
-# --- What education and health money was paid for, 2016 to 2024 ---
+# --- What the money of each function was paid for, 2016 to 2024 ---
+
+# A piece of the name in the files, the name of the function in purposes.csv, and its English name
+tasks <- tribble(
+  ~pattern, ~task, ~english, ~official,
+  "pelayanan umum", "government", "General public services", "Pelayanan Umum",
+  "ketertiban", "safety", "Public order, security", "Ketertiban dan Keamanan",
+  "ekonomi", "economy", "Economic affairs", "Ekonomi",
+  "lingkungan", "environment", "Environmental protection", "Lingkungan Hidup",
+  "perumahan", "housing", "Housing, public facilities", "Perumahan dan Fasilitas Umum",
+  "kesehatan", "health", "Health", "Kesehatan",
+  "pariwisata", "tourism", "Tourism, and culture to 2020", "Pariwisata dan Budaya",
+  "pendidikan", "education", "Education", "Pendidikan",
+  "perlindungan sosial", "social_care", "Social protection", "Perlindungan Sosial"
+)
 
 read_split <- function(year) {
   file  <- file_of("fungsi", year)
@@ -266,7 +290,7 @@ read_split <- function(year) {
   read_long(file, sheet, fill_headings = TRUE) |>
     mutate(
       text = str_to_lower(label),
-      task = case_when(str_detect(text, "kesehatan") ~ "health", str_detect(text, "pendidikan") ~ "education"),
+      task = tasks$task[match(str_extract(text, str_flatten(tasks$pattern, "|")), tasks$pattern)],
       kind = case_when(
         str_detect(text, "pegawai") ~ "staff", str_detect(text, "barang") ~ "goods",
         str_detect(text, "modal") ~ "capital", str_detect(text, "lainnya") ~ "other"
@@ -280,9 +304,11 @@ read_split <- function(year) {
     transmute(year, id = code_of(place), key = paste(task, kind, sep = "_"), value, isEstimated)
 }
 split_keys <- c(outer(c("staff", "goods", "capital", "other"), c("education", "health"), \(x, y) paste(y, x, sep = "_")))
-split_all <- map(2016:2024, read_split) |>
+split_wide <- map(2016:2024, read_split) |>
   list_rbind() |>
-  pivot_wider(names_from = key, values_from = value, values_fill = 0) |>
+  pivot_wider(names_from = key, values_from = value, values_fill = 0)
+split_all <- split_wide |>
+  select(year, id, isEstimated, all_of(split_keys)) |>
   left_join(select(purposes, year, id, education, health), by = c("year", "id"))
 split_all <- split_all |>
   mutate(
@@ -294,7 +320,41 @@ split_all <- split_all |>
     )
   )
 
-# --- Cash and debts on 31 December, 2017 to 2024 ---
+# The other seven functions, in the same way. They have a file of their own, which the page only loads
+# when somebody wants to see them.
+other_tasks <- filter(tasks, !task %in% c("education", "health"))
+split_kinds <- c("staff", "goods", "capital", "other")
+keys_of     <- function(task) paste(task, split_kinds, sep = "_")
+task_keys   <- unlist(map(other_tasks$task, keys_of))
+task_all    <- split_wide |>
+  select(year, id, isEstimated, all_of(task_keys)) |>
+  left_join(select(purposes, year, id, all_of(other_tasks$task)), by = c("year", "id"))
+# In 2017 housing and environment are swapped for most places (see clean.R). purposes.csv has them
+# right, so the kinds move along with them. Where that is not clear, both stay empty.
+is_near   <- function(x, y) (abs(x - y) <= 2) %in% TRUE
+in_file   <- \(task) add_up(task_all, keys_of(task))
+is_swapped <- task_all$year == 2017 & !is_near(in_file("housing"), task_all$housing) &
+  is_near(in_file("housing"), task_all$environment) & is_near(in_file("environment"), task_all$housing)
+is_unclear <- task_all$year == 2017 & !is.na(task_all$government) & is.na(task_all$housing)
+swapped    <- task_all
+task_all[is_swapped, keys_of("housing")]     <- swapped[is_swapped, keys_of("environment")]
+task_all[is_swapped, keys_of("environment")] <- swapped[is_swapped, keys_of("housing")]
+task_all[is_unclear, c(keys_of("housing"), keys_of("environment"))] <- NA
+task_sums <- map(set_names(other_tasks$task, paste0(other_tasks$task, "_all")), \(task) {
+  if_else(is.na(task_all[[paste0(task, "_staff")]]), NA, add_up(task_all, keys_of(task)))
+})
+differs <- map2(task_sums, other_tasks$task, \(all, task) (abs(all - task_all[[task]]) > 2) %in% TRUE) |>
+  reduce(`|`)
+task_all <- task_all |>
+  mutate(!!!task_sums) |>
+  mutate(reason = case_when(
+    isEstimated ~ "estimated", is.na(government) ~ "left out before", differs ~ "does not fit",
+    if_any(all_of(task_keys), \(x) x < 0) ~ "minus"
+  ))
+print(c(swapped = sum(is_swapped), unclear = sum(is_unclear)))
+print(count(task_all, year, reason) |> pivot_wider(names_from = reason, values_from = n))
+
+# --- Cash and debts on 31 December, 2017 to 2025 ---
 
 # The file of 2016 has unpaid bills for only a few places
 balance_names <- tribble(
@@ -303,22 +363,37 @@ balance_names <- tribble(
   "^[0-9. ]*utang belanja$", "bills",
   "^[0-9. ]*piutang transfer pemerintah pusat$", "centre_owes",
   "^[0-9. ]*tanah$", "land", # only for a check
-  "^[0-9. ]*(utang pinjaman jangka pendek|bagian lancar utang jangka panjang|utang dalam negeri|utang jangka panjang lainnya|utang kepada .*)$", "debts"
+  "^[0-9. ]*(utang pinjaman jangka pendek|bagian lancar utang jangka panjang|utang dalam negeri|utang jangka panjang lainnya|utang kepada .*|utang pembiayaan utang daerah.*)$", "debts"
 )
+# In the file of 2025, 78 governments stand there twice. Rows that are exactly the same count once. When
+# two rows have different amounts, it is not clear which one is right, and the place is left out.
+two_amounts <- character()
 read_balance <- function(year) {
   file <- file_of("neraca", year)
+  if (year == 2025) {
+    rows <- read_excel(file, "RAW") |>
+      transmute(place = namapemda, label = standarjenisneraca, value = nilaianggaran) |>
+      distinct()
+    named <- mutate(rows, text = str_to_lower(label)) |>
+      filter(str_detect(text, paste(balance_names$pattern[balance_names$key != "land"], collapse = "|")))
+    two_amounts <<- unique(code_of(named$place[duplicated(named[c("place", "label")])]))
+    return(name_them(rows, balance_names) |> mutate(year, .before = 1))
+  }
   read_long(file, if (year == 2021) "Pivot" else if (year %in% 2022:2024) "Sheet2" else 1) |>
     mutate(label = str_remove(label, "^.* \\| ")) |> # only the last heading
     name_them(balance_names) |>
     mutate(year, .before = 1)
 }
 balance_keys <- c("cash", "bills", "centre_owes", "debts")
-balance_all <- map(2017:2024, read_balance) |>
+balance_all <- map(2017:2025, read_balance) |>
   list_rbind() |>
   pivot_wider(names_from = key, values_from = value, values_fill = 0) |>
   inner_join(select(total, year, id, balance_income = income), by = c("year", "id")) |>
   # The money left at the end of the year (SiLPA) is mostly cash
   left_join(transmute(budgets, year = year - 1, id, left = left_before), by = c("year", "id")) |>
+  # There is no file of 2026 yet, so for 2025 it is what the budget of 2025 itself had left
+  left_join(select(total, year, id, end), by = c("year", "id")) |>
+  mutate(left = if_else(year == 2025, end, left)) |>
   mutate(land_2021 = land[match(2021, year)], .by = id)
 
 # In the files of 2023 and 2024 all amounts of many places are two times too high, and of a few
@@ -327,7 +402,7 @@ balance_all <- map(2017:2024, read_balance) |>
 # only when both agree.
 balance_all <- balance_all |>
   mutate(
-    times     = if_else(year >= 2023 & left > 0, round(cash / left), 1),
+    times     = if_else(year %in% 2023:2024 & left > 0, round(cash / left), 1),
     is_exact  = times %in% 2:4 & abs(cash / left / times - 1) < 0.03,
     land_fits = abs(land / land_2021 / times - 1) < 0.3,
     times     = if_else((is_exact & land_fits) %in% TRUE, times, 1),
@@ -336,6 +411,7 @@ balance_all <- balance_all |>
     centre_owes = if_else(year < 2022, NA, centre_owes),
     reason = case_when(
       is.na(balance_income) ~ "no budget", cash <= 0 ~ "no cash",
+      year == 2025 & id %in% two_amounts ~ "two amounts",
       bills < 0 | debts < 0 | centre_owes < 0 ~ "minus",
       # Cash and the money left are far apart, by more than five percent of the revenue
       abs(cash - left) > 0.05 * balance_income ~ "cash does not fit",
@@ -422,6 +498,8 @@ sides <- list(
   half    = list(data = half_all, keys = c(half_keys, paste0(half_keys, "_year")), weight = "spending")
 )
 
+task_side <- list(data = task_all, keys = c(task_keys, names(task_sums)), weight = "spending")
+
 # Every government alone. What is not usable stays empty.
 alone <- map(sides, \(side) {
   side$data |> filter(is.na(reason)) |> select(year, id, all_of(side$keys))
@@ -450,10 +528,20 @@ sum_side <- function(side, group_of) {
     filter(known >= 0.75) |>
     select(year, id = group, all_of(side$keys))
 }
-together <- map(sides, \(side) {
-  bind_rows(sum_side(side, \(id) "ID"), sum_side(side, \(id) island_of(home(id))), sum_side(side, home))
-}) |>
+sum_all  <- \(side) bind_rows(
+  sum_side(side, \(id) "ID"), sum_side(side, \(id) island_of(home(id))), sum_side(side, home)
+)
+together <- map(sides, sum_all) |>
   reduce(full_join, by = c("year", "id")) |>
+  arrange(id, year)
+
+# The seven other functions: one table, where "ID-11-only" is the provincial government of Aceh alone
+only <- function(id) if_else(id %in% areas$id, id, paste0(id, "-only"))
+functions <- task_all |>
+  filter(is.na(reason)) |>
+  select(year, id, all_of(task_side$keys)) |>
+  mutate(id = only(id)) |>
+  bind_rows(sum_all(task_side)) |>
   arrange(id, year)
 
 # --- Checks ---
@@ -462,6 +550,7 @@ page_2024 <- filter(combined, id == "ID", year == 2024)
 indonesia <- filter(together, id == "ID")
 stopifnot(
   !anyDuplicated(alone[c("year", "id")]), !anyDuplicated(together[c("year", "id")]),
+  !anyDuplicated(functions[c("year", "id")]),
   # The kinds add up to their sum
   all(near(add_up(alone, tax_keys), alone$taxes_all, 0.5) | is.na(alone$taxes_all) | alone$year == 2018),
   all(near(add_up(alone, fee_keys), alone$fees_all, 0.5) | is.na(alone$fees_all)),
@@ -507,7 +596,7 @@ numbers <- tribble(
   "fee_towers", "fee", "Services", "fees_all", "Telecom tower fees", "Retribusi Pengendalian Menara Telekomunikasi",
   "fee_building", "fee", "Permits", "fees_all", "Building permit fees", "Retribusi Izin Mendirikan Bangunan, now Persetujuan Bangunan Gedung",
   "fee_workers", "fee", "Permits", "fees_all", "Foreign worker fees", "Retribusi Penggunaan Tenaga Kerja Asing",
-  "fee_mining", "fee", "Permits", "fees_all", "Mining money (2024)", "Retribusi Pertambangan Rakyat",
+  "fee_mining", "fee", "Permits", "fees_all", "Share of mining profits", "Retribusi Pertambangan Rakyat",
   "fee_other", "fee", "Other", "fees_all", "Other local fees", "(my sum of the small ones)",
   "education_staff", "split", "Education", "education_all", "Education: personnel", "Pendidikan, Belanja Pegawai",
   "education_goods", "split", "Education", "education_all", "Education: goods, services", "Pendidikan, Belanja Barang dan Jasa",
@@ -527,7 +616,26 @@ numbers <- tribble(
   "half_capital", "half", "January to June", "half_capital_year", "Capital spending, by June", "Belanja Modal, Semester I"
 ) |>
   left_join(read_clean("captions"), by = "key") # what each number means, written by hand
-stopifnot(!anyNA(numbers$about), setequal(setdiff(numbers$key, "result"), c(tax_keys, fee_keys, split_keys, balance_keys, "bills_minus_cash", half_keys)))
+# The four kinds of the other functions have the same words every time
+about_kind <- c(
+  staff = "Pay and allowances", goods = "Supplies, services, maintenance, and travel",
+  capital = "Buildings, roads, equipment, and other lasting things",
+  other = "Everything that is not for personnel, goods and services, or capital, such as grants and aid,"
+)
+name_kind     <- c(staff = "personnel", goods = "goods, services", capital = "capital spending", other = "grants, other")
+official_kind <- c(staff = "Pegawai", goods = "Barang dan Jasa", capital = "Modal", other = "Lainnya")
+in_words      <- \(english) str_to_lower(str_replace(str_remove(english, ", and culture to 2020"), ", ", " and "))
+task_numbers <- other_tasks |>
+  cross_join(tibble(kind = split_kinds)) |>
+  transmute(
+    key = paste(task, kind, sep = "_"), part = "task", group = english, of = paste0(task, "_all"),
+    name = paste0(str_remove(english, ", (and|public|security).*"), ": ", name_kind[kind]),
+    official = paste0(official, ", Belanja ", official_kind[kind]),
+    about = paste0(about_kind[kind], " within the function \"", in_words(english), "\".")
+  )
+numbers <- bind_rows(numbers, task_numbers) |>
+  arrange(match(part, c("financing", "tax", "fee", "split", "task", "balance", "half")))
+stopifnot(!anyNA(numbers$about), setequal(setdiff(numbers$key, "result"), c(tax_keys, fee_keys, split_keys, task_keys, balance_keys, "bills_minus_cash", half_keys)))
 
 # Where each of the five blues begins, like in clean.R
 round_nice <- function(x) {
@@ -535,8 +643,9 @@ round_nice <- function(x) {
   signif(pmax(1, round(2 * x / size) / 2) * size, 2)
 }
 limits_for <- function(key, of) {
-  shares <- 100 * alone[[key]] / alone[[of]]
-  shares <- shares[alone$id %in% areas$id]
+  data   <- if (key %in% task_keys) functions else alone
+  shares <- 100 * data[[key]] / data[[of]]
+  shares <- shares[data$id %in% areas$id]
   if (key %in% c("tax_vehicle", "tax_owner", "tax_fuel", "tax_cigarettes")) return(c(10, 20, 30, 40)) # provinces
   limits <- round_nice(quantile(shares[shares > 0], c(0.4, 0.6, 0.8, 0.93), na.rm = TRUE, names = FALSE))
   for (i in 2:4) if (limits[i] <= limits[i - 1]) limits[i] <- signif(1.5 * limits[i - 1], 2)
@@ -553,7 +662,7 @@ numbers <- numbers |>
     limits = map2(key, of, \(key, of) my_limits[[key]] %||% limits_for(key, of)),
     years = map_chr(key, \(key) {
       if (key == "result") return(paste(2008:2025, collapse = " "))
-      data <- bind_rows(alone, together)
+      data <- if (key %in% task_keys) functions else bind_rows(alone, together)
       paste(sort(unique(data$year[!data[[key]] %in% c(0, NA)])), collapse = " ")
     })
   ) |>
@@ -567,11 +676,12 @@ write_csv(mutate(alone, across(-c(year, id), whole_rupiah)), paste0(output, "mor
 write_csv(mutate(together, across(-c(year, id), whole_rupiah)), paste0(output, "more-combined.csv"), na = "")
 
 # Which budgets have no usable numbers for a side, and why
-reasons <- imap(sides, \(side, name) {
-  side$data |> filter(!is.na(reason), reason != "no budget") |> transmute(side = name, year, id, reason)
-}) |>
-  list_rbind()
-write_csv(reasons, paste0(output, "more-problems.csv"))
+reasons_of <- \(side, name) side$data |>
+  filter(!is.na(reason), year %in% unique(alone$year)) |>
+  transmute(side = name, year, id, reason)
+reasons <- list_rbind(imap(sides, reasons_of))
+write_csv(bind_rows(reasons, reasons_of(task_side, "task")), paste0(output, "more-problems.csv"))
+write_csv(mutate(functions, across(-c(year, id), whole_rupiah)), paste0(output, "more-functions.csv"), na = "")
 write_csv(filter(balance_all, times > 1) |> transmute(year, id, times), paste0(output, "more-doubled.csv"))
 
 # The kinds of assets of 2011 to 2013, also for Indonesia, the islands, and the provinces. There the
@@ -594,30 +704,75 @@ assets_for_page <- split(select(assets_for_page, -id, -year), assets_for_page$id
 # For the page, in billion rupiah, from 2016 to 2025. A row that is always 0 is left out: the page shows 0 for it when the
 # last row of its side, such as `taxes_all`, is known.
 rows <- alone |>
-  mutate(id = if_else(id %in% areas$id, id, paste0(id, "-only"))) |>
-  bind_rows(together) |>
-  complete(id, year = 2016:2025) |>
-  arrange(id, year)
+  mutate(id = only(id)) |>
+  bind_rows(together)
 row_years <- map(set_names(str_split(numbers$years, " "), numbers$key), as.integer)
 base_of   <- unlist(imap(sides, \(side, name) set_names(rep(last(side$keys), length(side$keys)), side$keys)))
 names(base_of) <- str_remove(names(base_of), "^[a-z]+\\.")
-kinds <- split(select(rows, -id, -year), rows$id) |>
-  map(\(place) {
-    imap(as.list(place), \(x, key) {
-      is_gap <- is.na(x) & !is.na(place[[base_of[[key]]]]) & 2016:2025 %in% row_years[[key]]
-      if (all(x %in% c(0, NA)) && !any(is_gap)) NULL else round(x / 1000, 3)
-    }) |>
-      compact()
-  })
+kinds_of <- function(rows, base_of) {
+  rows <- arrange(complete(rows, id, year = 2016:2025), id, year)
+  split(select(rows, -id, -year), rows$id) |>
+    map(\(place) {
+      imap(as.list(place), \(x, key) {
+        is_gap <- is.na(x) & !is.na(place[[base_of[[key]]]]) &
+          2016:2025 %in% (if (key %in% names(row_years)) row_years[[key]] else 2016:2024)
+        if (all(x %in% c(0, NA)) && !any(is_gap)) NULL else round(x / 1000, 3)
+      }) |>
+        compact()
+    })
+}
+kinds <- kinds_of(rows, base_of)
+
+# The numbers that are left out of the sums, in billion rupiah. The page shows them to who chooses this
+# place, as they are in the file, with the reason. A 0 is only written down for the last row of a side.
+# When a government has two amounts for one row, there is no single number to show. All spending and
+# revenue of a budget that is left out comes from left-out.csv.
+filed <- read_clean("left-out") |>
+  pivot_wider(names_from = key, values_from = value)
+filed_base <- filed |>
+  transmute(
+    year, id, balance_income = add_up(filed, intersect(names(filed), c(
+      "taxes", "fees", "companies", "other_own", "centre", "shared_revenue", "general_grant", "special_grant",
+      "autonomy", "from_regions", "region_share", "region_aid", "grants_received", "emergency_aid", "other_income"
+    ))),
+    half_staff_year = staff, half_goods_year = goods, half_capital_year = capital
+  )
+in_file_of <- function(side) {
+  side$data |>
+    filter(!is.na(reason), reason != "two amounts") |>
+    select(year, id, all_of(side$keys)) |>
+    pivot_longer(-c(year, id), names_to = "key", values_to = "value") |>
+    left_join(
+      pivot_longer(filed_base, -c(year, id), names_to = "key", values_to = "base"), by = c("year", "id", "key")
+    ) |>
+    mutate(value = coalesce(value, base)) |>
+    # Without what it is compared with, a number has no share
+    filter(!anyNA(value[key == last(side$keys)]), .by = c(year, id)) |>
+    filter(!is.na(value), value != 0 | key == last(side$keys)) |>
+    transmute(id = only(id), year, key, value = round(value / 1000, 3))
+}
+by_place_and_year <- function(data) {
+  split(data, data$id) |>
+    map(\(place) map(split(place, place$year), \(year) map(set_names(as.list(year$value), year$key), jsonlite::unbox)))
+}
 # Which budgets have no usable numbers, to say it beside the sums
-gaps <- imap(sides, \(side, name) {
+gaps_of <- function(side, name) {
   total |>
     filter(year %in% side$data$year) |>
     anti_join(filter(side$data, is.na(reason)), by = c("year", "id")) |>
-    transmute(province = home(id), year, side = name, name = coalesce(
+    transmute(id, province = home(id), year, side = name, name = coalesce(
       areas$name[match(id, areas$id)],
       paste("the provincial government of", provinces$name[match(id, provinces$id)])
     ))
-}) |>
-  list_rbind()
-jsonlite::write_json(list(kinds = kinds, assets = assets_for_page, gaps = gaps, problems = reasons), paste0(output, "more.json"), na = "null", digits = 6)
+}
+gaps <- list_rbind(imap(sides, gaps_of))
+jsonlite::write_json(assets_for_page, paste0(output, "assets.json"), na = "null")
+jsonlite::write_json(list(
+  kinds = kinds, gaps = gaps, problems = reasons,
+  inFile = by_place_and_year(list_rbind(map(sides, in_file_of)))
+), paste0(output, "more.json"), na = "null", digits = 6)
+jsonlite::write_json(list(
+  kinds = kinds_of(functions, set_names(rep(last(task_side$keys), length(task_side$keys)), task_side$keys)),
+  gaps = gaps_of(task_side, "task"), problems = reasons_of(task_side, "task"),
+  inFile = by_place_and_year(in_file_of(task_side))
+), paste0(output, "functions.json"), na = "null", digits = 6)

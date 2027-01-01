@@ -2,6 +2,8 @@
    loads first. In order: the bar, the two boxes with all choices, the map, every Rp 100, every
    row, charts and tables, the taxes, notes, and then the smaller screens. */
 
+:root { --color-light-blue: #94c0e0; } /* the second colour of a bar, as in the charts */
+
 /* The bar at the top: what, where, and when */
 .follow-item {
   display: flex;
@@ -30,6 +32,11 @@
 .opens-box > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .all-choices { flex: none; font-size: 0.85rem; color: var(--color-accent); }
 .all-choices::after { content: " \25BE"; }
+@media (min-width: 768px) and (max-width: 1239px) {
+  /* The name needs the room. The arrow still says that there is more to choose. */
+  .all-choices { font-size: 0; }
+  .all-choices::after { font-size: 0.85rem; }
+}
 
 /* The year and the prices share the third part of the bar */
 .follow-when label { flex: 1; min-width: 0; white-space: nowrap; }
@@ -239,7 +246,7 @@
 /* What one area is, and the buttons that change it, stand below the map */
 .level-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.4rem 1.25rem;
   margin-top: 0.4rem;
@@ -249,6 +256,39 @@
 /* Without "grow" it has no width before its text is there, and dashboard.js cannot measure it */
 .dashboard .level-note { flex-grow: 1; line-height: 1.4; }
 .level-note b { color: var(--color-primary); }
+
+/* Three lines, so the questions below stay where they are when an answer is longer */
+@media (min-width: 1280px) {
+  .reading { min-height: 4.5em; }
+}
+
+/* Figure 6 fits on the screen, also when the table beside it is taller */
+.fill > #yearly-chart { max-height: calc(var(--room) - 7rem); }
+
+/* Where a rule changed: a "?" at the top of a chart, and a thin line down to the years */
+.chart .break {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -2px);
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  border: 1px solid var(--color-accent);
+  border-radius: 50%;
+  background: var(--color-white);
+  font-size: 0.75rem;
+  line-height: 1;
+}
+.chart .break::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  height: calc(var(--height) - 1.1rem);
+  border-left: 1px dashed var(--color-accent);
+  pointer-events: none;
+}
+.chart .break[aria-expanded="true"] { background: var(--color-primary); color: var(--color-white); }
 
 /* The ranking, the key of the colours, and the small maps */
 .ranking-group { display: flex; gap: 1rem; margin-bottom: 0.15rem; }
@@ -288,6 +328,16 @@
   margin: 0.6rem 0 0.35rem;
 }
 .pieces-title h3 { flex: none; font-size: 1.05rem; color: var(--color-primary); }
+.pieces-title h3:has(select) { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; min-width: 0; }
+.pieces-title select {
+  max-width: 100%;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-white);
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--color-text);
+}
 .pieces {
   display: flex;
   gap: 2px;
@@ -494,27 +544,53 @@ button.piece:hover span { text-decoration: underline; }
 }
 .tax-shares .piece i {
   width: 100%;
-  background: linear-gradient(to right, var(--color-accent) var(--part), #94c0e0 var(--part));
+  background: linear-gradient(to right, var(--color-accent) var(--part), var(--color-light-blue) var(--part));
 }
 
 /* Revenue sharing that is paid, and not yet paid */
-.tax-owed { display: grid; gap: 1rem; text-align: left; }
-.tax-owed p { margin: 0 0 0.25rem; font-weight: 400; color: inherit; }
-.tax-owed p b { margin-right: 0.45rem; font-size: 1.35rem; color: var(--color-primary); }
-.owed-bar { display: flex; gap: 2px; width: var(--part); min-height: 3.6rem; }
-.owed-bar span {
-  flex-basis: 0;
-  min-width: 0;
-  padding: 0.35rem 0;
-  font-size: 0.85rem;
-  line-height: 1.25;
-  color: #fff;
+/* Revenue sharing (DBH): a bar for every year, with the amounts inside and the total beside it */
+.dbh { position: relative; text-align: left; }
+.dbh h4 {
+  margin: 0.7rem 0 0.25rem;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+.dashboard .dbh-key { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: 0; font-size: 0.9rem; font-weight: 400; color: var(--color-text); }
+.dbh-key span::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 0.35rem;
   background: var(--color-accent);
 }
-.owed-bar b { display: block; font-size: 1rem; }
-.owed-bar span:has(b) { padding-inline: 0.5rem; }
-.unpaid span { border: 2px dashed var(--color-accent); color: var(--color-text); background: none; }
-.dashboard :is(.tax-shares, .tax-owed) + .quiet { text-align: left; }
+.dbh-key :nth-child(2)::before { background: var(--color-light-blue); }
+.dbh-key :nth-child(3)::before { background: var(--color-primary); }
+.dbh-row {
+  --bars-width: calc(100% - 6.9rem); /* without the year and the total */
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+.dbh-row > span:first-child { flex: none; width: 2.7rem; font-size: 0.9rem; }
+.dbh-row b { margin-left: 1.2rem; font-size: 1rem; color: var(--color-primary); }
+.dbh-bar { display: flex; flex: none; width: calc(var(--bars-width) * var(--part)); height: 1.6rem; }
+.dbh-bar i {
+  flex-basis: 0;
+  min-width: 0;
+  padding-left: 0.3rem;
+  font-size: 0.85rem;
+  font-style: normal;
+  line-height: 1.6rem;
+  white-space: nowrap;
+  color: var(--color-white);
+  background: var(--color-accent);
+}
+.dbh-bar i:nth-child(2) { color: var(--color-primary); background: var(--color-light-blue); }
+.dbh-bar i:nth-child(3) { padding: 0; background: var(--color-primary); }
+.dashboard :is(.tax-shares, .dbh) + .quiet { text-align: left; }
 .one-line { white-space: nowrap; }
 /* Taxes and fees by kind: a name, a bar, an amount, and a percentage */
 .kind-list {
@@ -547,7 +623,7 @@ button.piece:hover span { text-decoration: underline; }
 .kind-list button:hover { background: var(--color-accent-bg); }
 .kind-list button[aria-pressed="true"] { background: var(--color-primary); }
 .kind-list button[aria-pressed="true"] :is(span, b) { color: var(--color-white); }
-.kind-list button[aria-pressed="true"] i { background: #94c0e0; }
+.kind-list button[aria-pressed="true"] i { background: var(--color-light-blue); }
 
 /* The "?" beside a word opens a small box, the same as in the box with all choices */
 .note-help {
@@ -565,7 +641,21 @@ button.piece:hover span { text-decoration: underline; }
   background: var(--color-primary);
   color: var(--color-white);
 }
-#note-box { z-index: 1100; text-align: left; }
+#note-box { z-index: 1100; max-height: min(60vh, 26rem); overflow-y: auto; text-align: left; }
+#note-box ul { margin: 0.5rem 0 0; padding-left: 1.1rem; }
+#note-box li { margin-bottom: 0.3rem; }
+#note-box li button, .opens-list {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--color-accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+#note-box li button:hover, .opens-list:hover, .opens-list[aria-expanded="true"] { text-decoration-style: solid; }
 
 /* Figure 21: three small charts with a bar for every year. A whole bar is a whole year. */
 .half-bars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
@@ -596,18 +686,31 @@ button.piece:hover span { text-decoration: underline; }
 .half-plot button { padding: 0; border: none; background: none; color: var(--color-text); }
 .half-plot i { position: relative; display: block; height: var(--height); font-style: normal; }
 .half-plot button i {
-  background: linear-gradient(to top, var(--color-accent) var(--part), #94c0e0 var(--part));
+  background: linear-gradient(to top, var(--color-accent) var(--part), var(--color-light-blue) var(--part));
 }
-.half-plot b {
-  position: absolute;
-  inset: auto 0 calc(var(--part) + 1px);
-  font-size: 0.72rem;
-  line-height: 1.3;
-  text-align: center;
-  color: var(--color-primary);
-}
-.half-plot .is-high b { bottom: calc(var(--part) - 1.1rem); color: var(--color-white); }
 .half-plot small { display: block; margin-top: 0.2rem; font-size: 0.72rem; text-align: center; }
+/* Looks like the box in the other charts */
+.half-frame { position: relative; }
+.bar-box {
+  position: absolute;
+  z-index: 3;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--color-primary);
+  background: var(--color-white);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.bar-box :is(b, span) { display: block; font-weight: 400; }
+.bar-box span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.35rem;
+  background: var(--colour);
+}
 .half-plot button:hover small { text-decoration: underline; }
 .half-plot [aria-pressed="true"] small { font-weight: 700; color: var(--color-primary); }
 
@@ -660,7 +763,8 @@ button.piece:hover span { text-decoration: underline; }
 }
 
 @media (max-width: 1240px) {
-  .rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* All four lists are in sight. A box that scrolls inside would hide the last two. */
+  .rows { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; }
 }
 
 @media (min-width: 1100px) {
@@ -682,7 +786,14 @@ button.piece:hover span { text-decoration: underline; }
   .compare.tight :is(th, td) { padding-block: 2px; }
 }
 
+@media (min-width: 768px) and (max-width: 940px) {
+  /* On a small map the key of the colours would cover Bali and Nusa Tenggara, so it stands below */
+  .map .key { position: static; margin-top: 0.4rem; }
+}
+
 @media (min-width: 768px) and (max-width: 1279px) {
+  /* Room for two lines, so the buttons stay where they are */
+  .dashboard .level-note { min-height: 2.8em; }
   /* Beside a narrow map the note goes above the buttons, over the full width */
   .level-row { flex-direction: column; align-items: flex-end; }
   .level-row > p { align-self: stretch; }
@@ -784,7 +895,7 @@ button.piece:hover span { text-decoration: underline; }
   .rows, .terms > div { grid-template-columns: minmax(0, 1fr); }
   .terms--three dd + dd { grid-column: auto; }
   .choices-lists .choice-help { width: 2.75rem; font-size: 1.05rem; } /* wide enough for a thumb */
-  .rows { --row: 1.6rem; max-height: calc(var(--room) - 11.5rem); }
+  .rows { --row: 1.6rem; }
   .section h2 .place-name.may-wrap { display: inline; white-space: normal; }
   .dashboard :is(#split-words, #hundred-note) { margin-top: 0.7rem; }
   /* Exactly 0 and no numbers get a line of their own, or the key is wider than the screen */
@@ -839,7 +950,7 @@ button.piece:hover span { text-decoration: underline; }
     padding-block: 0.15rem;
   }
   .tax-step .label { min-height: 0; }
-  .tax-step .label, .tax-step .tax-list, .tax-step .tax-owed, .tax-step .quiet {
+  .tax-step .label, .tax-step .tax-list, .tax-step .dbh, .tax-step .quiet {
     grid-column: 1 / -1;
   }
 }
@@ -868,4 +979,9 @@ button.piece:hover span { text-decoration: underline; }
   .compare.tight { line-height: 1.25; }
   .map .unit-choice { grid-template-columns: auto auto; }
   .tiny-maps--nine { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+}
+
+@media (max-width: 540px) {
+  /* A long name, such as Kota Padangsidimpuan, can break. Else the table gets wider than the screen. */
+  .compare.tight thead th { overflow-wrap: anywhere; hyphens: auto; }
 }

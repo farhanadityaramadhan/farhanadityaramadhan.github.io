@@ -24,6 +24,7 @@ tax,2017,ID-9206,wrong tax
 tax,2017,ID-9605,wrong tax
 tax,2017,ID-9211,wrong tax
 tax,2017,ID-7606,wrong tax
+tax,2018,ID-1310,no budget
 tax,2018,ID-1409,does not fit
 tax,2018,ID-1703,not said
 tax,2018,ID-3205,does not fit
@@ -135,6 +136,8 @@ tax,2025,ID-1207,wrong tax
 tax,2025,ID-1572,wrong tax
 tax,2025,ID-3315,wrong tax
 tax,2025,ID-3572,wrong tax
+tax,2025,ID-6472,no budget
+tax,2025,ID-7106,no budget
 tax,2025,ID-8109,wrong tax
 tax,2025,ID-9120,wrong tax
 tax,2025,ID-7502,wrong tax
@@ -200,6 +203,7 @@ fee,2017,ID-3674,does not fit
 fee,2017,ID-1903,not said
 fee,2017,ID-1904,not said
 fee,2017,ID-9207,not said
+fee,2018,ID-1310,no budget
 fee,2018,ID-3213,does not fit
 fee,2018,ID-6409,does not fit
 fee,2018,ID-9503,does not fit
@@ -288,12 +292,13 @@ fee,2022,ID-9115,nothing
 fee,2023,ID-9406,nothing
 fee,2024,ID-91,does not fit
 fee,2024,ID-94,nothing
+fee,2024,ID-9404,no budget
 fee,2024,ID-9406,nothing
+fee,2025,ID-6472,no budget
 fee,2025,ID-9406,nothing
 split,2016,ID-1110,left out before
 split,2016,ID-1102,left out before
 split,2016,ID-1171,left out before
-split,2016,ID-1204,left out before
 split,2016,ID-1303,left out before
 split,2016,ID-1302,left out before
 split,2016,ID-1304,left out before
@@ -340,6 +345,7 @@ split,2016,ID-7207,left out before
 split,2016,ID-7203,left out before
 split,2016,ID-7206,left out before
 split,2016,ID-73,left out before
+split,2016,ID-7308,left out before
 split,2016,ID-7316,left out before
 split,2016,ID-7304,left out before
 split,2016,ID-7322,left out before
@@ -358,7 +364,6 @@ split,2016,ID-5310,left out before
 split,2016,ID-5309,left out before
 split,2016,ID-5312,left out before
 split,2016,ID-5314,left out before
-split,2016,ID-5315,left out before
 split,2016,ID-5317,left out before
 split,2016,ID-8105,left out before
 split,2016,ID-9110,left out before
@@ -379,21 +384,18 @@ split,2016,ID-9671,left out before
 split,2016,ID-7605,left out before
 split,2016,ID-7602,left out before
 split,2016,ID-6503,left out before
-split,2016,ID-7308,left out before
+split,2016,ID-1204,left out before
 split,2017,ID-1102,left out before
 split,2017,ID-1111,left out before
 split,2017,ID-1107,left out before
 split,2017,ID-1171,left out before
 split,2017,ID-1175,left out before
 split,2017,ID-1207,left out before
-split,2017,ID-1203,left out before
 split,2017,ID-1225,left out before
-split,2017,ID-1278,left out before
 split,2017,ID-1309,left out before
 split,2017,ID-1303,left out before
 split,2017,ID-1371,left out before
 split,2017,ID-1372,left out before
-split,2017,ID-1377,left out before
 split,2017,ID-1310,left out before
 split,2017,ID-1402,left out before
 split,2017,ID-1407,left out before
@@ -437,7 +439,6 @@ split,2017,ID-5206,left out before
 split,2017,ID-5203,left out before
 split,2017,ID-5314,left out before
 split,2017,ID-8105,left out before
-split,2017,ID-9401,left out before
 split,2017,ID-9403,left out before
 split,2017,ID-9171,left out before
 split,2017,ID-9119,left out before
@@ -451,6 +452,10 @@ split,2017,ID-1905,left out before
 split,2017,ID-92,left out before
 split,2017,ID-9202,left out before
 split,2017,ID-6501,left out before
+split,2017,ID-1278,left out before
+split,2017,ID-1377,left out before
+split,2017,ID-9401,left out before
+split,2017,ID-1203,left out before
 split,2018,ID-1110,left out before
 split,2018,ID-1406,left out before
 split,2018,ID-3213,left out before
@@ -622,24 +627,27 @@ split,2023,ID-7209,left out before
 split,2023,ID-7316,left out before
 split,2023,ID-5314,left out before
 split,2023,ID-1901,left out before
+split,2024,ID-16,left out before
 split,2024,ID-3205,left out before
 split,2024,ID-3315,left out before
+split,2024,ID-3372,left out before
+split,2024,ID-3572,left out before
+split,2024,ID-6110,left out before
 split,2024,ID-7315,left out before
 split,2024,ID-7403,left out before
 split,2024,ID-8109,left out before
 split,2024,ID-91,left out before
+split,2024,ID-9115,left out before
 split,2024,ID-9120,left out before
+split,2024,ID-8271,left out before
+split,2024,ID-8201,left out before
 split,2024,ID-7502,left out before
 split,2024,ID-9206,left out before
+split,2024,ID-9302,left out before
 split,2024,ID-9303,left out before
 split,2024,ID-9501,left out before
 split,2024,ID-9504,left out before
 split,2024,ID-9671,left out before
-split,2024,ID-16,left out before
-split,2024,ID-3572,left out before
-split,2024,ID-6110,left out before
-split,2024,ID-9115,left out before
-split,2024,ID-9302,left out before
 split,2024,ID-9602,left out before
 balance,2017,ID-1472,minus
 balance,2017,ID-1812,minus
@@ -656,6 +664,7 @@ balance,2017,ID-9212,cash does not fit
 balance,2018,ID-1206,cash does not fit
 balance,2018,ID-1272,cash does not fit
 balance,2018,ID-13,cash does not fit
+balance,2018,ID-1310,no budget
 balance,2018,ID-1406,cash does not fit
 balance,2018,ID-3218,cash does not fit
 balance,2018,ID-6209,cash does not fit
@@ -712,7 +721,9 @@ balance,2021,ID-3309,cash does not fit
 balance,2021,ID-6101,cash does not fit
 balance,2021,ID-6372,cash does not fit
 balance,2021,ID-7173,cash does not fit
+balance,2021,ID-7402,no budget
 balance,2021,ID-5316,cash does not fit
+balance,2021,ID-81,no budget
 balance,2021,ID-8104,cash does not fit
 balance,2021,ID-8105,cash does not fit
 balance,2021,ID-8202,cash does not fit
@@ -725,7 +736,6 @@ balance,2023,ID-1108,no cash
 balance,2023,ID-1278,no cash
 balance,2023,ID-1374,may be doubled
 balance,2023,ID-1571,may be doubled
-balance,2023,ID-1606,may be doubled
 balance,2023,ID-1672,cash does not fit
 balance,2023,ID-1803,may be doubled
 balance,2023,ID-1871,may be doubled
@@ -759,17 +769,48 @@ balance,2024,ID-6306,cash does not fit
 balance,2024,ID-7409,cash does not fit
 balance,2024,ID-5205,cash does not fit
 balance,2024,ID-3671,cash does not fit
+balance,2025,ID-1211,two amounts
+balance,2025,ID-1217,two amounts
+balance,2025,ID-1220,two amounts
+balance,2025,ID-1610,two amounts
+balance,2025,ID-1806,two amounts
+balance,2025,ID-1872,two amounts
+balance,2025,ID-1809,two amounts
+balance,2025,ID-1811,two amounts
+balance,2025,ID-3528,two amounts
+balance,2025,ID-3515,two amounts
+balance,2025,ID-6107,cash does not fit
+balance,2025,ID-6172,two amounts
+balance,2025,ID-6110,two amounts
+balance,2025,ID-6111,two amounts
+balance,2025,ID-6472,no budget
+balance,2025,ID-7105,two amounts
+balance,2025,ID-7106,no budget
+balance,2025,ID-7108,two amounts
+balance,2025,ID-7107,two amounts
+balance,2025,ID-7312,cash does not fit
+balance,2025,ID-5105,two amounts
+balance,2025,ID-82,two amounts
+balance,2025,ID-8204,two amounts
+balance,2025,ID-2172,two amounts
+balance,2025,ID-9207,two amounts
+balance,2025,ID-6571,two amounts
+balance,2025,ID-9404,may be doubled
 half,2016,ID-1407,too large
 half,2016,ID-1603,months missing
 half,2016,ID-1601,too large
 half,2016,ID-1610,months missing
+half,2016,ID-1613,no budget
 half,2016,ID-3304,months missing
+half,2016,ID-3327,no budget
 half,2016,ID-3519,too large
+half,2016,ID-3503,no budget
 half,2016,ID-7316,months missing
 half,2016,ID-9110,months missing
 half,2016,ID-9502,months missing
 half,2016,ID-9506,too large
 half,2016,ID-3601,more than the year
+half,2016,ID-7501,no budget
 half,2016,ID-9202,months missing
 half,2017,ID-1172,months missing
 half,2017,ID-1407,months missing
@@ -778,6 +819,7 @@ half,2017,ID-5101,months missing
 half,2017,ID-9405,too large
 half,2017,ID-9406,months missing
 half,2017,ID-9407,months missing
+half,2017,ID-92,no budget
 half,2017,ID-9202,too large
 half,2017,ID-9208,months missing
 half,2017,ID-7603,too large
@@ -794,15 +836,404 @@ half,2020,ID-3603,too large
 half,2021,ID-3517,months missing
 half,2021,ID-3521,months missing
 half,2021,ID-7404,months missing
+half,2021,ID-7402,no budget
+half,2021,ID-7413,no budget
 half,2021,ID-2104,months missing
 half,2021,ID-9202,months missing
 half,2021,ID-9603,months missing
 half,2021,ID-9211,months missing
 half,2021,ID-65,months missing
 half,2022,ID-8107,months missing
+half,2023,ID-1108,no budget
+half,2023,ID-1403,no budget
+half,2023,ID-1601,no budget
+half,2023,ID-6401,no budget
+half,2023,ID-7103,no budget
+half,2023,ID-7208,no budget
+half,2023,ID-7209,no budget
+half,2023,ID-5314,no budget
+half,2023,ID-1901,no budget
 half,2023,ID-95,months missing
 half,2023,ID-96,months missing
 half,2023,ID-9605,months missing
 half,2024,ID-1109,months missing
+half,2024,ID-7403,no budget
 half,2024,ID-8102,months missing
+half,2025,ID-6472,no budget
+half,2025,ID-7106,no budget
 half,2025,ID-9502,months missing
+task,2016,ID-1110,left out before
+task,2016,ID-1102,left out before
+task,2016,ID-1109,minus
+task,2016,ID-1171,left out before
+task,2016,ID-1303,left out before
+task,2016,ID-1302,left out before
+task,2016,ID-1304,left out before
+task,2016,ID-1376,left out before
+task,2016,ID-1372,left out before
+task,2016,ID-1310,left out before
+task,2016,ID-1402,left out before
+task,2016,ID-1409,left out before
+task,2016,ID-1406,left out before
+task,2016,ID-1410,left out before
+task,2016,ID-1501,left out before
+task,2016,ID-1503,left out before
+task,2016,ID-1509,left out before
+task,2016,ID-1605,left out before
+task,2016,ID-1601,left out before
+task,2016,ID-1613,left out before
+task,2016,ID-1702,left out before
+task,2016,ID-1803,left out before
+task,2016,ID-3203,left out before
+task,2016,ID-3212,left out before
+task,2016,ID-3213,left out before
+task,2016,ID-3275,left out before
+task,2016,ID-3325,left out before
+task,2016,ID-3329,left out before
+task,2016,ID-3321,left out before
+task,2016,ID-3319,left out before
+task,2016,ID-3327,left out before
+task,2016,ID-3328,left out before
+task,2016,ID-3323,left out before
+task,2016,ID-3375,left out before
+task,2016,ID-3403,left out before
+task,2016,ID-3401,left out before
+task,2016,ID-3404,left out before
+task,2016,ID-3526,left out before
+task,2016,ID-3503,left out before
+task,2016,ID-3523,left out before
+task,2016,ID-6104,left out before
+task,2016,ID-6101,left out before
+task,2016,ID-6110,left out before
+task,2016,ID-6204,left out before
+task,2016,ID-6471,left out before
+task,2016,ID-7171,left out before
+task,2016,ID-7207,left out before
+task,2016,ID-7203,left out before
+task,2016,ID-7206,left out before
+task,2016,ID-73,left out before
+task,2016,ID-7308,left out before
+task,2016,ID-7316,left out before
+task,2016,ID-7304,left out before
+task,2016,ID-7322,left out before
+task,2016,ID-7373,left out before
+task,2016,ID-7324,left out before
+task,2016,ID-7318,left out before
+task,2016,ID-7371,left out before
+task,2016,ID-7404,left out before
+task,2016,ID-7472,left out before
+task,2016,ID-7408,left out before
+task,2016,ID-7414,left out before
+task,2016,ID-5101,left out before
+task,2016,ID-5102,left out before
+task,2016,ID-5208,left out before
+task,2016,ID-5310,left out before
+task,2016,ID-5309,left out before
+task,2016,ID-5312,left out before
+task,2016,ID-5314,left out before
+task,2016,ID-5317,left out before
+task,2016,ID-8105,left out before
+task,2016,ID-9110,left out before
+task,2016,ID-9115,left out before
+task,2016,ID-9505,left out before
+task,2016,ID-9407,left out before
+task,2016,ID-9408,left out before
+task,2016,ID-8202,left out before
+task,2016,ID-8205,left out before
+task,2016,ID-3671,left out before
+task,2016,ID-1971,left out before
+task,2016,ID-7502,left out before
+task,2016,ID-7501,left out before
+task,2016,ID-2105,left out before
+task,2016,ID-2102,left out before
+task,2016,ID-2104,left out before
+task,2016,ID-9671,left out before
+task,2016,ID-7605,left out before
+task,2016,ID-7602,left out before
+task,2016,ID-6503,left out before
+task,2016,ID-1204,left out before
+task,2017,ID-1102,left out before
+task,2017,ID-1111,left out before
+task,2017,ID-1107,left out before
+task,2017,ID-1171,left out before
+task,2017,ID-1175,left out before
+task,2017,ID-1207,left out before
+task,2017,ID-1225,left out before
+task,2017,ID-1309,left out before
+task,2017,ID-1303,left out before
+task,2017,ID-1371,left out before
+task,2017,ID-1372,left out before
+task,2017,ID-1310,left out before
+task,2017,ID-1402,left out before
+task,2017,ID-1407,left out before
+task,2017,ID-1406,left out before
+task,2017,ID-1501,left out before
+task,2017,ID-1502,left out before
+task,2017,ID-1601,left out before
+task,2017,ID-1672,left out before
+task,2017,ID-1704,left out before
+task,2017,ID-1871,left out before
+task,2017,ID-1811,left out before
+task,2017,ID-1812,left out before
+task,2017,ID-32,left out before
+task,2017,ID-3216,left out before
+task,2017,ID-3210,left out before
+task,2017,ID-3214,left out before
+task,2017,ID-3272,left out before
+task,2017,ID-3218,left out before
+task,2017,ID-3329,left out before
+task,2017,ID-3320,left out before
+task,2017,ID-3404,left out before
+task,2017,ID-3517,left out before
+task,2017,ID-3521,left out before
+task,2017,ID-3523,left out before
+task,2017,ID-3572,left out before
+task,2017,ID-6110,left out before
+task,2017,ID-6207,left out before
+task,2017,ID-6208,left out before
+task,2017,ID-6302,left out before
+task,2017,ID-6305,left out before
+task,2017,ID-6401,left out before
+task,2017,ID-6409,left out before
+task,2017,ID-72,left out before
+task,2017,ID-7209,left out before
+task,2017,ID-7211,left out before
+task,2017,ID-7326,left out before
+task,2017,ID-7472,left out before
+task,2017,ID-7409,left out before
+task,2017,ID-5206,left out before
+task,2017,ID-5203,left out before
+task,2017,ID-5314,left out before
+task,2017,ID-8105,left out before
+task,2017,ID-9403,left out before
+task,2017,ID-9171,left out before
+task,2017,ID-9119,left out before
+task,2017,ID-9506,left out before
+task,2017,ID-9405,left out before
+task,2017,ID-82,left out before
+task,2017,ID-3671,left out before
+task,2017,ID-3673,left out before
+task,2017,ID-3674,left out before
+task,2017,ID-1905,left out before
+task,2017,ID-92,left out before
+task,2017,ID-9202,left out before
+task,2017,ID-6501,left out before
+task,2017,ID-1278,left out before
+task,2017,ID-1377,left out before
+task,2017,ID-9401,left out before
+task,2017,ID-1203,left out before
+task,2018,ID-1110,left out before
+task,2018,ID-1406,left out before
+task,2018,ID-3213,left out before
+task,2018,ID-3320,left out before
+task,2018,ID-3503,minus
+task,2018,ID-3523,left out before
+task,2018,ID-6104,left out before
+task,2018,ID-6409,left out before
+task,2018,ID-7404,left out before
+task,2018,ID-7403,left out before
+task,2018,ID-7472,left out before
+task,2018,ID-7410,left out before
+task,2018,ID-5320,minus
+task,2018,ID-9115,left out before
+task,2018,ID-9120,left out before
+task,2019,ID-1105,minus
+task,2019,ID-1172,minus
+task,2019,ID-1272,left out before
+task,2019,ID-1303,left out before
+task,2019,ID-3320,left out before
+task,2019,ID-7203,minus
+task,2019,ID-5206,minus
+task,2019,ID-5203,minus
+task,2019,ID-5305,left out before
+task,2019,ID-9115,left out before
+task,2019,ID-1905,minus
+task,2020,ID-1105,minus
+task,2020,ID-1175,left out before
+task,2020,ID-1272,left out before
+task,2020,ID-1214,minus
+task,2020,ID-1221,left out before
+task,2020,ID-1222,left out before
+task,2020,ID-1501,left out before
+task,2020,ID-1802,minus
+task,2020,ID-1808,left out before
+task,2020,ID-3302,minus
+task,2020,ID-3307,minus
+task,2020,ID-3401,minus
+task,2020,ID-7304,left out before
+task,2020,ID-7404,left out before
+task,2020,ID-7403,left out before
+task,2020,ID-7410,left out before
+task,2020,ID-7413,left out before
+task,2020,ID-5206,minus
+task,2020,ID-5203,minus
+task,2020,ID-5316,left out before
+task,2020,ID-5320,minus
+task,2020,ID-8108,left out before
+task,2020,ID-9304,left out before
+task,2020,ID-9115,left out before
+task,2020,ID-9119,left out before
+task,2020,ID-3671,left out before
+task,2020,ID-1905,minus
+task,2021,ID-1103,estimated
+task,2021,ID-1204,estimated
+task,2021,ID-1274,estimated
+task,2021,ID-1220,estimated
+task,2021,ID-1278,estimated
+task,2021,ID-13,left out before
+task,2021,ID-1371,estimated
+task,2021,ID-1372,estimated
+task,2021,ID-1310,estimated
+task,2021,ID-1406,estimated
+task,2021,ID-15,estimated
+task,2021,ID-1506,estimated
+task,2021,ID-16,estimated
+task,2021,ID-1603,estimated
+task,2021,ID-1671,estimated
+task,2021,ID-1672,estimated
+task,2021,ID-1608,estimated
+task,2021,ID-1613,estimated
+task,2021,ID-17,estimated
+task,2021,ID-1704,estimated
+task,2021,ID-1709,estimated
+task,2021,ID-31,estimated
+task,2021,ID-3209,estimated
+task,2021,ID-3319,estimated
+task,2021,ID-3372,estimated
+task,2021,ID-3376,estimated
+task,2021,ID-35,estimated
+task,2021,ID-3526,estimated
+task,2021,ID-3522,estimated
+task,2021,ID-3511,estimated
+task,2021,ID-3525,estimated
+task,2021,ID-3508,estimated
+task,2021,ID-3519,estimated
+task,2021,ID-3521,estimated
+task,2021,ID-3528,estimated
+task,2021,ID-3513,minus
+task,2021,ID-3515,estimated
+task,2021,ID-3523,estimated
+task,2021,ID-6107,estimated
+task,2021,ID-6104,estimated
+task,2021,ID-6103,estimated
+task,2021,ID-6171,estimated
+task,2021,ID-6110,estimated
+task,2021,ID-6204,estimated
+task,2021,ID-6212,estimated
+task,2021,ID-6303,estimated
+task,2021,ID-6304,estimated
+task,2021,ID-6302,estimated
+task,2021,ID-6301,estimated
+task,2021,ID-6403,estimated
+task,2021,ID-7171,estimated
+task,2021,ID-7106,estimated
+task,2021,ID-7107,estimated
+task,2021,ID-7110,estimated
+task,2021,ID-7207,estimated
+task,2021,ID-7202,estimated
+task,2021,ID-7271,estimated
+task,2021,ID-7209,estimated
+task,2021,ID-7211,estimated
+task,2021,ID-73,estimated
+task,2021,ID-7303,estimated
+task,2021,ID-7308,estimated
+task,2021,ID-7316,estimated
+task,2021,ID-7306,estimated
+task,2021,ID-7304,estimated
+task,2021,ID-7309,estimated
+task,2021,ID-7373,estimated
+task,2021,ID-7324,estimated
+task,2021,ID-7301,estimated
+task,2021,ID-7314,estimated
+task,2021,ID-7305,estimated
+task,2021,ID-7318,estimated
+task,2021,ID-7404,estimated
+task,2021,ID-7402,estimated
+task,2021,ID-7403,estimated
+task,2021,ID-7405,estimated
+task,2021,ID-7406,estimated
+task,2021,ID-7407,estimated
+task,2021,ID-7410,estimated
+task,2021,ID-7412,estimated
+task,2021,ID-7411,estimated
+task,2021,ID-7413,estimated
+task,2021,ID-7415,estimated
+task,2021,ID-5205,estimated
+task,2021,ID-5208,estimated
+task,2021,ID-5305,estimated
+task,2021,ID-5307,estimated
+task,2021,ID-5316,estimated
+task,2021,ID-81,estimated
+task,2021,ID-8103,estimated
+task,2021,ID-8102,estimated
+task,2021,ID-8104,estimated
+task,2021,ID-8171,estimated
+task,2021,ID-8105,estimated
+task,2021,ID-91,estimated
+task,2021,ID-9403,estimated
+task,2021,ID-9105,estimated
+task,2021,ID-9115,estimated
+task,2021,ID-9407,estimated
+task,2021,ID-82,estimated
+task,2021,ID-8205,estimated
+task,2021,ID-8208,estimated
+task,2021,ID-19,estimated
+task,2021,ID-1902,estimated
+task,2021,ID-1905,estimated
+task,2021,ID-7502,estimated
+task,2021,ID-21,estimated
+task,2021,ID-2103,estimated
+task,2021,ID-2105,estimated
+task,2021,ID-2171,estimated
+task,2021,ID-2104,estimated
+task,2021,ID-92,estimated
+task,2021,ID-9601,estimated
+task,2021,ID-9671,estimated
+task,2021,ID-9605,estimated
+task,2021,ID-9604,estimated
+task,2021,ID-9211,estimated
+task,2021,ID-9212,estimated
+task,2022,ID-1102,left out before
+task,2022,ID-1809,minus
+task,2022,ID-6310,minus
+task,2022,ID-7312,left out before
+task,2022,ID-8106,minus
+task,2022,ID-9401,left out before
+task,2022,ID-9303,left out before
+task,2023,ID-1108,left out before
+task,2023,ID-1278,minus
+task,2023,ID-1403,left out before
+task,2023,ID-1601,left out before
+task,2023,ID-3371,left out before
+task,2023,ID-3572,left out before
+task,2023,ID-6401,left out before
+task,2023,ID-7103,left out before
+task,2023,ID-7204,minus
+task,2023,ID-7208,left out before
+task,2023,ID-7209,left out before
+task,2023,ID-7316,left out before
+task,2023,ID-5314,left out before
+task,2023,ID-1901,left out before
+task,2023,ID-2171,minus
+task,2024,ID-16,left out before
+task,2024,ID-3205,left out before
+task,2024,ID-3315,left out before
+task,2024,ID-3372,left out before
+task,2024,ID-3572,left out before
+task,2024,ID-6110,left out before
+task,2024,ID-7315,left out before
+task,2024,ID-7403,left out before
+task,2024,ID-8109,left out before
+task,2024,ID-91,left out before
+task,2024,ID-9115,left out before
+task,2024,ID-9120,left out before
+task,2024,ID-8271,left out before
+task,2024,ID-8201,left out before
+task,2024,ID-7502,left out before
+task,2024,ID-9206,left out before
+task,2024,ID-9302,left out before
+task,2024,ID-9303,left out before
+task,2024,ID-9501,left out before
+task,2024,ID-9504,left out before
+task,2024,ID-9671,left out before
+task,2024,ID-9602,left out before

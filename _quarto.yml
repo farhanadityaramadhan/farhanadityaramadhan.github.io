@@ -12,6 +12,8 @@ project:
     - data/public/forest-loss/*.geojson
     - data/public/local-budgets/rows.json
     - data/public/local-budgets/more.json
+    - data/public/local-budgets/functions.json
+    - data/public/local-budgets/assets.json
   post-render:
     # Windows only. Installs src/quarto-listing-multiselect.js.
     - tools/fix-listing.bat

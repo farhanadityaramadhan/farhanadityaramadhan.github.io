@@ -2,9 +2,13 @@
 # page uses. Run from the project folder: source("data/public/local-budgets/clean.R")
 #
 # The raw files are not on GitHub. Save them in data/private/local-budgets as apbd_2008.xls to
-# apbd_2025.xlsx, purpose/purpose_2010.xlsx to purpose_2024.xlsx, the newer file of 2015 in djpk/fungsi
-# (see below), consumer-prices.xlsx,
-# inflation.xlsx, and the tables of the ministry's website as website/2024-ID-3319.xml and so on.
+# apbd_2025.xlsx, purpose/purpose_2010.xlsx to purpose_2024.xlsx, the newer file of 2015 in
+# djpk/fungsi, consumer-prices.xlsx, inflation.xlsx, and the tables of the ministry's website as
+# website/2024-ID-3319.xml and so on.
+#
+# In order: read the files, give every row one name and every place one code, check the sums, leave out
+# what does not fit, add spending by function and prices, add up Indonesia and the provinces, write the
+# notes, list everything the page can show, and save.
 
 library(tidyverse)
 library(readxl)
@@ -323,14 +327,14 @@ stopifnot(
 # whether the money left at the end of a year is what the next year starts with. I compared DAU
 # with the regulation of the president that sets it for every place. And I compared the totals of
 # 2012 to 2014 with the books of BPS about local finances, and some with the regional regulation
-# on the accounts. These numbers stay empty on the page. Low numbers in the first year of a new
+# on the accounts. These numbers are not in the sums, the map, and the rankings. Who chooses the place
+# still sees them as they stand in the file, with a note (see `left_out`). Low numbers in the first year of a new
 # kabupaten are normal, and stay. `what` says which part it is: "left" is only the money left
 # over, "loans" only the loans received, and "central" only how the money from the central
 # government is divided into DBH, DAU, DAK, and other funds.
 problems <- tribble(
   ~year, ~place, ~what, ~why,
   2008, "Kab. Probolinggo", "all", "the numbers are the same as those of Kota Probolinggo",
-  2009, "Kab. Aceh Singkil", "spending", "capital spending is missing",
   2009, "Kab. Aceh Tengah", "spending", "salaries are in another row",
   2009, "Kab. Mamuju Utara", "spending", "salaries are in another row",
   2009, "Kab. Nduga", "spending", "there is no spending",
@@ -346,15 +350,14 @@ problems <- tribble(
   2011, "Kota Padang Sidempuan", "spending", "capital spending is missing",
   2012, "Kab. Sekadau", "spending", "there is no spending",
   2013, "Kab. Buru", "spending", "goods and services are missing",
-  2014, "Kab. Padang Pariaman", "all", "the numbers are the same as those of Pasaman",
+  2014, "Kab. Padang Pariaman", "all", "14 of its 20 rows have the same amounts as those of Pasaman",
   2014, "Kab. Sikka", "spending", "only salaries are filled in",
   2014, "Kota Bima", "income", "other own-source revenue is Rp 721 billion, after Rp 4 billion in 2013",
   2014, "Kota Tangerang Selatan", "all", "grants received are Rp 4,043 billion, after Rp 48 billion in 2013, and capital spending is almost 8 times as high",
   2015, "Kab. Karawang", "spending", "goods and services are missing",
   2015, "Kab. Ogan Komering Ulu", "spending", "salaries fall from Rp 464 billion in 2014 to Rp 1 billion",
-  2016, "Kab. Manggarai Barat", "spending", "goods and services are in the row for grants",
   2023, "Kab. Aceh Utara", "spending", "goods and services are more than 6 times as high as in 2022 and 2024",
-  2023, "Kab. Kepulauan Sangihe", "spending", "goods and services are about Rp 90 billion higher than in a later table of the ministry, and the year does not add up",
+  2023, "Kab. Kepulauan Sangihe", "spending", "goods and services are so high that the year ends with minus Rp 116 billion, while 2024 starts with Rp 55 billion",
   2023, "Kab. Bangka", "spending", "goods and services are more than 6 times as high as in 2022 and 2024",
   2023, "Kab. Bengkalis", "spending", "goods and services are more than 6 times as high as in 2022 and 2024",
   2023, "Kab. Parigi Moutong", "spending", "goods and services are more than 6 times as high as in 2022 and 2024",
@@ -364,10 +367,10 @@ problems <- tribble(
   2025, "Kab. Minahasa Utara", "all", "personnel falls from Rp 396 billion in 2024 to Rp 182 billion, while local taxes rise from Rp 79 billion to Rp 633 billion",
   2025, "Kota Samarinda", "all", "revenue and spending are twice as high as in the city's own report (RLPPD 2025)",
   2011, "Prov. Kalimantan Tengah", "all", "the numbers are the same as those of 2010",
-  2012, "Kab. Indragiri Hulu", "all", "almost all numbers are the same as those of 2013",
-  2015, "Kab. Indragiri Hulu", "all", "the numbers are the same as those of Rokan Hulu",
+  2012, "Kab. Indragiri Hulu", "all", "15 of its 16 rows have the same amounts as in 2013",
+  2015, "Kab. Indragiri Hulu", "all", "13 of its 17 rows have the same amounts as those of Rokan Hulu",
   2021, "Prov. Maluku", "all", "the numbers are the same as those of 2020",
-  2021, "Kab. Konawe", "all", "the numbers are the same as those of 2020",
+  2021, "Kab. Konawe", "all", "all revenue is the same to the rupiah as in 2020, and the money for villages is missing",
   2012, "Kab. Pegunungan Bintang", "spending", "a large part of spending is missing",
   2013, "Prov. Sumatera Barat", "spending", "a large part of spending is missing",
   2013, "Kab. Pulau Morotai", "spending", "spending is far more than the money it had",
@@ -383,36 +386,14 @@ problems <- tribble(
   2016, "Kab. Trenggalek", "spending", "the money for villages is missing",
   2016, "Kab. Gorontalo", "spending", "the money for villages is missing",
   2021, "Kab. Muna Barat", "spending", "the money for villages is missing",
-  2023, "Kab. Ogan Komering Ulu", "spending", "the money for villages is missing",
-  2024, "Kab. Muna", "spending", "the money for villages is missing",
-  2012, "Prov. Sulawesi Barat", "spending", "grants are in the row for interest",
-  2013, "Prov. Lampung", "spending", "grants are in the row for interest",
-  2014, "Prov. Bengkulu", "spending", "grants are in the row for interest",
+  2023, "Kab. Ogan Komering Ulu", "spending", "the money for villages falls from Rp 239 billion in 2022 to Rp 112 billion, and is Rp 239 billion in 2024",
+  2024, "Kab. Muna", "spending", "the money for villages falls from Rp 171 billion in 2023 to Rp 72 billion, and is Rp 173 billion in 2025",
   2012, "Kota Bitung", "left", "the surplus is Rp 1,810 billion, after Rp 15 billion in 2011 and before Rp 32 billion in 2013",
-  2018, "Kab. Lima Puluh Kota", "left", "the surplus has a minus sign",
-  2018, "Kab. Puncak", "left", "the surplus has a minus sign",
-  2018, "Kab. Intan Jaya", "left", "the surplus has a minus sign",
-  2018, "Kab. Yalimo", "left", "the surplus has a minus sign",
-  2024, "Kab. Halmahera Selatan", "left", "the surplus has a minus sign",
   # DAU is not the amount in the regulation of the president
   2013, "Kota Sawahlunto", "income", "DAU is Rp 100 billion higher than in the regulation of the president",
   2013, "Kab. Ogan Komering Ulu Timur", "all", "DAU is that of 2014, and BPS has other totals",
-  # The regional regulation on the accounts, or BPS, has another total, which fits the next year
+  # Gorontalo: its regional regulation on the accounts has other amounts
   2013, "Prov. Gorontalo", "all", "the numbers are those of the plan, and not the realised ones",
-  2013, "Prov. Bengkulu", "spending", "spending is about Rp 143 billion lower than in its accounts",
-  2013, "Prov. Jambi", "spending", "spending is about Rp 258 billion higher than in the book of BPS",
-  2012, "Prov. Kepulauan Bangka Belitung", "income", "revenue is about Rp 99 billion higher than in the book of BPS",
-  2014, "Prov. Papua Barat", "spending", "spending is about Rp 83 billion lower than in the book of BPS",
-  2012, "Kab. Tulang Bawang", "spending", "spending is about Rp 181 billion higher than in the book of BPS",
-  2012, "Kab. Aceh Utara", "spending", "spending is about Rp 40 billion higher than in the book of BPS",
-  2012, "Kab. Mamuju Utara", "income", "revenue is about Rp 11 billion lower than in the book of BPS",
-  2013, "Kab. Minahasa Utara", "income", "revenue is about Rp 52 billion higher than in the book of BPS",
-  2013, "Kab. Empat Lawang", "income", "revenue is about Rp 53 billion lower than in the book of BPS",
-  2013, "Kota Batu", "income", "revenue is about Rp 34 billion lower than in the book of BPS",
-  2013, "Kab. Hulu Sungai Selatan", "income", "revenue is about Rp 46 billion lower than in the book of BPS",
-  2013, "Kab. Toraja Utara", "income", "revenue is about Rp 16 billion lower than in the book of BPS",
-  2013, "Kab. Seruyan", "income", "revenue is about Rp 19 billion lower than in the book of BPS",
-  2014, "Kab. Malaka", "income", "revenue is about Rp 8 billion higher than in the book of BPS",
   # One row is almost empty, and the next year does not fit by about the amount that is missing
   2010, "Kab. Pesisir Selatan", "income", "DAK falls from Rp 59 billion in 2009 to almost 0",
   2011, "Kab. Halmahera Timur", "income", "DAK falls from Rp 31 billion in 2010 to 0",
@@ -428,29 +409,9 @@ problems <- tribble(
   2015, "Kab. Lampung Selatan", "spending", "financial assistance given falls from Rp 26 billion in 2014 to 0",
   2017, "Prov. Papua Barat", "spending", "about half of capital spending is missing",
   # The start of the year fits neither the end of the year before nor the end of this year
-  2008, "Kab. Kotabaru", "left", "with this shortfall the year ends at exactly 0",
-  2009, "Kab. Dompu", "left", "the surplus does not fit the years around it",
-  2009, "Kota Prabumulih", "left", "the surplus does not fit the years around it",
-  2010, "Kab. Dogiyai", "left", "the surplus does not fit the years around it",
-  2010, "Kab. Minahasa Tenggara", "left", "the surplus does not fit the years around it",
-  2011, "Kab. Bekasi", "left", "the surplus does not fit the years around it",
-  2011, "Kota Sabang", "left", "the surplus does not fit the years around it",
-  2011, "Kab. Sukamara", "left", "the surplus does not fit the years around it",
-  2011, "Kab. Ngada", "left", "the surplus does not fit the years around it",
-  2012, "Kota Binjai", "left", "the surplus does not fit the years around it",
-  2012, "Kota Sorong", "left", "the surplus does not fit the years around it",
-  2013, "Kab. Bolaang Mongondow Utara", "left", "the surplus does not fit the years around it",
-  2014, "Prov. Bali", "left", "the surplus does not fit the years around it",
-  2014, "Kab. Bangli", "left", "the surplus does not fit the years around it",
-  2015, "Kab. Maybrat", "left", "the surplus does not fit the years around it",
-  2017, "Kota Makassar", "left", "the surplus does not fit the years around it",
-  2018, "Kab. Lombok Timur", "left", "the surplus does not fit the years around it",
-  2021, "Kab. Tapanuli Tengah", "left", "the surplus does not fit the years around it",
-  2021, "Kota Tual", "left", "the surplus does not fit the years around it",
-  2024, "Kab. Musi Banyuasin", "left", "the surplus does not fit the years around it",
   2023, "Kab. Manokwari Selatan", "loans", "without this loan the next year fits exactly",
   # "central": the money from the central government is right as a whole, but not its kinds
-  2008, "Kab. Gunung Mas", "income", "the central transfers are in the row for money from other local governments",
+  2008, "Kab. Gunung Mas", "central", "all central transfers are in the row for revenue shares from other local governments",
   2008, "Kota Banda Aceh", "central", "DAU is in the row for DAK",
   2008, "Kab. Tasikmalaya", "central", "DAU is in the row for DBH",
   2008, "Kab. Banyuwangi", "central", "DAU is in the row for DBH",
@@ -469,7 +430,7 @@ problems <- tribble(
   2016, "Prov. Jambi", "central", "DBH is 0",
   2016, "Kab. Lampung Timur", "central", "DAU and DAK are in the row for DBH",
   2016, "Kab. Sukoharjo", "central", "DBH is 0",
-  2018, "Kab. Rokan Hilir", "income", "all money from other governments is in the row for DAU",
+  2018, "Kab. Rokan Hilir", "central", "all money from the central government and from the province is in the row for DAU",
   2020, "Kab. Bandung Barat", "central", "DAU is in the row for DBH",
   2020, "Kab. Banyuwangi", "central", "DAU and DAK are in the row for DBH",
   2008, "Kab. Berau", "central", "DAU is in the row for DBH",
@@ -505,6 +466,9 @@ without_zeros <- function(left, year, end) {
   left
 }
 
+# The numbers exactly as they stand in the files, for the budgets that are left out below
+in_files <- budgets
+
 # In six budgets the surplus carried over stands in another row of financing. The amounts are what
 # was left at the end of the year before.
 surplus_elsewhere <- tribble(
@@ -525,8 +489,45 @@ for (k in seq_len(nrow(surplus_elsewhere))) {
   budgets[[this$from]][row] <- 0
 }
 
+# What is left at the end of a year has to be the start of the next year. The sum of the rows is used
+# here, because in 2009 one of the two sheets leaves the transfers out of its total.
+end_of_year <- function() {
+  add_up(budgets, income) - add_up(budgets, spending) + add_up(budgets, money_in) - add_up(budgets, money_out)
+}
+# In these budgets the surplus carried over does not fit the end of the year before. With the amount of
+# the year before, this year closes too, within one percent of revenue. So that amount is used.
+surplus_before <- tribble(
+  ~year, ~place,
+  2009, "Kota Prabumulih", 2009, "Kab. Dompu", 2010, "Kab. Minahasa Tenggara", 2010, "Kab. Dogiyai",
+  2011, "Kota Sabang", 2011, "Kab. Bekasi", 2011, "Kab. Ngada", 2011, "Kab. Sukamara",
+  2012, "Kota Binjai", 2012, "Kota Sorong", 2013, "Kab. Bolaang Mongondow Utara", 2014, "Prov. Bali",
+  2014, "Kab. Bangli", 2015, "Kab. Maybrat", 2017, "Kota Makassar", 2018, "Kab. Lima Puluh Kota",
+  2018, "Kab. Puncak", 2018, "Kab. Intan Jaya", 2018, "Kab. Yalimo", 2021, "Kab. Tapanuli Tengah",
+  2021, "Kota Tual", 2024, "Kab. Halmahera Selatan"
+) |>
+  mutate(id = code_of(place), in_file = NA_real_, used = NA_real_)
+for (k in seq_len(nrow(surplus_before))) {
+  this   <- surplus_before[k, ]
+  row    <- which(budgets$year == this$year & budgets$id == this$id)
+  before <- which(budgets$year == this$year - 1 & budgets$id == this$id)
+  after  <- which(budgets$year == this$year + 1 & budgets$id == this$id)
+  surplus_before$in_file[k] <- budgets$left_before[row]
+  surplus_before$used[k]    <- end_of_year()[before]
+  budgets$total_in[row]     <- budgets$total_in[row] - budgets$left_before[row] + end_of_year()[before]
+  budgets$left_before[row]  <- end_of_year()[before]
+  stopifnot(abs(end_of_year()[row] - budgets$left_before[after]) <= 0.01 * budgets$total_income[row])
+}
+
+# The rows of Aceh Singkil in 2009 add up to Rp 63.3 billion less than all its spending, and its row
+# for capital spending is empty. So the difference is counted there.
+singkil <- which(budgets$year == 2009 & budgets$id == code_of("Kab. Aceh Singkil"))
+stopifnot(near(budgets$capital[singkil], 0))
+budgets$capital[singkil] <- budgets$total_spending[singkil] - add_up(budgets, spending)[singkil]
+
 clean <- budgets |>
+  mutate(end = end_of_year()) |>
   mutate(
+    end = if_else(without("income", "spending"), NA, end),
     across(any_of(c("total_income", income, details$shared_revenue)), \(x) if_else(without("income"), NA, x)),
     across(any_of(c("total_spending", spending, assets, details$staff)), \(x) if_else(without("spending"), NA, x)),
     across(any_of(c("total_in", "total_out", money_in, money_out, details$other_in, details$other_out)), \(x) if_else(without(), NA, x)),
@@ -538,7 +539,7 @@ clean <- budgets |>
   arrange(id, year) |>
   mutate(
     left_before = without_zeros(
-      left_before, year, total_income - total_spending + coalesce(total_in, 0) - coalesce(total_out, 0)
+      left_before, year, end
     ),
     .by = id
   ) |>
@@ -772,19 +773,39 @@ too_weak <- tribble(
   2024, "Kab. Rejang Lebong"
 ) |>
   mutate(id = code_of(place))
+# These stand in another row too. For Lampung and Sulawesi Barat, the book of BPS has the same amounts
+# in the right rows. The order matters: a row first gives its own amount away.
+by_hand <- tribble(
+  ~year, ~place, ~from, ~to,
+  2012, "Prov. Sulawesi Barat", "interest", "grants",
+  2012, "Prov. Sulawesi Barat", "subsidies", "social",
+  2013, "Prov. Lampung", "grants", "aid_passed_on",
+  2013, "Prov. Lampung", "interest", "grants",
+  2013, "Prov. Lampung", "subsidies", "social",
+  2014, "Prov. Bengkulu", "interest", "grants",
+  2014, "Prov. Bengkulu", "subsidies", "aid_passed_on",
+  2016, "Kab. Manggarai Barat", "grants", "goods",
+  2017, "Kab. Mamuju", "grants", "aid_passed_on"
+) |>
+  mutate(id = code_of(place))
 moved <- bind_rows(
+  select(by_hand, year, id, from, to),
   wrong_row("emergency_aid", setdiff(income, c("taxes", "fees", "companies", "centre", "from_regions"))),
   wrong_row("social", setdiff(spending, "staff")),
   wrong_row("subsidies", setdiff(spending, "staff")),
   # Aceh Utara: the code above cannot see this one, because its spending of 2012 is left out. The aid
   # is Rp 48 billion in 2012 and 56 in 2014, and 0 in 2013, when social assistance jumps to 53.
   tibble(year = 2013, id = "ID-1108", from = "social", to = "aid_passed_on"),
-  # Money from the central government that stands under money from other local governments
+  # Money from the central government that stands under money from other local governments. For Gunung
+  # Mas the file does not say which kinds it is.
+  tibble(year = 2008, id = "ID-6210", from = "region_share", to = "centre"),
   tibble(year = 2012, id = c("ID-11", "ID-13", "ID-19"), from = "region_share", to = "autonomy"),
   tibble(year = 2024, id = "ID-9404", from = "fees", to = "companies") # Mimika: income from mining
 ) |>
   mutate(amount = coalesce(amount, map_dbl(seq_along(id), \(k) clean[[from[k]]][clean$year == year[k] & clean$id == id[k]]))) |>
   anti_join(too_weak, by = c("year", "id")) |>
+  # What I moved by hand counts, and not what the code above found for the same budget
+  filter(!paste(year, id) %in% paste(by_hand$year, by_hand$id) | row_number() <= nrow(by_hand)) |>
   filter(!is.na(amount)) |>
   slice_min(coalesce(misfit, 0), by = c(year, id, to), with_ties = FALSE) |>
   select(-misfit)
@@ -793,6 +814,96 @@ for (k in seq_len(nrow(moved))) {
   clean[[moved$to[k]]][place] <- coalesce(clean[[moved$to[k]]][place], 0) + clean[[moved$from[k]]][place]
   clean[[moved$from[k]]][place] <- NA
 }
+
+# --- What a reader should know about one budget ---
+
+# Each note stands beside the numbers of that place and year. `kind`: "bps" is another amount in the
+# books of BPS, "gap" is a year that does not fit the next one, and "used" is what this page did.
+in_words <- function(million) {
+  size <- abs(million) / 1000
+  paste0(if_else(million < 0, "\u2212", ""), "Rp ", if_else(
+    size >= 999.5, paste(signif(size / 1000, 3), "trillion"),
+    if_else(
+      size >= 0.9995, paste(if_else(size >= 100, format(round(size), trim = TRUE), as.character(signif(size, 3))), "billion"),
+      paste(signif(1000 * size, 3), "million")
+    )
+  ))
+}
+# The books of BPS have another amount here, in million rupiah. The page always shows the amount of the
+# ministry's file, with this note. `fits` says whether the BPS amount fits the start of the next year.
+bps_differs <- tribble(
+  ~year, ~place, ~side, ~bps, ~fits,
+  2012, "Kab. Donggala", "income", 667248, "only",
+  2012, "Kab. Bungo", "income", 789652, "only",
+  2012, "Kab. Mamuju Utara", "income", 427533, "only",
+  2012, "Kab. Aceh Utara", "spending", 1212683, "only",
+  2013, "Kab. Lahat", "income", 1229820, "only",
+  2013, "Kab. Aceh Tamiang", "income", 669866, "only",
+  2013, "Kab. Kediri", "income", 1773680, "only",
+  2013, "Kab. Toraja Utara", "income", 621560, "only",
+  2013, "Kab. Seruyan", "income", 802159, "only",
+  2013, "Kab. Teluk Bintuni", "income", 1416174, "better",
+  2013, "Kab. Indragiri Hulu", "income", 1384450, "better",
+  2013, "Kota Banda Aceh", "spending", 905809, "only",
+  2013, "Kab. Siak", "spending", 2285374, "only",
+  2013, "Kab. Maluku Tenggara Barat", "spending", 517791, "only",
+  2014, "Kab. Malaka", "income", 373082, "only",
+  2014, "Prov. Papua Barat", "spending", 5428849, "only",
+  2012, "Kab. Kepulauan Mentawai", "spending", 515945, "only",
+  2012, "Kab. Tulang Bawang", "spending", 644581, "only",
+  2012, "Prov. Kepulauan Bangka Belitung", "income", 1384937, "only",
+  2013, "Kab. Minahasa Utara", "income", 589388, "only",
+  2013, "Kab. Empat Lawang", "income", 664268, "only",
+  2013, "Kota Batu", "income", 587806, "only",
+  2013, "Kab. Hulu Sungai Selatan", "income", 849731, "only",
+  2013, "Prov. Jambi", "spending", 3010741, "only",
+  2013, "Prov. Bengkulu", "spending", 1727006, "only"
+) |>
+  mutate(id = code_of(place))
+closing <- clean |>
+  mutate(
+    all_income = if_else(is.na(taxes), NA, add_up(clean, income)),
+    all_spending = if_else(is.na(staff), NA, add_up(clean, spending)),
+    end = if_else(is.na(left_before), NA, all_income - all_spending + add_up(clean, money_in) - add_up(clean, money_out))
+  ) |>
+  select(year, id, all_income, all_spending, left_before, end)
+stopifnot(!anyNA(bps_differs$id), nrow(anti_join(bps_differs, filter(closing, !is.na(all_income)), by = c("year", "id"))) == 0)
+pairs <- closing |>
+  inner_join(transmute(closing, year = year - 1, id, start = left_before), by = c("year", "id")) |>
+  filter(abs(end - start) > 0.05 * all_income) |>
+  anti_join(bps_differs, by = c("year", "id")) |> # the note about BPS already explains these
+  mutate(text = paste0(
+    "It ended ", year, " with ", in_words(end), " (SiLPA), but its file of ", year + 1, " starts with ",
+    in_words(start), ". The files do not show which of the two is right."
+  ))
+notes <- bind_rows(
+  bps_differs |>
+    left_join(closing, by = c("year", "id")) |>
+    transmute(year, id, kind = "bps", side, text = paste0(
+      "The ministry's file has ", in_words(if_else(side == "income", all_income, all_spending)), " of ",
+      if_else(side == "income", "revenue", "spending"), ", and the book of BPS has ", in_words(bps), ". ",
+      if_else(fits == "only", "Only the BPS amount fits", "The BPS amount fits better with"),
+      " what it had left at the start of ", year + 1, "."
+    )),
+  transmute(pairs, year, id, kind = "gap", side = "left", text),
+  transmute(pairs, year = year + 1, id, kind = "gap", side = "left", text),
+  surplus_before |>
+    transmute(year, id, kind = "used", side = "left", text = paste0(
+      "The ministry's file has a surplus carried over (SiLPA) of ", in_words(in_file / 1e6), ". But it ended ",
+      year - 1, " with ", in_words(used / 1e6), ", and with that amount ", year, " also fits the next year. So ",
+      "this page uses that amount."
+    )),
+  tribble(
+    ~year, ~place, ~kind, ~side, ~text,
+    2012, "Kab. Kayong Utara", "same", "income", "Local taxes are Rp 47.8 billion in 2012, after Rp 1.41 billion in 2011 and before Rp 2.57 billion in 2013. The book of BPS has the same amount. The files do not show why it is so high.",
+    2025, "Kab. Mimika", "row_changed", "income", "Other revenue is Rp 1.78 trillion, after Rp 12.8 billion in 2024. Profits from companies fall from Rp 1.57 trillion to Rp 8.21 billion. This is very likely the same mining money in another row, so own-source revenue (PAD) of 2025 is hard to compare with 2024.",
+    2009, "Kab. Aceh Singkil", "used", "spending", "In the ministry's file its capital spending is empty, and the other rows add up to Rp 63.3 billion less than all its spending. This page counts that difference as capital spending.",
+    2018, "Kab. Rokan Hilir", "used", "income", "In the ministry's file, all money from the central government and from the province is in the row for DAU. So the central transfers here also include the money from the province. That was Rp 307 billion in 2017, and Rp 104 billion in 2019."
+  ) |>
+    mutate(id = code_of(place)) |>
+    select(-place)
+) |>
+  arrange(year, id)
 
 governments <- clean |>
   left_join(select(areas, id, province), by = "id") |>
@@ -816,9 +927,9 @@ in_file <- budgets |>
     got_in_file = round((add_up(budgets, received) - if_else(id == "ID-7106" & year == 2013, autonomy, 0)) / 1e6)
   ) |>
   semi_join(filter(problems, what == "income"), by = c("year", "id")) |>
-  # A provincial government gets nothing from itself. And for Gunung Mas in 2008, central money
+  # A provincial government gets nothing from itself
   # stands in these rows.
-  filter(id %in% areas$id, !(id == "ID-6210" & year == 2008))
+  filter(id %in% areas$id)
 governments <- governments |>
   mutate(got = add_up(governments, received)) |>
   left_join(in_file, by = c("year", "id")) |>
@@ -1095,15 +1206,34 @@ taxes_2024 <- tribble(
   # cases 13.33 was paid too much.
   "paid", "natural resources", 91.02, "DBH Sumber Daya Alam",
   "paid", "taxes", 59.33, "DBH Pajak",
-  "paid", "palm oil", 2.82, "DBH Sawit",
-  "unpaid", "natural resources", 40.29, "Kurang bayar DBH Sumber Daya Alam",
-  "unpaid", "taxes", 43.30, "Kurang bayar DBH Pajak"
+  "paid", "palm oil", 2.82, "DBH Sawit"
 )
+# DBH that the central government paid to the regions in a year, in trillion rupiah, from its audited
+# accounts: LKPP 2022 (for 2021 and 2022) and LKPP 2024 (for 2023 and 2024). `taxes` is income tax, land
+# and building tax, and tobacco excise. `resources` is oil, gas, mining, geothermal, forests, and fish.
+paid <- tribble(
+  ~year, ~taxes, ~resources, ~palm_oil, ~source,
+  2021, 75.591, 41.566, 0, "LKPP 2022",
+  2022, 67.590, 100.824, 0, "LKPP 2022",
+  2023, 69.722, 132.740, 3.205, "LKPP 2024",
+  2024, 59.329, 91.021, 2.825, "LKPP 2024"
+)
+stopifnot(abs(with(paid, taxes + resources + palm_oil) - c(117.157, 168.414, 205.667, 153.175)) < 0.002)
+# DBH that the central government still had to pay the regions, in trillion rupiah. Every rule sets the
+# whole amount up to the end of a year, with what was left from the years before. So these amounts do
+# not add up. In other cases too much was paid (`too_much`), and that is not subtracted.
+unpaid <- tribble(
+  ~up_to, ~taxes, ~resources, ~palm_oil, ~too_much, ~rule,
+  2022, 8.884, 38.026, 0, 12.331, "PMK 90/2023",
+  2023, 19.675, 36.541, 0, 13.627, "PMK 89/2024",
+  2024, 43.301, 40.286, 0, 13.328, "PMK 120/2025",
+  2025, 47.497, 65.548, 0.933, 15.519, "PMK 101/2026"
+)
+stopifnot(abs(with(unpaid, taxes + resources + palm_oil) - c(46.910, 56.216, 83.587, 113.978)) < 0.002)
 stopifnot( # the totals that stand in the accounts themselves
   abs(sum(taxes_2024$trillion[taxes_2024$part == "tax"]) - 2231.84) < 0.03,
   abs(sum(taxes_2024$trillion[taxes_2024$part == "transfer"]) - 863.54) < 0.03,
-  abs(sum(taxes_2024$trillion[taxes_2024$part == "paid"]) - 153.17) < 0.03,
-  abs(sum(taxes_2024$trillion[taxes_2024$part == "unpaid"]) - 83.59) < 0.03
+  abs(sum(taxes_2024$trillion[taxes_2024$part == "paid"]) - 153.17) < 0.03
 )
 
 # The part of central revenue that the law gives to the regions, in percent (UU 1/2022)
@@ -1121,9 +1251,170 @@ shares <- tribble(
   "Natural resources, not tax", "Oil, after tax and levies", 15.5, "117"
 )
 
+# --- Numbers that are left out of the sums ---
+
+# Every number that is in the files but not in the sums, the map, and the rankings, in million rupiah. The
+# page shows it to who chooses this place, exactly as it is in the file, with a note that says why.
+row_years <- map(set_names(str_split(numbers$years, " "), numbers$key), as.integer)
+all_details <- unlist(details, use.names = FALSE)
+in_files_long <- in_files |>
+  select(year, id, any_of(c(income, spending, money_in, money_out, all_details))) |>
+  # Parts are only there when the file divides the row
+  mutate(across(any_of(all_details), \(x) if_else(near(x, 0), NA, x))) |>
+  pivot_longer(-c(year, id), names_to = "key", values_to = "value", values_drop_na = TRUE) |>
+  # The page shows these two from 2010, but all spending of 2008 and 2009 needs them too
+  filter(map2_lgl(key, year, \(key, year) year %in% row_years[[key]]) |
+           key %in% c("social", "aid_passed_on") & year < 2010)
+counted <- clean |>
+  select(year, id, any_of(unique(in_files_long$key))) |>
+  pivot_longer(-c(year, id), names_to = "key", values_to = "counted", values_drop_na = TRUE)
+is_central <- filter(problems, what == "central")
+left_out <- in_files_long |>
+  anti_join(counted, by = c("year", "id", "key")) |>
+  anti_join(moved, by = c("year", "id", "key" = "from")) |>
+  # Central money that is only counted as one amount: its own row, without the kinds
+  bind_rows(semi_join(filter(in_files_long, key == "centre"), is_central, by = c("year", "id"))) |>
+  bind_rows(
+    by_purpose |>
+      anti_join(purposes_clean, by = c("year", "id")) |>
+      transmute(year, id, key = purpose, value)
+  ) |>
+  filter(!is.na(value)) |>
+  mutate(value = value / 1e6) |>
+  distinct(year, id, key, .keep_all = TRUE) |>
+  arrange(id, year)
+
+# The reason of every problem also gets the amounts of the years around it, unless it has amounts already
+in_files$all_income   <- add_up(in_files, income)
+in_files$all_spending <- add_up(in_files, spending)
+row_of <- tribble( # the first pattern that fits says which row it is, and its name when the reason has none
+  ~pattern, ~key, ~name,
+  "Rp |same as|same amounts|those of the plan", NA, NA, "^DAU is that of", "general_grant", "DAU: ",
+  "row for revenue shares from other|row for money from other", "region_share", "revenue shares received: ",
+  "row for DBH|DBH and DAK are 0|DBH is 0|part of DBH", "shared_revenue", "DBH: ",
+  "row for DAK|part of DAK", "special_grant", "DAK: ", "row for DAU", "general_grant", "DAU: ",
+  "row for adjustment funds", "autonomy", "adjustment funds: ",
+  "only salaries|goods and services are empty", "goods", "goods and services: ",
+  "salaries", "staff", "personnel: ", "goods and services", "goods", "", "capital spending", "capital", "",
+  "money for villages", "aid_passed_on", "", "this loan", "loans", "loans received: ",
+  "most amounts", "all_income", "all revenue: ", "spending|rows are empty", "all_spending", "all spending: "
+)
+amount_in <- function(year, id, key) {
+  found <- in_files[[key]][in_files$year == year & in_files$id == id]
+  if (length(found) == 0) NULL else paste(if (near(found, 0)) "Rp 0" else in_words(found / 1e6), "in", year)
+}
+years_around <- function(year, id, why) {
+  row <- row_of[detect_index(row_of$pattern, \(pattern) str_detect(why, pattern)), ]
+  if (nrow(row) == 0 || is.na(row$key)) return("")
+  amounts <- unlist(map((year - 1):(year + 1), \(y) amount_in(y, id, row$key)))
+  paste0(" (", row$name, str_flatten_comma(amounts, last = if (length(amounts) > 2) ", and " else " and "), ")")
+}
+problems <- problems |>
+  mutate(why = paste0(why, pmap_chr(list(year, id, why), years_around)) |> str_replace(fixed(") ("), "; "))
+
+# What is left out because of it. In three budgets only the rows do not fit.
+only_rows <- c("2009 ID-1104", "2009 ID-7601", "2011 ID-3512")
+not_counted <- \(what) paste0(" So ", what, " in the sums, the map, and the rankings.")
+what_is_out <- c(
+  all = "this whole budget is not counted", income = "all revenue of this year is not counted",
+  spending = "all spending of this year is not counted", left = "this surplus is not counted",
+  loans = "this loan is not counted"
+)
+row_name <- function(key) str_to_lower(numbers$name[match(key, numbers$key)]) |>
+  str_replace_all(c(
+    "special autonomy, adjustment" = "special autonomy and adjustment funds", "emergency fund" = "emergency funds",
+    "dividends from companies" = "profits from companies", "revenue sharing fund" = "Revenue Sharing Fund",
+    "\\(silpa\\)" = "(SiLPA)", "\\(dau\\)" = "(DAU)", "\\(dak\\)" = "(DAK)", "\\(dbh\\)" = "(DBH)", ", total$" = ""
+  ))
+side_of_row <- \(key) case_when(key %in% income ~ "income", key %in% spending ~ "spending", .default = "left")
+
+# One row falls to almost nothing for one year, and another row jumps by about the same amount. The page
+# keeps both as they are in the file, and the note says that it may be the same money.
+by_row <- clean |>
+  select(year, id, any_of(c(income, spending)), -any_of("centre")) |>
+  pivot_longer(-c(year, id), names_to = "key", values_to = "now", values_drop_na = TRUE) |>
+  arrange(id, key, year) |>
+  mutate(
+    before = if_else(lag(year) == year - 1, lag(now), NA), after = if_else(lead(year) == year + 1, lead(now), NA),
+    .by = c(id, key)
+  ) |>
+  filter(!is.na(before), !is.na(after)) |>
+  mutate(side = side_of_row(key), change = now - (before + after) / 2) |>
+  left_join(transmute(closing, year, id, all_income), by = c("year", "id"))
+maybe_moved <- by_row |>
+  filter(now < 0.05 * pmin(before, after), -change > pmax(20000, 0.03 * all_income)) |>
+  inner_join(
+    filter(by_row, change > 0, now > 2 * pmax(before, after)) |>
+      select(year, id, side, to = key, to_now = now, to_before = before, to_after = after, to_change = change),
+    by = c("year", "id", "side"), relationship = "many-to-many"
+  ) |>
+  filter(abs(change + to_change) < 0.3 * -change) |>
+  slice_min(abs(change + to_change), by = c(year, id, key), with_ties = FALSE) |>
+  slice_min(abs(change + to_change), by = c(year, id, to), with_ties = FALSE)
+amount_or_0 <- \(x) if_else(x == 0, "Rp 0", in_words(x))
+ends <- transmute(budgets, year = year + 1, id, ended = end_of_year() / 1e6)
+notes <- bind_rows(
+  notes,
+  problems |>
+    mutate(text = paste0(
+      "In the ministry's file, ", why, ".",
+      if_else(what == "spending" & paste(year, id) %in% only_rows, " All spending together does fit the next year, but not its rows.", ""),
+      if_else(
+        what == "central", " So only all central transfers together are counted in the sums and the map.",
+        not_counted(what_is_out[what])
+      )
+    )) |>
+    mutate(side = map(what, \(what) switch(what, all = c("income", "spending", "left"), loans = "left", what))) |>
+    unnest(side) |>
+    transmute(year, id, kind = "left_out", side, text),
+  left_out |>
+    filter(key == "left_before") |>
+    anti_join(filter(problems, what %in% c("all", "left")), by = c("year", "id")) |>
+    left_join(ends, by = c("year", "id")) |>
+    transmute(year, id, kind = "left_out", side = "left", text = paste0(
+      "The ministry's file has nothing or 0 as the surplus carried over (SiLPA)", if_else(
+        is.na(ended), ". There is no year before to check it with.",
+        paste0(", but ", year - 1, " ended with ", in_words(ended), ".")
+      ), not_counted("this surplus is not counted")
+    )),
+  moved |>
+    filter(!is.na(from), !is.na(to)) |>
+    transmute(year, id, kind = "moved", side = side_of_row(to), text = paste0(
+      "In the ministry's file, ", in_words(amount), " is in the row for ", row_name(from), ". This page counts it as ",
+      row_name(to), ", because that fits the years around it."
+    )),
+  surplus_elsewhere |>
+    left_join(select(clean, year, id, left_before), by = c("year", "id")) |>
+    transmute(year, id, kind = "moved", side = "left", text = paste0(
+      "In the ministry's file, the surplus carried over (SiLPA) of ", in_words(left_before), " is in the row for ",
+      row_name(from), "."
+    )),
+  maybe_moved |>
+    transmute(year, id, kind = "maybe_moved", side, text = paste0(
+      "In ", year, " the row for ", row_name(key), " has ", amount_or_0(now), ", after ", in_words(before), " in ",
+      year - 1, " and before ", in_words(after), " in ", year + 1, ". The row for ", row_name(to), " has ",
+      in_words(to_now), ", after ", amount_or_0(to_before), " and before ", amount_or_0(to_after),
+      ". So this may be the same money in another row."
+    )),
+  by_purpose |>
+    anti_join(purposes_clean, by = c("year", "id")) |>
+    anti_join(filter(problems, what %in% c("all", "spending")), by = c("year", "id")) |>
+    summarise(all = sum(value) / 1e6, .by = c(year, id)) |>
+    left_join(transmute(budgets, year, id, spent = add_up(budgets, spending) / 1e6), by = c("year", "id")) |>
+    transmute(year, id, kind = "left_out", side = "purpose", text = paste0(if_else(
+      abs(all / spent - 1) < 0.01,
+      "In the ministry's file, the share of education, health, or general public services is less than a third of what is usual here.",
+      paste0("In the ministry's files, all functions add up to ", in_words(all), ", and all spending is ", in_words(spent), ".")
+    ), not_counted("its spending by function is not counted")))
+) |>
+  arrange(year, id)
+stopifnot(!anyNA(notes$text))
+
 # --- Save ---
 
 write_csv(shares, paste0(output, "shares.csv"))
+write_csv(paid, paste0(output, "paid.csv"))
+write_csv(unpaid, paste0(output, "unpaid.csv"))
 write_csv(mutate(taxes_2024, year = 2024, .before = 1), paste0(output, "taxes.csv"))
 write_csv(numbers, paste0(output, "numbers.csv"), na = "")
 
@@ -1139,7 +1430,11 @@ rows <- each_alone |>
   arrange(id, year)
 # A row that is always 0 is left out, to save room. A row that is not known in one of the years in
 # which the files have it has to stay, or the page would show 0 for it.
-row_years <- map(set_names(str_split(numbers$years, " "), numbers$key), as.integer)
+# `inFile` has the numbers that are left out of the sums, by place and year
+in_file_json <- left_out |>
+  mutate(id = if_else(id %in% areas$id | id == "ID-31", id, paste0(id, "-only")), value = value / 1000) |>
+  split(~id) |>
+  map(\(place) map(split(place, place$year), \(year) as.list(set_names(year$value, year$key))))
 split(select(rows, -id, -year), rows$id) |>
   map(\(place) {
     imap(as.list(place), \(x, key) {
@@ -1151,10 +1446,13 @@ split(select(rows, -id, -year), rows$id) |>
     }) |>
       compact()
   }) |>
+  c(list(inFile = map_depth(in_file_json, 3, jsonlite::unbox))) |>
   jsonlite::write_json(paste0(output, "rows.json"), na = "null", digits = 6)
 write_csv(combined, paste0(output, "combined.csv"), na = "")
 write_csv(clean, paste0(output, "budgets.csv"), na = "")
 write_csv(moved, paste0(output, "moved.csv"))
 write_csv(purposes_alone, paste0(output, "purposes.csv"), na = "")
 write_csv(prices, paste0(output, "prices.csv"))
+write_csv(notes, paste0(output, "notes.csv"))
+write_csv(mutate(left_out, value = round(value)), paste0(output, "left-out.csv"))
 write_csv(select(problems, year, id, place, what, why), paste0(output, "problems.csv"))

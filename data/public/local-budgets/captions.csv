@@ -75,7 +75,7 @@ result,All revenue minus all spending of the year.,"Below 0 is a deficit. It is 
 tax_vehicle,"Paid every year by owners of motorcycles, cars, and other vehicles.",A provincial tax. Since 2025 owners also pay an extra part to the kabupaten or kota (opsen).,"UU 1/2022, articles 7, 8, and 81"
 tax_owner,Paid by the person or company that gets a new vehicle in its name. Until 2024 also when a used vehicle was sold.,"A provincial tax. Since 5 January 2025 only the first transfer of a vehicle is taxed, and there is an extra part for the kabupaten or kota (opsen). So 2025 cannot be compared with the years before.","UU 1/2022, articles 12, 13, 81, and 191"
 tax_fuel,Paid by people and companies that buy fuel for vehicles.,A provincial tax.,"UU 1/2022, articles 23 and 24"
-tax_cigarettes,"Paid by people who buy cigarettes, on top of the national excise.",A provincial tax. The central government collects it and passes it on.,"UU 1/2022, articles 33 and 34"
+tax_cigarettes,"Paid by people who buy cigarettes, on top of the national excise.",A provincial tax. The central government collects it and passes it on.,"UU 1/2022, articles 33 to 36"
 tax_power,Paid by homes and companies for the electricity they use.,A tax of the kabupaten or kota. The older name is the tax on street lighting (Pajak Penerangan Jalan).,"UU 1/2022, articles 50 and 56"
 tax_transfer,"Paid by whoever gets land or a building, for example by buying it.",A tax of the kabupaten or kota. One large sale can make it jump for one year.,"UU 1/2022, articles 44 and 45"
 tax_property,Paid every year by owners of land and buildings in villages and towns.,"A tax of the kabupaten or kota. The land tax of plantations, forests, and mines is a central tax.","UU 1/2022, articles 38 and 39"
@@ -98,7 +98,7 @@ fee_inspection,Paid by owners of vehicles for a technical inspection.,"Almost no
 fee_towers,Paid by owners of telecom towers.,"Almost nothing since 2024, because UU 1/2022 (article 88) no longer lists this fee.","UU 1/2022, article 88"
 fee_building,Paid by people and companies for a permit to build or change a building.,,"UU 1/2022, article 88"
 fee_workers,Paid by companies that employ workers from abroad.,,"UU 1/2022, article 88"
-fee_mining,"In the files this is a fee for small-scale mining (pertambangan rakyat), but it may be something else.","In 2024 several kabupaten and kota in Nusa Tenggara Barat have exactly the same large amount, and in 2025 there is nothing. It looks like another kind of mining money. I do not know which.","UU 1/2022, article 88"
+fee_mining,"Probably the share of the yearly net profit that large mining companies with an IUPK pay to the regions.","In the ministry's files it is in the row for small-scale mining (Pertambangan Rakyat), almost only in 2024, and mostly in Nusa Tenggara Barat, Kalimantan Selatan, and Kalimantan Timur. Six kabupaten and kota in Nusa Tenggara Barat have the same amount, Rp 74.3 billion. The files do not say what it is. Mimika gets such money from Freeport. This page counts it under profits from companies until 2024. In 2025 it is very likely in the row for other revenue.",
 fee_other,"Small fees together, such as those for slaughterhouses, auctions, burials, and weighing.",Fee money without a name in the files is also here.,"UU 1/2022, article 88"
 education_staff,"Pay and allowances within education spending, such as those of teachers.",,
 education_goods,"Supplies, maintenance, and other goods and services within education spending.",,
@@ -109,7 +109,7 @@ health_goods,"Medicine, supplies, and other goods and services within health spe
 health_capital,"Buildings, equipment, and other lasting things within health spending.",,
 health_other,"Health spending that is not for personnel, goods and services, or capital, such as grants.",,
 cash,Money in cash and in the bank on 31 December.,"A part of it can be set aside for a purpose, but the files do not say how much.",
-bills,"Bills that were not paid yet on 31 December, for example to companies, staff, or other local governments.",,
+bills,"Bills that were not paid yet on 31 December, for example to companies, staff, or other local governments.","In the sum for Indonesia, a part is what local governments owe each other. The combined report of all governments (LKPK 2024) leaves that out, and has Rp 39.6 trillion for 2024.",
 bills_minus_cash,"Unpaid bills on 31 December, minus the cash on that day.","Above 0 means more unpaid bills than cash. That alone does not show that a place cannot pay, because new money comes in every month.",
 debts,"Loans that a local government still had to repay on 31 December, short and long term together.","They can be from the central government, banks, or others.",
 centre_owes,"Transfers that the central government still had to pay on 31 December, by the balance sheets of the local governments.","Figure 16 has the amount by the central government, for DBH alone. It is counted in another way, so the two differ.",
